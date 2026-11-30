@@ -1,0 +1,15 @@
+Package: circuitpathways
+Version: @VERSION@
+Architecture: @ARCH@
+Maintainer: Banyule Nillumbik Tech School <noreply@bnts.invalid>
+Section: education
+Priority: optional
+Installed-Size: @SIZE@
+Depends: bash, curl, python3, python3-gpiozero, python3-lgpio, passwd, coreutils
+Recommends: chromium | chromium-browser, ca-certificates
+Homepage: https://github.com/jackallen28/BNTS_Circuit_Pathways
+Description: Circuit Pathways, a no-AI coding tutor for secondary students (PiPath and ArduinoPath)
+ Runs on each student's own Raspberry Pi: a start screen with courses, PiPath (Python
+ on the Pi's own pins) and ArduinoPath (Arduino and ESP boards). Nothing about a
+ student leaves the Pi. Settings are in /etc/default/circuitpathways. Courses for every
+ student go in /var/lib/circuitpathways/system-courses.

@@ -38,6 +38,11 @@ Circuit Pathways $VERSION${COMMIT:+ (build $COMMIT)}: for a student's own Raspbe
 3. A teacher's own courses are single .json files. The student picks "Add course", then "Add a course file",
    and chooses the file on a USB stick. The courses in the courses/ folder here are examples to copy.
    Check a course file first:   circuitpathways course check my-course.json
+   (A school that looks after many Pis can copy course files into /var/lib/circuitpathways/system-courses
+   instead: every student sees them in Add course. The examples here keep the ids of the built-in courses:
+   give a copy its own id first.)
+
+   Installing with apt instead? Use the circuitpathways_VERSION_arm64.deb from the same release.
 
 Full guide: docs/pi.md in the Circuit Pathways repository.
 README_END

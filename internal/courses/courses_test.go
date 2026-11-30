@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"circuitpathways/internal/content"
 )
@@ -201,5 +202,85 @@ func TestAddNeedsAPlaceToKeepCourses(t *testing.T) {
 	}
 	if n, err := m.RemoveAdded(); n != 0 || err != nil {
 		t.Errorf("nothing to remove: %d %v", n, err)
+	}
+}
+
+// A classroom system (or IT) copies course files into the system folder as root. The Pi shows them to every student
+// within a moment, with no restart, and a student can't change or remove them.
+func TestSystemCourses(t *testing.T) {
+	m, _ := realManager(t)
+	sys := t.TempDir()
+	m.SetSystemDir(sys)
+	if len(m.List()) != 5 {
+		t.Fatalf("%d courses with an empty system folder", len(m.List()))
+	}
+	// copy a course in: it appears without a restart
+	if err := os.WriteFile(filepath.Join(sys, "teachers-course.json"), marshal(t, miniCourse("teachers-course")), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m.mu.Lock()
+	m.checked = time.Time{} // (don't make the test wait a second)
+	m.mu.Unlock()
+	var got *Summary
+	for _, c := range m.List() {
+		if c.ID == "teachers-course" {
+			c := c
+			got = &c
+		}
+	}
+	if got == nil || got.Source != "system" {
+		t.Fatalf("the system course isn't listed: %+v", got)
+	}
+	if raw, ok := m.Get("teachers-course"); !ok || len(raw) == 0 {
+		t.Error("the system course can't be opened")
+	}
+	// built-in first, then the Pi keeper's, then the student's own
+	m.Add(marshal(t, miniCourse("student-course")))
+	order := []string{}
+	for _, c := range m.List() {
+		order = append(order, c.Source)
+	}
+	if want := "built-in,built-in,built-in,built-in,built-in,system,added"; strings.Join(order, ",") != want {
+		t.Errorf("order: %v", order)
+	}
+	// a student can't replace or remove it
+	if _, err := m.Add(marshal(t, miniCourse("teachers-course"))); err != ErrSystem {
+		t.Errorf("replacing a system course: %v", err)
+	}
+	if err := m.Remove("teachers-course"); err != ErrSystem {
+		t.Errorf("removing a system course: %v", err)
+	}
+	if n, _ := m.RemoveAdded(); n != 1 || len(m.List()) != 6 {
+		t.Errorf("RemoveAdded took %d and left %d courses (the system course should stay)", n, len(m.List()))
+	}
+	// taking the file away takes the course off the Pi
+	os.Remove(filepath.Join(sys, "teachers-course.json"))
+	m.mu.Lock()
+	m.checked = time.Time{}
+	m.mu.Unlock()
+	if len(m.List()) != 5 {
+		t.Errorf("%d courses after the file was removed", len(m.List()))
+	}
+	// a bad file in the folder is a problem to report, not a crash, and doesn't hide the good ones
+	os.WriteFile(filepath.Join(sys, "broken.json"), []byte("{"), 0o644)
+	m.Reload()
+	if len(m.Problems) != 1 || len(m.List()) != 5 {
+		t.Errorf("a broken system file: %d problems, %d courses", len(m.Problems), len(m.List()))
+	}
+}
+
+// With many students on one Pi, one student's Reset must not delete a course file another student added.
+func TestSharedPiKeepsAddedCourseFiles(t *testing.T) {
+	m, dir := realManager(t)
+	m.Shared = true
+	m.Add(marshal(t, miniCourse("mias-course")))
+	if err := m.Remove("mias-course"); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := m.RemoveAdded(); n != 0 || err != nil {
+		t.Errorf("RemoveAdded on a shared Pi: %d %v", n, err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "mias-course.json")); err != nil {
+		t.Error("the course file was deleted on a shared Pi")
 	}
 }

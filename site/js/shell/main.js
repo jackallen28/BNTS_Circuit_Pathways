@@ -2,7 +2,7 @@
 // It never asks for an account. Everything is kept in this browser, on this Pi.
 
 import { loadSprites, h, clear } from "/arduinopath/js/dom.js";
-import { readDevice } from "/shared/device.js";
+import { readDevice, takeWhoFromUrl } from "/shared/device.js";
 import { takePiFromUrl, adoptPiId } from "/shared/thispi.js";
 import { welcomeScreen, boardScreen } from "./welcome.js";
 import { homeScreen, menuDialog } from "./home.js";
@@ -10,6 +10,7 @@ import { addCourseScreen, courseScreen, guideScreen } from "./courses.js";
 import { resetScreen, saveWork } from "./reset.js";
 
 takePiFromUrl(); // opened from the Pi's own shortcut
+takeWhoFromUrl(); // ...which also says who is logged in, when the Pi knows (a classroom system)
 const root = document.getElementById("app");
 
 function go(hash) {

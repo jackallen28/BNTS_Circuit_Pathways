@@ -1,6 +1,13 @@
 package arduino
 
 import (
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
 	"testing"
 )
 
@@ -67,5 +74,64 @@ func TestCoachText(t *testing.T) {
 	}
 	if CoachText(nil) != "" {
 		t.Fatal("empty")
+	}
+}
+
+func TestParseFamilies(t *testing.T) {
+	for in, want := range map[string]string{
+		"":                "avr,esp8266,esp32",
+		"all":             "avr,esp8266,esp32",
+		"avr":             "avr",
+		"esp32,avr":       "avr,esp32",
+		" ESP8266 + avr ": "avr,esp8266",
+		"avr,avr,esp32":   "avr,esp32",
+	} {
+		got, err := ParseFamilies(in)
+		if err != nil || strings.Join(got, ",") != want {
+			t.Errorf("ParseFamilies(%q) = %v, %v; want %s", in, got, err, want)
+		}
+	}
+	for _, bad := range []string{"esp", "avr,stm32", ",,"} {
+		if _, err := ParseFamilies(bad); err == nil {
+			t.Errorf("ParseFamilies(%q) should fail", bad)
+		}
+	}
+}
+
+// What is installed is a file in the tools folder: a Pi with only some families says so, an older install (before
+// families) counts as all of them, and a board whose family isn't there is refused with a clear error.
+func TestInstalledFamilies(t *testing.T) {
+	dir := t.TempDir()
+	e := &Env{Dir: dir}
+	if e.Ready() || len(e.InstalledFamilies()) != 0 {
+		t.Fatal("an empty folder isn't ready")
+	}
+	os.MkdirAll(filepath.Join(dir, "bin"), 0o755)
+	os.WriteFile(e.CLI(), []byte("x"), 0o755)
+	write := func(fams []string) {
+		b, _ := json.Marshal(stamp{Hash: e.req().Hash(), Requirements: e.req(), InstalledAt: "2026-01-01T00:00:00Z", Families: fams})
+		os.WriteFile(filepath.Join(dir, "installed.json"), b, 0o644)
+	}
+	write([]string{"avr", "esp32"})
+	if got := strings.Join(e.InstalledFamilies(), ","); got != "avr,esp32" || !e.Ready() || !e.HasFamily("esp32") || e.HasFamily("esp8266") {
+		t.Errorf("installed = %q", got)
+	}
+	st := e.Status()
+	if !st.Ready || st.Families["esp32"] != "3.3.12" || strings.Join(st.Missing, ",") != "esp8266" {
+		t.Errorf("status = %+v", st)
+	}
+	tools := &Tools{env: e, locks: map[string]*sync.Mutex{}}
+	if _, _, err := tools.Compile(context.Background(), "void setup(){}", "esp8266:esp8266:nodemcuv2", nil); !errors.Is(err, ErrFamilyNotInstalled) {
+		t.Errorf("compiling for a family that isn't installed: %v", err)
+	}
+	write(nil) // a stamp from before families existed: everything was installed
+	if got := strings.Join(e.InstalledFamilies(), ","); got != "avr,esp8266,esp32" {
+		t.Errorf("an older install should count as all families: %q", got)
+	}
+	// installed by another version: not usable until installed again
+	b, _ := json.Marshal(stamp{Hash: "old", Families: []string{"avr"}})
+	os.WriteFile(filepath.Join(dir, "installed.json"), b, 0o644)
+	if e.Ready() || !e.Status().OutOfDate {
+		t.Error("tools from another version should be out of date")
 	}
 }

@@ -17,6 +17,12 @@ import (
 const commandHelp = `circuitpathways commands:
 
   course check FILE...                 check course files before giving them to students
+                                       (exit 0: every file is usable; exit 1: something is wrong, and it says what)
+  version                              the version of this program ("circuitpathways 3.0.0")
+  doctor [-json]                       is this Pi healthy? (exit 0: yes, 1: something needs attention)
+  tools status [-tools DIR] [-json]    which families of boards can be uploaded to (avr, esp8266, esp32)
+  tools install [-families avr,esp32]  install the board tools for those families (adds to what is there; needs
+        [-tools DIR] [-warm]           the internet; restarts the service afterwards. Run as root)
   pi-key [-data DIR]                   this Pi's own Pi Link key (made the first time)
   pi-installer -server URL -key KEY    the Pi Link installer (the Pi installer uses this)
   pi-app -server URL                   the Pi Link app, for that address
@@ -26,7 +32,12 @@ Run with no command to start Circuit Pathways. -dev tries it on this computer.`
 func command(name string, args []string) error {
 	fs := flag.NewFlagSet(name, flag.ContinueOnError)
 	data := fs.String("data", env("CIRCUITPATHWAYS_DATA", defaultData), "the data folder")
-	serverURL := fs.String("server", "", "pi-installer: the site the Pi links to")
+	serverURL := fs.String("server", "", "pi-installer: the site the Pi links to; doctor: where Circuit Pathways listens")
+	tools := fs.String("tools", env("TOOLS_DIR", "/opt/circuitpathways"), "tools: the board tools folder")
+	families := fs.String("families", "", "tools install: avr, esp8266, esp32 (comma list; default all)")
+	asJSON := fs.Bool("json", false, "doctor and tools status: machine-readable output")
+	warm := fs.Bool("warm", false, "tools install: compile once for each board afterwards")
+	noRestart := fs.Bool("no-restart", false, "tools install: don't restart the service afterwards")
 	key := fs.String("key", "", "pi-installer: the Pi's key")
 	// flags may come before or after the words
 	var words []string
@@ -49,6 +60,19 @@ func command(name string, args []string) error {
 			return errors.New("usage: circuitpathways course check FILE...")
 		}
 		return checkCourses(words[1:])
+	case "version", "-version", "--version":
+		fmt.Println(versionLine())
+		return nil
+	case "doctor":
+		return doctor(*serverURL, *data, *tools, *asJSON)
+	case "tools":
+		if len(words) == 0 || (words[0] != "install" && words[0] != "status") {
+			return errors.New("usage: circuitpathways tools install [-families avr,esp8266,esp32] | tools status [-json]")
+		}
+		if words[0] == "status" {
+			return toolsStatus(*tools, *asJSON)
+		}
+		return toolsInstall(*tools, *families, *warm, !*noRestart)
 	case "pi-key":
 		k, err := thisPiKey(*data)
 		if err != nil {
@@ -98,7 +122,8 @@ func checkCourses(files []string) error {
 		if err != nil {
 			return err
 		}
-		m := courses.New(nil, dir, func(r json.RawMessage) error { return cat.ValidateProject(r) })
+		// the courses that come with the program are there too, so an id that is already taken is caught
+		m := courses.New(circuitpathways.Courses(), dir, func(r json.RawMessage) error { return cat.ValidateProject(r) })
 		sum, err := m.Add(raw)
 		os.RemoveAll(dir)
 		if err != nil {

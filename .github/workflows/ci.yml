@@ -38,7 +38,7 @@ jobs:
       - run: npm ci
       - name: JavaScript tests (ArduinoPath simulator, wizard, saves, upload, every course step; PiPath in real Pyodide)
         run: npm test
-      - name: The installer and the program, for real (a Pi in a folder: courses, Reset, Pi Link, the preflight)
+      - name: "The installer and the program, for real (a Pi in a folder - courses, Reset, Pi Link, the preflight)"
         run: bash tests/pi-server/smoke.sh
       - run: npx playwright install --with-deps chromium
       - name: Browser tests (the start screen, both apps, courses, Reset, pretend boards and a pretend Pi)
@@ -89,3 +89,11 @@ jobs:
           bash -n dist/circuitpathways-pi/install.sh
       - name: The PC copy from the download runs the whole smoke test
         run: bash tests/pi-server/smoke.sh dist/circuitpathways-pi/circuitpathways-linux-amd64
+      - name: The package is a valid .deb for 64-bit ARM
+        run: |
+          ARCHES="arm64 amd64" bash tools/build-deb.sh
+          V="$(tr -d '[:space:]' < VERSION)"
+          dpkg-deb -I "dist/circuitpathways_${V}_arm64.deb" | grep -q "Architecture: arm64"
+          for f in postinst prerm postrm; do bash -n "tools/deb/$f"; done
+      - name: The package installs, upgrades, removes and purges (on this runner)
+        run: bash tests/pi-server/deb.sh

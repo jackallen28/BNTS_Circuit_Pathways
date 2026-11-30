@@ -56,6 +56,12 @@ func (t *Tools) lockFor(fqbn string) *sync.Mutex {
 	return m
 }
 
+// ErrFamilyNotInstalled is returned for a board whose family of tools isn't installed on this Pi.
+var ErrFamilyNotInstalled = errors.New("the tools for this family of boards aren't installed on this Pi")
+
+// Families are the board families this Pi can compile for.
+func (t *Tools) Families() []string { return t.env.InstalledFamilies() }
+
 // FamilyOf says which family an FQBN belongs to.
 func FamilyOf(fqbn string) string {
 	switch {
@@ -112,6 +118,9 @@ func (t *Tools) Compile(ctx context.Context, code, fqbn string, props []string) 
 	family := FamilyOf(fqbn)
 	if family == "" {
 		return CompileResult{}, nil, fmt.Errorf("unknown board %q", fqbn)
+	}
+	if !t.env.HasFamily(family) {
+		return CompileResult{}, nil, fmt.Errorf("%w (%s)", ErrFamilyNotInstalled, family)
 	}
 	lock := t.lockFor(fqbn)
 	lock.Lock()

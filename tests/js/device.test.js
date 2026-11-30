@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import {
   BOARDS, readDevice, startDevice, setBoard, addCourse, removeCourse, setGuideStep, guideDone, takePendingHelp,
   courseSuits, familyOf, cleanClass, validateWho, signInDevice, displayName, setReturn, getReturn, DeviceError,
+  whoFromFile, takeWhoFromUrl, readWho, startUrl,
 } from "../../site/shared/device.js";
 import { createLocalApi } from "../../site/shared/local/localapi.js";
 import { memoryStore } from "../../site/shared/local/store.js";
@@ -128,4 +129,64 @@ test("an app signs the student in by itself: it makes their profile once, and fi
   // a different class is a different student
   const other = await signInDevice(wrapped, startDevice({ names: ["Mia"], klass: "9C", board: "uno" }, memory()), { applySettings: (s) => s });
   assert.notEqual(other.student.id, first.student.id);
+});
+
+// A classroom system makes each student's Linux login and writes ~/.config/circuitpathways/student.json; the Pi's
+// launcher opens the start screen with that student in the address (after the #, so the program never sees it).
+const hint = (obj) => "#who=" + Buffer.from(JSON.stringify(obj)).toString("base64url");
+const at = (hash) => ({ hash, pathname: "/", search: "?x=1" });
+const history = () => { const calls = []; return { calls, state: null, replaceState: (...a) => calls.push(a) }; };
+
+test("student.json: the class if there is one, else the school; bad files are ignored", () => {
+  assert.deepEqual(whoFromFile({ first: "mia", school: "Eltham High", class: "" }), { names: ["Mia"], klass: "Eltham High" });
+  assert.deepEqual(whoFromFile({ first: "Mia", school: "Eltham High", class: "9B" }), { names: ["Mia"], klass: "9B" });
+  assert.equal(whoFromFile({ first: "Mia" }), null, "no class or school to show: ask");
+  assert.equal(whoFromFile({ first: "M1a", class: "9B" }), null);
+  assert.equal(whoFromFile({ first: "Mia", class: "<script>" }), null);
+  assert.equal(whoFromFile(null), null);
+  assert.equal(whoFromFile("Mia"), null);
+});
+
+test("the hint is taken out of the address and remembered; the start screen can skip the welcome", () => {
+  const ls = memory();
+  const hist = history();
+  const who = takeWhoFromUrl(at(hint({ first: "Mia", school: "Eltham High", class: "" })), hist, ls);
+  assert.deepEqual(who, { names: ["Mia"], klass: "Eltham High" });
+  assert.equal(hist.calls[0][2], "/?x=1#/", "the name is no longer in the address bar");
+  assert.deepEqual(readWho(ls), who);
+  assert.equal(readDevice(ls), null, "they still pick a microcontroller");
+  startDevice({ names: who.names, klass: who.klass, board: "pi" }, ls);
+  assert.equal(readWho(ls), null, "once they have started, the hint is spent");
+});
+
+test("a hint that isn't one is ignored, and still taken out of the address", () => {
+  const ls = memory();
+  const hist = history();
+  assert.equal(takeWhoFromUrl(at("#/add"), hist, ls), null);
+  assert.equal(hist.calls.length, 0, "ordinary routes are left alone");
+  assert.equal(takeWhoFromUrl(at("#who=%%%"), hist, ls), null);
+  assert.equal(takeWhoFromUrl(at(hint({ first: "<b>" , class: "9B" })), hist, ls), null);
+  assert.equal(readWho(ls), null);
+  assert.equal(takeWhoFromUrl(at("#who=" + Buffer.from("not json").toString("base64url")), hist, ls), null);
+});
+
+test("the same student coming back keeps their courses; a different one starts clean", () => {
+  const ls = memory();
+  startDevice({ names: ["Mia"], klass: "9B", board: "uno" }, ls);
+  addCourse("smart-bin-arduino", "moderate", ls);
+  takeWhoFromUrl(at(hint({ first: "mia", class: "9C" })), history(), ls);
+  const back = readDevice(ls);
+  assert.equal(back.klass, "9C", "the class on the login wins");
+  assert.deepEqual(back.courses, ["smart-bin-arduino"]);
+  assert.equal(back.board, "uno");
+  assert.equal(readWho(ls), null);
+  takeWhoFromUrl(at(hint({ first: "Sam", class: "9C" })), history(), ls);
+  assert.equal(readDevice(ls), null, "Sam doesn't inherit Mia's courses");
+  assert.deepEqual(readWho(ls), { names: ["Sam"], klass: "9C" });
+});
+
+test("the apps pass a #who= hint on to the start screen, and nothing else", () => {
+  assert.equal(startUrl({ hash: hint({ first: "Mia", class: "9B" }) }), "/" + hint({ first: "Mia", class: "9B" }));
+  assert.equal(startUrl({ hash: "#/projects/blink" }), "/");
+  assert.equal(startUrl({ hash: "" }), "/");
 });

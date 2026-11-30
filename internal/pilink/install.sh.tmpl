@@ -18,6 +18,7 @@ RUN="${CP_RUN:-yes}"           # yes: the PiPath page may run students' programs
 DESKTOP="${CP_DESKTOP:-yes}"   # yes: a Circuit Pathways shortcut in the Pi menu and on the desktop
 AUTOSTART="${CP_AUTOSTART:-yes}" # yes: Circuit Pathways opens by itself when a student logs in to the Pi's desktop
 ROOT="${CP_PREFIX:-}"          # only for testing: install into this folder instead of the real system
+PACKAGED="${CP_PACKAGED:-no}"  # yes: run by the circuitpathways .deb (apt already installed what Pi Link needs: no apt or pip here)
 
 say() { printf '\n==> %s\n' "$*"; }
 die() { printf '\nSorry: %s\n' "$*" >&2; exit 1; }
@@ -38,7 +39,10 @@ fi
 
 command -v python3 >/dev/null || die "Python 3 isn't installed. Is this a Raspberry Pi with Raspberry Pi OS?"
 
-if [[ -z "$ROOT" ]]; then
+# systemd isn't running while an image is being built (a chroot) or in a container: then units are only enabled
+have_systemd() { [[ -d /run/systemd/system ]]; }
+
+if [[ -z "$ROOT" && "$PACKAGED" != yes ]]; then
   if ! python3 -c 'import gpiozero' 2>/dev/null; then
     say "Installing gpiozero (needs the internet)"
     apt-get update -qq && apt-get install -y -qq python3-gpiozero
@@ -118,6 +122,15 @@ chmod 755 "$ROOT/usr/local/bin/pilink"
 cat > "$ROOT/usr/local/bin/circuitpathways" <<'LAUNCH_END'
 #!/usr/bin/env bash
 # circuitpathways [home|pipath|arduinopath]: opens Circuit Pathways on this Pi, linked to this Pi.
+# Any other word (course check, doctor, tools, version, -version...) is a command for the program itself.
+case "${1:-home}" in
+  home|pipath|arduinopath) ;;
+  *)
+    for b in "${CP_APP:-/nonexistent}" /usr/lib/circuitpathways/circuitpathways /usr/local/lib/circuitpathways/circuitpathways; do   # (CP_APP: only for testing)
+      [[ -x "$b" ]] && exec "$b" "$@"
+    done
+    echo "Circuit Pathways' program isn't installed on this Pi." >&2; exit 1 ;;
+esac
 ETC="${CP_ETC:-/etc}"   # only for testing
 SITE="$(cat "$ETC/circuitpathways-pi.site" 2>/dev/null)"
 ID="$(cat "$ETC/circuitpathways-pi.id" 2>/dev/null)"
@@ -127,7 +140,25 @@ case "${1:-home}" in
   arduinopath) PAGE=/arduinopath/ ;;
   *) PAGE=/ ;;
 esac
-URL="$SITE$PAGE?pi=$ID"
+# A classroom system can say who is logged in: ~/.config/circuitpathways/student.json, {"first": "Mia", "school":
+# "Eltham High", "class": ""}. The start screen then skips "Who's using this Pi?". It goes after the # in the
+# address, which is never sent to the program on the Pi.
+HINT=""
+STUDENT_FILE="${CP_STUDENT_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/circuitpathways/student.json}"
+if [[ -r "$STUDENT_FILE" ]] && command -v python3 >/dev/null; then
+  HINT="$(python3 - "$STUDENT_FILE" <<'WHO_PY_END' 2>/dev/null || true
+import base64, json, sys
+try:
+    d = json.load(open(sys.argv[1]))
+    out = {k: str(d[k])[:60] for k in ("first", "school", "class") if isinstance(d.get(k), (str, int, float))}
+    if out.get("first", "").strip():
+        print("#who=" + base64.urlsafe_b64encode(json.dumps(out, separators=(",", ":")).encode()).decode())
+except Exception:
+    pass
+WHO_PY_END
+)"
+fi
+URL="$SITE$PAGE?pi=$ID$HINT"
 # Just after the Pi starts, Circuit Pathways may still be starting: wait for it (up to half a minute) so a
 # double-click always opens the app, never an error page.
 if [[ "$SITE" =~ ^http://(localhost|127\.0\.0\.1)(:|/|$) ]] && command -v curl >/dev/null && ! curl -fsS -m 2 "$SITE/healthz" >/dev/null 2>&1; then
@@ -168,9 +199,12 @@ Categories=Education;Development;
 EOF
   }
   shortcut circuitpathways home "Circuit Pathways"
+  # Opens for every account on this Pi (including students added later), not one named user.
   if [[ "$AUTOSTART" = yes ]]; then
     install -d "$ROOT/etc/xdg/autostart"
     cp "$ROOT/usr/share/applications/circuitpathways.desktop" "$ROOT/etc/xdg/autostart/circuitpathways.desktop"
+  else
+    rm -f "$ROOT/etc/xdg/autostart/circuitpathways.desktop"
   fi
   if [[ -z "$ROOT" ]]; then
     # ...and one on each desktop already on this Pi
@@ -263,12 +297,18 @@ PrivateTmp=true
 WantedBy=multi-user.target
 EOF
   fi
-  systemctl daemon-reload
-  systemctl enable --now circuitpathways-pi
-  sleep 2
-  if systemctl is-active --quiet circuitpathways-pi; then STATE="running"; else STATE="NOT running: see  sudo pilink log"; fi
-  if command -v curl >/dev/null && ! curl -fsS -m 8 "$SERVER/healthz" >/dev/null 2>&1; then
-    printf '\nNote: this Pi could not reach %s just now. Check its WiFi or network cable.\n' "$SERVER"
+  if have_systemd; then
+    systemctl daemon-reload
+    systemctl enable circuitpathways-pi
+    systemctl restart circuitpathways-pi
+    sleep 2
+    if systemctl is-active --quiet circuitpathways-pi; then STATE="running"; else STATE="NOT running: see  sudo pilink log"; fi
+    if command -v curl >/dev/null && ! curl -fsS -m 8 "$SERVER/healthz" >/dev/null 2>&1; then
+      printf '\nNote: this Pi could not reach %s just now. Check its WiFi or network cable.\n' "$SERVER"
+    fi
+  else
+    systemctl enable circuitpathways-pi >/dev/null 2>&1 || true   # no systemd running (an image being built): it starts at the first boot
+    STATE="set to start when the Pi next boots"
   fi
 else
   STATE="installed into $ROOT (test mode)"

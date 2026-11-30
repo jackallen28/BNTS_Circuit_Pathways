@@ -80,7 +80,7 @@ export async function runPreflight({ url, compile = true, fetch: f = fetch }) {
   // 5. uploading to a real board needs the board tools on this Pi
   if (!info.compile) {
     add("warn", "Uploading to Arduino and ESP boards won't work: the board tools aren't installed", undefined,
-      "Install them (needs the internet once): `sudo circuitpathways -setup -warm -tools /opt/circuitpathways`, then `sudo systemctl restart circuitpathways`. The simulator and PiPath work without them.");
+      "Install them (needs the internet once): `sudo circuitpathways tools install` (it restarts the service for you). The simulator and PiPath work without them.");
   } else if (!compile) {
     add("info", "The board tools are there (not tried: --no-compile)");
   } else {

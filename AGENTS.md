@@ -35,6 +35,8 @@ node tools/make_compile_fixtures.mjs --check        # run without --check after 
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover raspberry-pi
 npm ci && npm test
 bash tests/pi-server/smoke.sh                       # the installer and the program, for real (in a folder)
+bash tests/pi-server/deb.sh                         # the .deb: installs, upgrades, removes, purges THIS machine's copy (test machine or CI only)
+bash tools/build-deb.sh                             # dist/circuitpathways_VERSION_arm64.deb (needs dpkg-deb)
 CHROMIUM_PATH=/opt/pw-browsers/chromium npx playwright test   # starts a dev program (8543)
 node tools/preflight.mjs http://localhost:8080 --no-compile    # is a running Pi ready?
 ```
@@ -49,6 +51,11 @@ All must pass before you commit. CI is `.github/workflows/ci.yml`.
 - Don't run `pkill -f` (it can kill your own shell); use `kill <pid>` or `fuser -k PORT/tcp`.
 - Generated files: `site/pipath/data/*.json`, `site/pipath/py/manifest.json` (from `tools/build_pipath_data.py`) and
   `content/courses/*.json` (from `tools/build_courses.py`). Don't hand-edit.
+- Settings for a Pi are in `/etc/default/circuitpathways` (read by `tools/install.sh`, which the `.deb` also runs with `CP_PACKAGED=yes`).
+  A classroom system (BNTS Pi) relies on: that file, `/var/lib/circuitpathways/system-courses/` (root-owned, live reload),
+  `~/.config/circuitpathways/student.json` (via the launcher, in the URL fragment: the Go program must never see it),
+  `circuitpathways tools install|status`, `version` and `doctor`. Don't change their names or exit codes without saying so (`docs/bnts-pi.md`).
+- Releasing: bumping `VERSION` on `main` publishes a GitHub release (tarball, both `.deb`s). Don't bump it unless asked.
 - A course's tasks are served to the apps as if they were their own: a project at `/arduinopath/data/projects/<course>-<task>.json`
   and a lesson at `/pipath/data/lessons/<course_with_underscores>_<task>.json`. They are not in the Getting started list.
 - In shell commands, never nest a heredoc ending in `EOF` inside another `EOF` heredoc: write the file with a tool instead.

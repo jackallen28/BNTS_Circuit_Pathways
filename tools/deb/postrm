@@ -1,0 +1,12 @@
+#!/bin/sh
+# Circuit Pathways: after removal. "remove" keeps students' course files and the settings; "purge" deletes them too.
+set -e
+case "$1" in
+  purge)
+    rm -rf /var/lib/circuitpathways /etc/default/circuitpathways /etc/circuitpathways
+    userdel circuitpathways 2>/dev/null || true
+    ;;
+  remove|upgrade|failed-upgrade|abort-install|abort-upgrade|disappear) ;;
+  *) echo "postrm called with unknown argument '$1'" >&2; exit 1 ;;
+esac
+exit 0

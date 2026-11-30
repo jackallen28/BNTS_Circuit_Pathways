@@ -29,13 +29,15 @@ cp tools/install.sh "$WORK/pkg/install.sh"
 CP_PREFIX="$WORK/root" CP_MACHINE="$M" CP_TOOLS=no CP_NAME="Smoke Pi" bash "$WORK/pkg/install.sh" > "$WORK/install.log" 2>&1 || { cat "$WORK/install.log"; exit 1; }
 for f in usr/local/lib/circuitpathways/circuitpathways etc/systemd/system/circuitpathways.service var/lib/circuitpathways/this-pi-id \
          etc/circuitpathways-pi.conf opt/circuitpathways-pi/circuitpathways_pi.py usr/local/bin/circuitpathways usr/local/bin/pilink \
-         usr/share/applications/circuitpathways.desktop etc/xdg/autostart/circuitpathways.desktop; do
+         usr/share/applications/circuitpathways.desktop etc/xdg/autostart/circuitpathways.desktop \
+         etc/default/circuitpathways var/lib/circuitpathways/system-courses; do
   [[ -e "$WORK/root/$f" ]] || { echo "the installer didn't make $f" >&2; cat "$WORK/install.log"; exit 1; }
 done
 grep -q -- "-addr 127.0.0.1:8080" "$WORK/root/etc/systemd/system/circuitpathways.service"
 grep -q "^SERVER=http://localhost:8080$" "$WORK/root/etc/circuitpathways-pi.conf"
 if grep -qi "school\|teacher" "$WORK/root/etc/systemd/system/circuitpathways.service"; then echo "the service still mentions a school server" >&2; exit 1; fi
-echo "installed: the program, its service, Pi Link, the desktop shortcut and the start-up entry"
+grep -q "^CP_SHARED=no" "$WORK/root/etc/default/circuitpathways"   # one student's own Pi: Reset may delete added course files
+echo "installed: the program, its service, Pi Link, the desktop shortcut, the settings file and the start-up entry"
 
 step "2. it starts and knows this Pi's own ID"
 DATA="$WORK/root/var/lib/circuitpathways"
@@ -67,8 +69,38 @@ if api POST /api/courses "@$WORK/bad.json" >/dev/null 2>&1; then echo "a bad cou
 api POST /api/reset '{"added_courses":true}' | grep -q '"removed_courses":1'
 [[ ! -e "$DATA/courses/my-own-course.json" ]] || { echo "Reset left the added course" >&2; exit 1; }
 api GET /api/courses | grep -q '"built-in"'
-"$BIN" course check content/courses/*.json
+# a classroom system copies course files into the system folder; they show up with no restart, and Reset leaves them
+cp "$WORK/mine.json" "$DATA/system-courses/my-own-course.json"
+sleep 1.5
+api GET /api/courses | python3 -c 'import json,sys; c={x["id"]:x["source"] for x in json.load(sys.stdin)["courses"]}; assert c.get("my-own-course")=="system", c'
+api POST /api/reset '{"added_courses":true}' >/dev/null
+[[ -e "$DATA/system-courses/my-own-course.json" ]] || { echo "Reset removed a system course" >&2; exit 1; }
+rm "$DATA/system-courses/my-own-course.json"
+sleep 1.5
+api GET /api/courses | python3 -c 'import json,sys; c=[x["id"] for x in json.load(sys.stdin)["courses"]]; assert "my-own-course" not in c, c'
+# the check a classroom system runs before copying: exit 0 for a usable file, 1 for a bad one or a taken id
+"$BIN" course check "$WORK/mine.json"
+if "$BIN" course check content/courses/smart-bin-microbit.json >/dev/null 2>&1; then echo "a copy of a built-in course passed the check" >&2; exit 1; fi
+if "$BIN" course check "$WORK/bad.json" >/dev/null 2>&1; then echo "a bad course passed the check" >&2; exit 1; fi
 echo "courses: ok"
+
+step "3b. version, health check, and a student the Pi already knows"
+"$BIN" version | grep -q "^circuitpathways "
+"$BIN" doctor -server "http://localhost:$PORT" -data "$DATA" -tools "$WORK/no-tools" | tee "$WORK/doctor.txt"
+grep -q "✓ service" "$WORK/doctor.txt"
+mkdir -p "$WORK/etc" "$WORK/fakebin" "$WORK/home/.config/circuitpathways"
+cp "$WORK/root/etc/circuitpathways-pi.id" "$WORK/etc/"
+echo "http://localhost:$PORT" > "$WORK/etc/circuitpathways-pi.site"
+printf '#!/bin/sh\nfor a in "$@"; do echo "$a"; done\n' > "$WORK/fakebin/chromium"; chmod +x "$WORK/fakebin/chromium"
+echo '{"first":"Mia","school":"Eltham High","class":""}' > "$WORK/home/.config/circuitpathways/student.json"
+OPENED="$(HOME="$WORK/home" CP_ETC="$WORK/etc" PATH="$WORK/fakebin:$PATH" "$WORK/root/usr/local/bin/circuitpathways" home)"
+grep -q -- "--app=http://localhost:$PORT/?pi=.*#who=" <<<"$OPENED" || { echo "the launcher didn't pass the student on: $OPENED" >&2; exit 1; }
+rm "$WORK/home/.config/circuitpathways/student.json"
+OPENED="$(HOME="$WORK/home" CP_ETC="$WORK/etc" PATH="$WORK/fakebin:$PATH" "$WORK/root/usr/local/bin/circuitpathways" home)"
+if grep -q "#who=" <<<"$OPENED"; then echo "the launcher invented a student" >&2; exit 1; fi
+# other words go to the program itself, so "circuitpathways course check" works on a Pi (the launcher has the same name)
+HOME="$WORK/home" CP_ETC="$WORK/etc" CP_APP="$WORK/root/usr/local/lib/circuitpathways/circuitpathways" "$WORK/root/usr/local/bin/circuitpathways" version | grep -q "^circuitpathways "
+echo "ok"
 
 step "4. Pi Link connects (real Pi app, pretend pins), then the preflight"
 KEY="$(sed -n 's/^KEY=//p' "$WORK/root/etc/circuitpathways-pi.conf")"

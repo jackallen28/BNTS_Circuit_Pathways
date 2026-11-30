@@ -2,7 +2,7 @@
 // The same board picker is used again by "Change my microcontroller".
 
 import { h, icon, clear, fill } from "/arduinopath/js/dom.js";
-import { BOARDS, startDevice, setBoard, validateWho, DeviceError } from "/shared/device.js";
+import { BOARDS, startDevice, setBoard, validateWho, readWho, DeviceError } from "/shared/device.js";
 
 export function boardPicker({ value, onChange }) {
   const cards = BOARDS.map((b) => {
@@ -43,6 +43,11 @@ export function welcomeScreen(root, { done }) {
   const names = [""];
   let klass = "";
   let board = "";
+  const known = readWho(); // the Pi's login already knows this student (a classroom system): skip "Who's using this Pi?"
+  if (known) {
+    names.splice(0, names.length, ...known.names);
+    klass = known.klass;
+  }
 
   function pageWho(error = "") {
     const list = h("div", { class: "name-list" });
@@ -99,6 +104,7 @@ export function welcomeScreen(root, { done }) {
       error ? h("div", { class: "note error", role: "alert" }, icon("warn"), h("span", { text: error })) : null);
     go.disabled = !board;
     stage(root, "Pick your microcontroller", body, [h("button", { class: "btn", type: "button", onclick: () => pageWho() }, "Back"), go]);
+    if (known) body.prepend(h("p", { class: "small muted", id: "known-who", text: `Hello, ${names.join(" and ")}!` }));
     function finish() {
       try {
         startDevice({ names, klass, board });
@@ -110,7 +116,8 @@ export function welcomeScreen(root, { done }) {
     }
   }
 
-  pageWho();
+  if (known) pageBoard();
+  else pageWho();
 }
 
 /** "Change my microcontroller" from the menu. */

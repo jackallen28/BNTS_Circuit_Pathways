@@ -3,7 +3,7 @@ import { h, fill } from "./dom.js";
 import { state } from "./state.js";
 import { api, catalog, config, storageIsTemporary } from "./api.js";
 import { takePiFromUrl, adoptPiId } from "/shared/thispi.js";
-import { readDevice, takePendingHelp, signInDevice, getReturn, boardById } from "/shared/device.js";
+import { readDevice, takePendingHelp, signInDevice, getReturn, boardById, startUrl } from "/shared/device.js";
 
 takePiFromUrl(); // opened from a Raspberry Pi's own shortcut
 import { pickerScreen } from "./screens/picker.js";
@@ -81,7 +81,7 @@ function applyDevice(s) {
 async function start() {
   if (!dev || boardById(dev.board)?.app !== "pipath") {
     // nobody has started yet, or the microcontroller isn't a Raspberry Pi: the start screen sorts that out
-    location.replace("/");
+    location.replace(startUrl());
     return;
   }
   await adoptPiId();

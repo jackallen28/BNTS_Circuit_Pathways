@@ -1,0 +1,11 @@
+#!/bin/sh
+# Circuit Pathways: before the files are removed (not on an upgrade: the new version's postinst redoes everything).
+set -e
+case "$1" in
+  remove|deconfigure)
+    CP_PACKAGED=yes bash /usr/lib/circuitpathways/install.sh uninstall || true
+    ;;
+  upgrade|failed-upgrade) ;;
+  *) echo "prerm called with unknown argument '$1'" >&2; exit 1 ;;
+esac
+exit 0

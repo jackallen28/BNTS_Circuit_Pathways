@@ -2,7 +2,8 @@
 
 A **course** is a single `.json` file that a teacher makes. A student adds it on their own Pi (**Add course > Add a course
 file...**), and it appears in **My courses**. There is nothing to install and no server to update: put the file on a USB
-stick.
+stick. Someone who looks after many Pis (IT, or a classroom system) can instead put the file in the Pi's **system courses**
+folder, so every student sees it in **Add course** without adding anything: see below.
 
 Circuit Pathways comes with five courses, the BNTS Smart Bin days (from the *Smart Bin Master Run Sheets*):
 
@@ -77,7 +78,30 @@ circuitpathways course check my-course.json
 ```
 
 It reads the file exactly the way a Pi does and says what is wrong in plain words ("the project's id should be
-`my-course-try-servo`"). A Pi refuses a course file it can't use, with the same message.
+`my-course-try-servo`"). A Pi refuses a course file it can't use, with the same message. **Exit codes:** `0` every file
+is usable; `1` something is wrong (it says which file and why; that includes a course id that is already taken by one of
+the five that come with the program, so a copy of those needs its own id first). The check never keeps anything.
+
+## Courses for every student on a Pi (the system folder)
+
+`/var/lib/circuitpathways/system-courses/` holds course files the Pi's keeper puts there as **root** (the program only
+reads it):
+
+```bash
+circuitpathways course check my-course.json && sudo install -m 0644 -o root -g root my-course.json /var/lib/circuitpathways/system-courses/
+```
+
+- **No restart:** a file copied in (or taken out with `sudo rm`) shows up for students within a second or two.
+- Name the file `<course id>.json`. To remove a course, delete its file; to update one, copy the new file over it.
+- Students see them in **Add course** (for their microcontroller) marked *From your teacher*. A student can't replace or
+  remove one (`409`); a copy with the same id as a built-in or system course is refused.
+- A system course with the same id as a built-in one, or a broken file, is skipped and reported in the service's log
+  (`journalctl -u circuitpathways`), not shown.
+- Courses a **student adds** themselves are kept in `/var/lib/circuitpathways/courses/`: one folder **per Pi**, not per
+  student (the list of *which* courses a student follows is in their own browser). **Reset > Next student** and *Remove my
+  courses* delete those files on a Pi with one student; with `CP_SHARED=yes` (the default for the package) they only
+  forget the student's own list and **never delete a file** another student may be using. System courses are never deleted
+  by Reset.
 
 For the courses in this repository, `npm test` runs every project step's model answer in the simulator on every board it
 suits (`tests/js/courses.test.js`) and every Python lesson step in real Pyodide (`tests/js/pipath/courses.test.js`), and `go

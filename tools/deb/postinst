@@ -1,0 +1,11 @@
+#!/bin/sh
+# Circuit Pathways: after the files are unpacked. Never asks a question. Settings: /etc/default/circuitpathways.
+set -e
+case "$1" in
+  configure)
+    CP_PACKAGED=yes bash /usr/lib/circuitpathways/install.sh install
+    ;;
+  abort-upgrade|abort-remove|abort-deconfigure) ;;
+  *) echo "postinst called with unknown argument '$1'" >&2; exit 1 ;;
+esac
+exit 0

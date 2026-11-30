@@ -5,6 +5,8 @@
 //	circuitpathways -dev                          try it on this computer: http://localhost:8080
 //	circuitpathways -data DIR -tools DIR          what the Pi's service runs
 //	circuitpathways course check FILE...          check a course file before giving it to students
+//	circuitpathways version | doctor              which version this is; is this Pi healthy? (exit 0 = yes)
+//	circuitpathways tools install|status          the board tools for uploading, by family (avr, esp8266, esp32)
 //	circuitpathways pi-key | pi-installer | pi-app   used by the Pi installer
 //	circuitpathways -setup [-warm] -tools DIR     install the board tools for uploading (needs the internet once)
 package main
@@ -52,19 +54,30 @@ func main() {
 	addr := flag.String("addr", env("CP_ADDR", "127.0.0.1:"+env("PORT", "8080")), "address to listen on (this Pi only, unless you change it)")
 	dataDir := flag.String("data", env("CIRCUITPATHWAYS_DATA", defaultData), "where the Pi's key and the courses students added are kept")
 	toolsDir := flag.String("tools", env("TOOLS_DIR", "/opt/circuitpathways"), "folder with the Arduino tools installed by -setup")
+	systemCourses := flag.String("system-courses", env("CP_SYSTEM_COURSES", ""), "courses for every student on this Pi, copied in by whoever looks after it (default: DATA/system-courses)")
+	version := flag.Bool("version", false, "print the version and stop")
 	setup := flag.Bool("setup", false, "install arduino-cli, the board cores and libraries into -tools, then stop")
 	warm := flag.Bool("warm", false, "after -setup, compile once for every board so the first upload isn't slow")
+	families := flag.String("families", "", "with -setup: which boards to install tools for: avr, esp8266, esp32 (comma list; default all)")
 	dev := flag.Bool("dev", false, "try it on this computer: a fresh data folder, pretend Pi keys, no board tools needed")
 	flag.Parse()
 
+	if *version {
+		fmt.Println(versionLine())
+		return
+	}
 	if *setup {
-		if err := runSetup(*toolsDir, *warm, log); err != nil {
+		fams, err := arduino.ParseFamilies(*families)
+		if err == nil {
+			err = runSetup(*toolsDir, fams, *warm, log)
+		}
+		if err != nil {
 			log.Error("setup", "err", err)
 			os.Exit(1)
 		}
 		return
 	}
-	if err := serve(log, options{addr: *addr, data: *dataDir, tools: *toolsDir, dev: *dev}); err != nil {
+	if err := serve(log, options{addr: *addr, data: *dataDir, tools: *toolsDir, dev: *dev, systemCourses: *systemCourses, shared: truthy(os.Getenv("CP_SHARED"))}); err != nil {
 		log.Error("Circuit Pathways couldn't start", "err", err)
 		os.Exit(1)
 	}
@@ -72,7 +85,26 @@ func main() {
 
 type options struct {
 	addr, data, tools string
+	systemCourses     string // "" = DATA/system-courses
+	shared            bool   // many students (each with their own login) use this Pi
 	dev               bool
+}
+
+// truthy: "yes", "true", "1" or "on" (any case).
+func truthy(s string) bool {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "yes", "true", "1", "on":
+		return true
+	}
+	return false
+}
+
+// versionLine is "circuitpathways 3.0.0 (build abc1234)".
+func versionLine() string {
+	if Commit != "" {
+		return fmt.Sprintf("circuitpathways %s (build %s)", Version, Commit)
+	}
+	return "circuitpathways " + Version
 }
 
 func serve(log *slog.Logger, o options) error {
@@ -94,6 +126,11 @@ func serve(log *slog.Logger, o options) error {
 		return fmt.Errorf("the data folder %s: %w", o.data, err)
 	}
 	mgr := courses.New(circuitpathways.Courses(), filepath.Join(o.data, "courses"), func(raw json.RawMessage) error { return cat.ValidateProject(raw) })
+	mgr.Shared = o.shared
+	if o.systemCourses == "" {
+		o.systemCourses = filepath.Join(o.data, "system-courses")
+	}
+	mgr.SetSystemDir(o.systemCourses)
 	for _, p := range mgr.Problems {
 		log.Error("a course couldn't be used", "problem", p.Error())
 	}
@@ -123,7 +160,7 @@ func serve(log *slog.Logger, o options) error {
 	if tools, err := arduino.InstalledTools(o.tools, log); err == nil {
 		cfg.Compiler = tools
 	} else if !o.dev {
-		log.Warn("no board tools: uploading to Arduino and ESP boards won't work until they are installed (circuitpathways -setup -warm)", "err", err)
+		log.Warn("no board tools: uploading to Arduino and ESP boards won't work until they are installed (circuitpathways tools install)", "err", err)
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -140,7 +177,7 @@ func serve(log *slog.Logger, o options) error {
 		}
 	}()
 	log.Info("Circuit Pathways is ready", "listening", srv.Addr, "version", Version, "compile", cfg.Compiler != nil,
-		"courses", len(mgr.List()), "data", o.data)
+		"courses", len(mgr.List()), "data", o.data, "system_courses", o.systemCourses, "shared_pi", o.shared)
 	select {
 	case <-ctx.Done():
 	case err := <-errs:
@@ -158,11 +195,11 @@ func env(k, def string) string {
 	return def
 }
 
-func runSetup(dir string, warm bool, log *slog.Logger) error {
+func runSetup(dir string, families []string, warm bool, log *slog.Logger) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Minute)
 	defer cancel()
 	e := &arduino.Env{Dir: dir, Log: log}
-	if err := e.Setup(ctx); err != nil {
+	if err := e.SetupFamilies(ctx, families); err != nil {
 		return err
 	}
 	if !warm {
@@ -177,6 +214,9 @@ func runSetup(dir string, warm bool, log *slog.Logger) error {
 		return err
 	}
 	for _, b := range cat.Boards {
+		if !e.HasFamily(arduino.FamilyOf(b.FQBN)) {
+			continue
+		}
 		start := time.Now()
 		res, _, err := tools.Compile(ctx, "void setup() {}\nvoid loop() {}\n", b.FQBN, b.BuildProperties)
 		if err != nil || !res.OK {

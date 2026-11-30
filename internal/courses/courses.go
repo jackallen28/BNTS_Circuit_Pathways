@@ -5,8 +5,9 @@
 // the same format as content/arduinopath/projects) or a PiPath lesson. A student adds a course on their own Pi, so
 // nothing else is needed: no class codes, no teacher server.
 //
-// Courses built into the program (content/courses) and courses a student has added (a folder on the Pi) are
-// looked after the same way. Every file is checked when it is added; a broken built-in file stops the program's
+// Courses built into the program (content/courses), courses put on the Pi by whoever looks after it (the system
+// folder: an IT person or a classroom system copies files there as root) and courses a student has added (a folder
+// the program keeps) are looked after the same way. Every file is checked when it is added; a broken built-in file stops the program's
 // tests, and a broken added file is refused with a message a teacher can act on.
 package courses
 
@@ -19,7 +20,9 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strings"
 	"sync"
+	"time"
 )
 
 // The format a course file declares.
@@ -60,7 +63,8 @@ type Summary struct {
 	Minutes  int      `json:"minutes"`
 	Summary  string   `json:"summary"`
 	Tasks    int      `json:"tasks"`
-	// Source is "built-in" (comes with the program) or "added" (a file someone added to this Pi).
+	// Source is "built-in" (comes with the program), "system" (a file put in the Pi's system courses folder by
+	// whoever looks after the Pi) or "added" (a file a student added on this Pi).
 	Source string `json:"source"`
 }
 
@@ -79,10 +83,18 @@ type ProjectCheck func(raw json.RawMessage) error
 type Manager struct {
 	builtin fs.FS
 	dir     string // where added courses are kept ("" = nowhere: adding is off)
+	sysDir  string // where the Pi's keeper puts courses for every student ("" = none)
 	check   ProjectCheck
 
-	mu      sync.RWMutex
-	courses []*course
+	// Shared says this Pi has many students (each with their own login). A course file isn't personal, so the
+	// Reset menu then only forgets the courses in the student's own browser: it never deletes files the next
+	// student may be using.
+	Shared bool
+
+	mu        sync.RWMutex
+	courses   []*course
+	signature string    // what the course folders looked like when they were last read
+	checked   time.Time // when that was last looked at
 	// Problems are built-in or added files that couldn't be used (loaded at start-up).
 	Problems []error
 }
@@ -122,18 +134,22 @@ func (m *Manager) Reload() {
 			}
 		}
 	}
-	if m.dir != "" {
-		files, _ := filepath.Glob(filepath.Join(m.dir, "*.json"))
+	// The system folder comes before the students' own: a course the Pi's keeper put there wins an id clash.
+	for _, d := range []struct{ dir, source string }{{m.sysDir, "system"}, {m.dir, "added"}} {
+		if d.dir == "" {
+			continue
+		}
+		files, _ := filepath.Glob(filepath.Join(d.dir, "*.json"))
 		for _, f := range files {
 			if raw, err := os.ReadFile(f); err == nil {
-				add(raw, "added", filepath.Base(f))
+				add(raw, d.source, filepath.Base(f))
 			}
 		}
 	}
 	sort.SliceStable(list, func(i, j int) bool {
 		a, b := list[i], list[j]
 		if a.Source != b.Source {
-			return a.Source == "built-in"
+			return sourceRank(a.Source) < sourceRank(b.Source)
 		}
 		if la, lb := levelRank(a.Level), levelRank(b.Level); la != lb {
 			return la < lb
@@ -142,7 +158,72 @@ func (m *Manager) Reload() {
 	})
 	m.mu.Lock()
 	m.courses, m.Problems = list, problems
+	m.signature, m.checked = m.folderSignature(), time.Now()
 	m.mu.Unlock()
+}
+
+// sourceRank orders the list: built-in first, then the Pi keeper's, then the student's own.
+func sourceRank(s string) int {
+	switch s {
+	case "built-in":
+		return 0
+	case "system":
+		return 1
+	}
+	return 2
+}
+
+// SetSystemDir says where the Pi's keeper puts courses for every student (and reads them). The folder only needs
+// to be readable by this program: the keeper writes it as root. Courses there are noticed within a second or two
+// of being copied in or taken out, with no restart.
+func (m *Manager) SetSystemDir(dir string) {
+	m.mu.Lock()
+	m.sysDir = dir
+	m.mu.Unlock()
+	m.Reload()
+}
+
+// SystemDir is the folder set by SetSystemDir.
+func (m *Manager) SystemDir() string { return m.sysDir }
+
+// folderSignature is the names, sizes and times of every course file in the course folders (cheap to compute).
+func (m *Manager) folderSignature() string {
+	var b strings.Builder
+	for _, dir := range []string{m.sysDir, m.dir} {
+		if dir == "" {
+			continue
+		}
+		files, _ := filepath.Glob(filepath.Join(dir, "*.json"))
+		sort.Strings(files)
+		for _, f := range files {
+			if fi, err := os.Stat(f); err == nil {
+				fmt.Fprintf(&b, "%s|%d|%d\n", f, fi.Size(), fi.ModTime().UnixNano())
+			}
+		}
+	}
+	return b.String()
+}
+
+// refresh reads the course folders again if a file was copied in, changed or removed since they were last read.
+// It looks at most once a second, so asking for a course is still cheap.
+func (m *Manager) refresh() {
+	if m.sysDir == "" {
+		return // only the Pi's keeper changes files behind our back: added courses go through Add
+	}
+	m.mu.RLock()
+	recent := time.Since(m.checked) < time.Second
+	m.mu.RUnlock()
+	if recent {
+		return
+	}
+	sig := m.folderSignature()
+	m.mu.Lock()
+	m.checked = time.Now()
+	same := sig == m.signature
+	m.mu.Unlock()
+	if !same {
+		m.Reload()
+	}
 }
 
 func levelRank(l string) int {
@@ -156,6 +237,7 @@ func levelRank(l string) int {
 
 // List is every course, built-in ones first.
 func (m *Manager) List() []Summary {
+	m.refresh()
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	out := make([]Summary, 0, len(m.courses))
@@ -167,6 +249,7 @@ func (m *Manager) List() []Summary {
 
 // Get is a course's whole file.
 func (m *Manager) Get(id string) (json.RawMessage, bool) {
+	m.refresh()
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	for _, c := range m.courses {
@@ -179,6 +262,7 @@ func (m *Manager) Get(id string) (json.RawMessage, bool) {
 
 // Project is an ArduinoPath project that belongs to a course, by its project id.
 func (m *Manager) Project(id string) (json.RawMessage, bool) {
+	m.refresh()
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	for _, c := range m.courses {
@@ -191,6 +275,7 @@ func (m *Manager) Project(id string) (json.RawMessage, bool) {
 
 // Lesson is a PiPath lesson that belongs to a course, by its lesson id.
 func (m *Manager) Lesson(id string) (json.RawMessage, bool) {
+	m.refresh()
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	for _, c := range m.courses {
@@ -207,6 +292,9 @@ var ErrExists = errors.New("a course with that id is already on this Pi")
 // ErrBuiltIn is returned when a built-in course would be removed or replaced.
 var ErrBuiltIn = errors.New("that course comes with Circuit Pathways, so it can't be changed")
 
+// ErrSystem is returned when a course put on the Pi by its keeper would be removed or replaced.
+var ErrSystem = errors.New("your teacher put that course on this Pi, so it can't be changed here")
+
 // ErrNotFound is returned for an unknown course.
 var ErrNotFound = errors.New("that course isn't on this Pi")
 
@@ -221,9 +309,13 @@ func (m *Manager) Add(raw []byte) (Summary, error) {
 	}
 	m.mu.RLock()
 	for _, x := range m.courses {
-		if x.ID == c.ID && x.Source == "built-in" {
+		switch {
+		case x.ID == c.ID && x.Source == "built-in":
 			m.mu.RUnlock()
 			return Summary{}, ErrBuiltIn
+		case x.ID == c.ID && x.Source == "system":
+			m.mu.RUnlock()
+			return Summary{}, ErrSystem
 		}
 	}
 	m.mu.RUnlock()
@@ -266,6 +358,10 @@ func (m *Manager) Remove(id string) error {
 		return ErrNotFound
 	case found.Source == "built-in":
 		return ErrBuiltIn
+	case found.Source == "system":
+		return ErrSystem
+	case m.Shared:
+		return nil // other students on this Pi may be using it: this student only forgets it in their own browser
 	}
 	if err := os.Remove(filepath.Join(m.dir, id+".json")); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
@@ -274,9 +370,10 @@ func (m *Manager) Remove(id string) error {
 	return nil
 }
 
-// RemoveAdded takes every added course off the Pi (the built-in ones stay). It returns how many.
+// RemoveAdded takes every course a student added off the Pi (the built-in and system ones stay). It returns how
+// many. On a shared Pi (many students) it does nothing: see Manager.Shared.
 func (m *Manager) RemoveAdded() (int, error) {
-	if m.dir == "" {
+	if m.dir == "" || m.Shared {
 		return 0, nil
 	}
 	files, _ := filepath.Glob(filepath.Join(m.dir, "*.json"))

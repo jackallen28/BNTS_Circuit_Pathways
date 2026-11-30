@@ -8,6 +8,7 @@
 import { cleanNames, MAX_SCHOOL, ValidationError } from "./local/validate.js";
 
 const KEY = "circuitpathways.device";
+const WHO_KEY = "circuitpathways.who"; // who the Pi already knows (from the login), until they pick a microcontroller
 const RETURN_KEY = "circuitpathways.return";
 const VERSION = 1;
 
@@ -86,6 +87,76 @@ export function validateWho({ names, klass }) {
   return { names: clean, klass: cleanClass(klass) };
 }
 
+// ---- A student the Pi already knows (a classroom system made their login) --------------------------------------
+//
+// The Pi's launcher (`circuitpathways` in /usr/local/bin) reads ~/.config/circuitpathways/student.json, which is
+// {"first": "Mia", "school": "Eltham High", "class": ""}, and opens the start screen as  /#who=<base64url JSON>.
+// The text after the # is never sent to the program on the Pi: it stays in this browser, like the name the student
+// would have typed. The start screen then skips "Who's using this Pi?" and asks only for the microcontroller.
+
+const b64urlDecode = (s) => {
+  const bin = atob(String(s).replace(/-/g, "+").replace(/_/g, "/"));
+  return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+};
+
+/** What student.json says, as {names, klass}: the class if there is one, else the school as the label. null if unusable. */
+export function whoFromFile(obj) {
+  if (!obj || typeof obj !== "object") return null;
+  const names = Array.isArray(obj.names) ? obj.names : [obj.first];
+  const klass = String(obj.class ?? "").trim() || String(obj.school ?? "").trim();
+  try {
+    return validateWho({ names: names.map((n) => String(n ?? "")).filter((n) => n.trim()), klass });
+  } catch {
+    return null; // a bad file just means the student is asked, as usual
+  }
+}
+
+/**
+ * Takes #who=... out of the address (always), and if it is a student this browser doesn't know yet, remembers them:
+ * the start screen then goes straight to "Which microcontroller?". The same student coming back keeps everything;
+ * a different one starts clean (their own Linux login has its own browser, so this is only for a changed file).
+ * Returns the student ({names, klass}) or null.
+ */
+export function takeWhoFromUrl(loc = globalThis.location, hist = globalThis.history, ls) {
+  const m = /^#who=([A-Za-z0-9_-]+={0,2})$/.exec(loc?.hash ?? "");
+  if (!m) return null;
+  try { hist?.replaceState?.(hist.state, "", `${loc.pathname}${loc.search}#/`); } catch { /* fine */ }
+  let who = null;
+  try { who = whoFromFile(JSON.parse(b64urlDecode(m[1]))); } catch { /* not a hint */ }
+  if (!who) return null;
+  const store = storage(ls);
+  const old = readDevice(ls);
+  const same = old && old.names.map((n) => n.toLowerCase()).join(",") === who.names.map((n) => n.toLowerCase()).join(",");
+  try {
+    if (same) {
+      if (old.klass !== who.klass) writeDevice({ ...old, klass: who.klass }, ls);
+      store?.removeItem(WHO_KEY);
+      return who;
+    }
+    store?.removeItem(KEY); // someone else: don't hand over the last student's courses
+    store?.setItem(WHO_KEY, JSON.stringify({ names: who.names, class: who.klass }));
+  } catch { /* a private window: they are asked as usual */ }
+  return who;
+}
+
+/** The student the Pi already knows who hasn't picked a microcontroller yet, or null. */
+export function readWho(ls) {
+  try {
+    const who = whoFromFile(JSON.parse(storage(ls)?.getItem(WHO_KEY) || "null"));
+    return who && !readDevice(ls) ? who : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Forgets the remembered student (once they have started, or on a reset). */
+export function clearWho(ls) {
+  try { storage(ls)?.removeItem(WHO_KEY); } catch { /* fine */ }
+}
+
+/** Where the apps send a student who hasn't started: the start screen, keeping a #who= hint if there is one. */
+export const startUrl = (loc = globalThis.location) => "/" + (/^#who=[A-Za-z0-9_=-]+$/.test(loc?.hash ?? "") ? loc.hash : "");
+
 /** Makes (or changes) the student on this Pi. Throws a DeviceError with a message a student can read. */
 export function startDevice({ names, klass, board }, ls) {
   const { names: clean, klass: cls } = validateWho({ names, klass });
@@ -93,6 +164,7 @@ export function startDevice({ names, klass, board }, ls) {
   const old = readDevice(ls);
   const dev = { ...(old ?? { courses: [], guide: {} }), names: clean, klass: cls, board, created: old?.created ?? Date.now() };
   if (!writeDevice(dev, ls)) throw new DeviceError("This browser won't keep your name. Open Circuit Pathways in a normal window (not a private one).");
+  clearWho(ls);
   return readDevice(ls);
 }
 

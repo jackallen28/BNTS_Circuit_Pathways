@@ -230,6 +230,9 @@ func (s *Server) handleInfo(w http.ResponseWriter, r *http.Request) {
 	if s.PiID != "" && s.PiKeys != nil {
 		info["pi_id"] = s.PiID
 	}
+	if f, ok := s.Compiler.(interface{ Families() []string }); ok {
+		info["compile_families"] = f.Families() // which kinds of board this Pi can upload to
+	}
 	writeJSON(w, http.StatusOK, info)
 }
 

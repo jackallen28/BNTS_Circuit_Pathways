@@ -52,7 +52,7 @@ func (s *Server) handleCourseAdd(w http.ResponseWriter, r *http.Request) {
 	}
 	sum, err := s.Courses.Add(raw)
 	switch {
-	case errors.Is(err, courses.ErrBuiltIn):
+	case errors.Is(err, courses.ErrBuiltIn), errors.Is(err, courses.ErrSystem):
 		writeError(w, http.StatusConflict, "built_in", err.Error()+". Change the id in the file to add your own version.")
 	case err != nil:
 		writeError(w, http.StatusBadRequest, "bad_course", "That course can't be added: "+err.Error()+".")
@@ -69,7 +69,7 @@ func (s *Server) handleCourseRemove(w http.ResponseWriter, r *http.Request) {
 	switch err := s.Courses.Remove(r.PathValue("id")); {
 	case errors.Is(err, courses.ErrNotFound):
 		writeError(w, http.StatusNotFound, "not_found", err.Error()+".")
-	case errors.Is(err, courses.ErrBuiltIn):
+	case errors.Is(err, courses.ErrBuiltIn), errors.Is(err, courses.ErrSystem):
 		writeError(w, http.StatusConflict, "built_in", err.Error()+".")
 	case err != nil:
 		writeError(w, http.StatusInternalServerError, "oops", "That course couldn't be removed.")

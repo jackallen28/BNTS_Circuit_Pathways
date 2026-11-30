@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"time"
 
@@ -82,6 +83,10 @@ func (s *Server) handleCompile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	res, arts, err := s.Compiler.Compile(ctx, req.Code, fqbn, b.BuildProperties)
+	if errors.Is(err, arduino.ErrFamilyNotInstalled) {
+		writeError(w, http.StatusServiceUnavailable, "no_tools", "The tools for this kind of board aren't installed on this Pi, so it can't upload to it. The simulator still works. Ask whoever looks after the Pi.")
+		return
+	}
 	if err != nil {
 		s.Log.Error("compile", "board", req.Board, "err", err.Error())
 		writeError(w, http.StatusBadGateway, "compile_failed", "The compiler had a problem. Try again in a moment.")

@@ -246,3 +246,40 @@ test("Reset: save my work, start my work again, remove my courses, and wipe the 
   expect(device).toBeNull();
   expect(problems).toEqual([]);
 });
+
+// A classroom system makes each student's login, and the Pi's launcher opens the start screen with who they are
+// after the # (so the program on the Pi never receives it). They aren't asked for their name again.
+const hint = (obj) => "#who=" + Buffer.from(JSON.stringify(obj)).toString("base64url");
+
+test("a student the Pi already knows skips the name and class, and their name never goes to the program", async ({ page }) => {
+  const problems = watch(page);
+  const urls = [];
+  page.on("request", (r) => urls.push(r.url()));
+  await page.goto("/" + hint({ first: "Mia", school: "Eltham High", class: "" }));
+  await expect(page.getByRole("heading", { name: /Which microcontroller/ })).toBeVisible();
+  await expect(page.locator("#known-who")).toHaveText("Hello, Mia!");
+  expect(page.url()).not.toContain("who=");
+  await page.locator(".board-card", { hasText: /Arduino Uno/ }).click();
+  await page.getByRole("button", { name: "Let's go!" }).click();
+  await expect(page.getByRole("heading", { name: "Hi Mia! What would you like to do?" })).toBeVisible();
+  await expect(page.locator("#who-name")).toHaveText("Mia · Eltham High");
+  // the class is a label: the school stands in for it when the login has no class
+  expect(urls.filter((u) => /who=|Mia|Eltham/i.test(u))).toEqual([]);
+  // coming back (the launcher opens a new window at the next login) goes straight home
+  await page.goto("about:blank");
+  await page.goto("/" + hint({ first: "Mia", school: "Eltham High", class: "9B" }));
+  await expect(page.getByRole("heading", { name: /Hi Mia!/ })).toBeVisible();
+  await expect(page.locator("#who-name")).toHaveText("Mia · 9B");
+  expect(problems).toEqual([]);
+});
+
+test("PiPath and ArduinoPath send a student they don't know back to the start screen, keeping who they are", async ({ page }) => {
+  await page.goto("/pipath/" + hint({ first: "Sam", class: "9C" }));
+  await expect(page.getByRole("heading", { name: /Which microcontroller/ })).toBeVisible();
+  await expect(page.locator("#known-who")).toHaveText("Hello, Sam!");
+});
+
+test("a login with no usable name still gets the ordinary welcome", async ({ page }) => {
+  await page.goto("/" + hint({ first: "", class: "9C" }));
+  await expect(page.getByRole("heading", { name: /Who's using this Pi/ })).toBeVisible();
+});

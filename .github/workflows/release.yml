@@ -22,17 +22,20 @@ jobs:
           go-version-file: go.mod
       - run: go vet ./... && go test ./...
       - run: bash tests/pi-server/smoke.sh
+      - run: bash tests/pi-server/deb.sh
       - name: Build the Raspberry Pi download
         run: ARCHES="arm64 amd64" bash tools/build-pi.sh
+      - name: Build the Debian packages (what a classroom system installs with apt)
+        run: ARCHES="arm64 amd64" bash tools/build-deb.sh
       - name: The programs on their own, and their checksums (for anyone who wants the program on its own)
         run: |
           cp dist/circuitpathways-pi/circuitpathways-linux-* dist/
-          (cd dist && sha256sum circuitpathways-linux-arm64 circuitpathways-linux-amd64 > SHA256SUMS && cat SHA256SUMS)
+          (cd dist && sha256sum circuitpathways-linux-arm64 circuitpathways-linux-amd64 circuitpathways_*_arm64.deb circuitpathways_*_amd64.deb > SHA256SUMS && cat SHA256SUMS)
       - name: Publish it
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           V="$(tr -d '[:space:]' < VERSION)"
-          gh release create "v$V" "dist/circuitpathways-pi-$V.tar.gz" dist/circuitpathways-linux-arm64 dist/circuitpathways-linux-amd64 dist/SHA256SUMS \
+          gh release create "v$V" "dist/circuitpathways-pi-$V.tar.gz" "dist/circuitpathways_${V}_arm64.deb" "dist/circuitpathways_${V}_amd64.deb" dist/circuitpathways-linux-arm64 dist/circuitpathways-linux-amd64 dist/SHA256SUMS \
             --target "$GITHUB_SHA" --title "Circuit Pathways $V" \
-            --notes "Circuit Pathways for a student's Raspberry Pi (64-bit Raspberry Pi OS, a Pi 5 is the target). Unpack the .tar.gz on the Pi and run: sudo bash install.sh. To update a Pi, run the new installer again: students' work and courses are kept. See docs/pi.md."
+            --notes "Circuit Pathways for a student's Raspberry Pi (64-bit Raspberry Pi OS, a Pi 5 is the target). Unpack the .tar.gz on the Pi and run: sudo bash install.sh. Or install the package: sudo apt-get install -y ./circuitpathways_'"$V"'_arm64.deb (settings in /etc/default/circuitpathways). To update a Pi, run the new installer or install the new package: students' work and courses are kept. See docs/pi.md."

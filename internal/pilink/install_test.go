@@ -24,7 +24,7 @@ func TestInstallerForOnePi(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{key, DisplayID(id), "https://school.example.org", "systemctl enable --now circuitpathways-pi", "PYTHON_APP_END"} {
+	for _, want := range []string{key, DisplayID(id), "https://school.example.org", "systemctl enable circuitpathways-pi", "systemctl restart circuitpathways-pi", "CP_PACKAGED", "#who=", "PYTHON_APP_END"} {
 		if !strings.Contains(script, want) {
 			t.Errorf("the installer should contain %q", want)
 		}
