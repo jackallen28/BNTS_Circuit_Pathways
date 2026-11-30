@@ -36,6 +36,7 @@ import (
 
 	"circuitpath"
 	"circuitpath/internal/arduino"
+	"circuitpath/internal/auth"
 	"circuitpath/internal/content"
 	"circuitpath/internal/serialmon"
 	"circuitpath/internal/server"
@@ -53,6 +54,8 @@ var errStartFailed = errors.New("the CircuitPath server stopped while starting (
 type config struct {
 	dev        bool
 	dataDir    string
+	families   string
+	student    string
 	port       int
 	uiDir      string
 	contentDir string
@@ -78,6 +81,8 @@ func main() {
 	setupArduino := flag.Bool("setup-arduino", false, "install arduino-cli, the board cores and libraries, check every board compiles, and stop (for CI)")
 	checkArduino := flag.Bool("check-arduino", false, "check every board compiles the kit-check sketch, and stop")
 	installArduino := flag.Bool("install-arduino", false, "install arduino-cli, the board cores and libraries (no kit check), and stop (for CI)")
+	flag.StringVar(&cfg.student, "student", "", "open straight into this student's profile (first name, with -school), making it if needed: for computers that already know who's using them, like BNTS Raspberry Pis")
+	flag.StringVar(&cfg.families, "families", "", "with -install-arduino / -setup-arduino: only these board families, e.g. avr,esp8266 (default: all)")
 	showVersion := flag.Bool("version", false, "print the version and stop")
 	flag.Parse()
 	cfg.applyDefaults()
@@ -250,6 +255,23 @@ func run(cfg config, log *slog.Logger) error {
 		Hosts:       []string{"localhost", "127.0.0.1", "::1"},
 		Serial:      serialmon.NewManager(),
 	}
+	openURL := url // the first window's address (logs in -student's profile)
+	if name := strings.TrimSpace(cfg.student); name != "" {
+		school := cfg.school
+		if school == "" {
+			school, _ = db.Setting(ctx, "school", "")
+		}
+		id, err := db.EnsureStudent(ctx, []string{name}, strings.TrimSpace(school))
+		if err != nil {
+			return fmt.Errorf("making %s's profile: %w", name, err)
+		}
+		token, _, err := auth.NewToken()
+		if err != nil {
+			return err
+		}
+		srv.AutoLoginToken, srv.AutoLoginStudent = token, id
+		openURL = url + "api/autologin?t=" + token
+	}
 	if tools != nil {
 		srv.Tools = tools
 		tools.Prepare("avr") // the default boards: ready before the first Upload
@@ -270,7 +292,7 @@ func run(cfg config, log *slog.Logger) error {
 	}
 	log.Info("CircuitPath is ready", "url", url, "version", circuitpath.Version, "data", cfg.dataDir)
 	if !cfg.noBrowser {
-		if err := openBrowser(url); err != nil {
+		if err := openBrowser(openURL); err != nil {
 			log.Warn("couldn't open a browser", "err", err)
 			showError("CircuitPath is running", "Open Edge or Chrome and go to "+url)
 		}
@@ -386,6 +408,12 @@ func runArduino(cfg config, log *slog.Logger, setup, check bool) error {
 		log.Warn("content problem (skipped)", "file", p.File, "problem", p.Message)
 	}
 	env := &arduino.Env{Dir: filepath.Join(cfg.dataDir, "arduino"), Log: log}
+	if cfg.families != "" {
+		env.Req = arduino.Pinned().ForFamilies(strings.Split(cfg.families, ","))
+		if len(env.Req.Cores) == 0 {
+			return fmt.Errorf("-families %q: no such board family (use %s)", cfg.families, strings.Join(arduino.Families, ","))
+		}
+	}
 	if setup {
 		start := time.Now()
 		if err := env.Setup(ctx); err != nil {
@@ -396,7 +424,19 @@ func runArduino(cfg config, log *slog.Logger, setup, check bool) error {
 	if !check {
 		return nil
 	}
-	results, err := env.Check(ctx, boardsToCheck(cat))
+	boards := boardsToCheck(cat)
+	if cfg.families != "" {
+		keep := boards[:0]
+		for _, b := range boards {
+			for _, f := range env.Req.CoreFamilies() {
+				if arduino.FamilyOf(b.FQBN) == f {
+					keep = append(keep, b)
+				}
+			}
+		}
+		boards = keep
+	}
+	results, err := env.Check(ctx, boards)
 	if err != nil {
 		return err
 	}

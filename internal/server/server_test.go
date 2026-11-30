@@ -412,3 +412,28 @@ func TestNameCleaning(t *testing.T) {
 		}
 	}
 }
+
+func TestAutoLoginOnce(t *testing.T) {
+	var id int64
+	e := newEnv(t, func(s *Server) {
+		var err error
+		id, err = s.Store.EnsureStudent(context.Background(), []string{"Mia"}, "BNTS")
+		if err != nil {
+			t.Fatal(err)
+		}
+		s.AutoLoginToken, s.AutoLoginStudent = "secret-token", id
+	})
+	stranger := e.client()
+	stranger.want(http.StatusOK, "GET", "/api/autologin?t=wrong", nil) // redirected to the welcome screen
+	stranger.want(http.StatusUnauthorized, "GET", "/api/me", nil)
+	pi := e.client()
+	pi.want(http.StatusOK, "GET", "/api/autologin?t=secret-token", nil)
+	var me meResponse
+	json.Unmarshal(pi.want(http.StatusOK, "GET", "/api/me", nil), &me)
+	if me.Student.ID != id {
+		t.Fatalf("logged in as %d, want %d", me.Student.ID, id)
+	}
+	again := e.client()
+	again.want(http.StatusOK, "GET", "/api/autologin?t=secret-token", nil)
+	again.want(http.StatusUnauthorized, "GET", "/api/me", nil) // the token works once
+}

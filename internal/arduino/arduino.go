@@ -72,6 +72,44 @@ func (r Requirements) Hash() string {
 	return hex.EncodeToString(sum[:])
 }
 
+// coreFamily is the board family of a core: "arduino:avr" -> "avr", "esp32:esp32" -> "esp32".
+func coreFamily(name string) string {
+	if i := strings.LastIndex(name, ":"); i >= 0 {
+		return name[i+1:]
+	}
+	return name
+}
+
+// ForFamilies keeps only the cores of these board families (all of them when
+// families is empty). The libraries are small and kept. A Raspberry Pi classroom
+// may want the AVR core only, not the 1 GB ESP32 one.
+func (r Requirements) ForFamilies(families []string) Requirements {
+	if len(families) == 0 {
+		return r
+	}
+	want := map[string]bool{}
+	for _, f := range families {
+		want[strings.TrimSpace(f)] = true
+	}
+	out := r
+	out.Cores = nil
+	for _, c := range r.Cores {
+		if want[coreFamily(c.Name)] {
+			out.Cores = append(out.Cores, c)
+		}
+	}
+	return out
+}
+
+// CoreFamilies lists the board families whose cores r installs.
+func (r Requirements) CoreFamilies() []string {
+	var out []string
+	for _, c := range r.Cores {
+		out = append(out, coreFamily(c.Name))
+	}
+	return out
+}
+
 // Board is one board to check, e.g. {"Arduino Uno R3", "arduino:avr:uno"}.
 type Board struct {
 	Name string
@@ -129,6 +167,19 @@ type stamp struct {
 	InstalledAt  string       `json:"installed_at"`
 }
 
+// InstalledFamilies lists the board families Setup installed in this folder.
+func (e *Env) InstalledFamilies() []string {
+	b, err := os.ReadFile(e.stampFile())
+	if err != nil {
+		return nil
+	}
+	var s stamp
+	if json.Unmarshal(b, &s) != nil {
+		return nil
+	}
+	return s.Requirements.CoreFamilies()
+}
+
 // Ready reports whether Setup has installed exactly the pinned versions.
 func (e *Env) Ready() bool {
 	b, err := os.ReadFile(e.stampFile())
@@ -136,7 +187,15 @@ func (e *Env) Ready() bool {
 		return false
 	}
 	var s stamp
-	if json.Unmarshal(b, &s) != nil || s.Hash != e.req().Hash() {
+	if json.Unmarshal(b, &s) != nil {
+		return false
+	}
+	want := e.req()
+	if e.Req.CLI == "" {
+		// Installed with -families: compare with the pinned versions of those families.
+		want = Pinned().ForFamilies(s.Requirements.CoreFamilies())
+	}
+	if s.Hash != want.Hash() {
 		return false
 	}
 	_, err = os.Stat(e.CLI())

@@ -8,6 +8,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -19,6 +20,7 @@ import (
 	"path"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"circuitpath/internal/auth"
@@ -57,6 +59,12 @@ type Server struct {
 	Tools BoardTools
 	// Serial is the Serial Monitor for real boards (nil: none).
 	Serial *serialmon.Manager
+	// AutoLoginToken, when set, lets GET /api/autologin?t=<token> log in as
+	// AutoLoginStudent once: the Raspberry Pi welcome screen already asked who
+	// the student is, so CircuitPath opens straight into their profile.
+	AutoLoginToken   string
+	AutoLoginStudent int64
+	autoLoginUsed    atomic.Bool
 
 	once   sync.Once
 	jobs   *jobQueue
@@ -85,6 +93,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/students", s.handleCreateStudent)
 	mux.HandleFunc("POST /api/login", s.handleLogin)
 	mux.HandleFunc("POST /api/logout", s.handleLogout)
+	mux.HandleFunc("GET /api/autologin", s.handleAutoLogin)
 	mux.HandleFunc("GET /api/me", s.withStudent(s.handleMe))
 	mux.HandleFunc("PUT /api/me/settings", s.withStudent(s.handleSettings))
 	mux.HandleFunc("GET /api/me/progress", s.withStudent(s.handleListProgress))
@@ -264,6 +273,22 @@ func (s *Server) startSession(ctx context.Context, w http.ResponseWriter, studen
 		HttpOnly: true, Secure: s.SecureCookies, SameSite: http.SameSiteStrictMode,
 	})
 	return nil
+}
+
+// handleAutoLogin logs in the profile chosen on the command line (-student),
+// once, then goes to the app. Anything else just goes to the welcome screen.
+func (s *Server) handleAutoLogin(w http.ResponseWriter, r *http.Request) {
+	t := r.URL.Query().Get("t")
+	if s.AutoLoginToken != "" && s.AutoLoginStudent != 0 &&
+		subtle.ConstantTimeCompare([]byte(t), []byte(s.AutoLoginToken)) == 1 &&
+		s.autoLoginUsed.CompareAndSwap(false, true) {
+		if err := s.startSession(r.Context(), w, s.AutoLoginStudent); err != nil {
+			s.serverError(w, r, err)
+			return
+		}
+		s.Store.Touch(r.Context(), s.AutoLoginStudent)
+	}
+	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
 func (s *Server) clearCookie(w http.ResponseWriter) {

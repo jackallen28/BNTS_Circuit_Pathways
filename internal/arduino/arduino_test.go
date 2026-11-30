@@ -165,3 +165,41 @@ func TestCheckCompilesEveryBoard(t *testing.T) {
 		t.Fatalf("calls:\n%s", calls)
 	}
 }
+
+func TestSetupOnlyTheChosenFamilies(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("uses a shell script")
+	}
+	if got := Pinned().ForFamilies([]string{"avr", "esp8266"}).CoreFamilies(); strings.Join(got, ",") != "avr,esp8266" {
+		t.Fatalf("ForFamilies = %v", got)
+	}
+	if len(Pinned().ForFamilies(nil).Cores) != len(Pinned().Cores) {
+		t.Fatal("no families should mean all of them")
+	}
+	archive := tarGz(t, "arduino-cli", []byte(fakeCLI))
+	sum := sha256.Sum256(archive)
+	srv := fakeDownloads(t, archive, hex.EncodeToString(sum[:]))
+	e := newEnv(t, srv.URL)
+	e.Req = Pinned().ForFamilies([]string{"avr"})
+	e.Req.CLI = Pinned().CLI
+	if err := e.Setup(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	calls, _ := os.ReadFile(filepath.Join(e.Dir, "calls.log"))
+	if !strings.Contains(string(calls), "core install arduino:avr@") || strings.Contains(string(calls), "esp32:esp32@") {
+		t.Fatalf("wrong cores installed:\n%s", calls)
+	}
+	// Opened later without knowing the families (as the app does with -arduino-dir).
+	later := &Env{Dir: e.Dir}
+	if !later.Ready() {
+		t.Fatal("an AVR-only install should count as ready")
+	}
+	tools, err := InstalledTools(e.Dir, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st := tools.Status()
+	if st["avr"].State != "ready" || st["esp32"].State != "missing" {
+		t.Fatalf("status = %+v", st)
+	}
+}

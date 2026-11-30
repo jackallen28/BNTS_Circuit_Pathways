@@ -1,0 +1,29 @@
+#!/bin/bash
+# Starts CircuitPath on Linux (Raspberry Pi OS). Each user has their own copy of
+# CircuitPath's saved work (~/.config/CircuitPath) and their own port.
+#
+# Settings for everyone: /etc/default/circuitpath, e.g.
+#   CIRCUITPATH_SCHOOL="Banyule Nillumbik Tech School"
+#   CIRCUITPATH_TOOLS=/opt/circuitpath/arduino    (installed by circuitpath-tools)
+# For one user: ~/.config/circuitpath/student, two lines: first name, school.
+# A computer that already knows who's using it (a BNTS Raspberry Pi's welcome
+# screen writes this file) opens straight into that student's profile.
+set -u
+CIRCUITPATH_SCHOOL=""
+CIRCUITPATH_TOOLS=/opt/circuitpath/arduino
+[ -r /etc/default/circuitpath ] && . /etc/default/circuitpath
+opts=(-port "$((40000 + $(id -u) % 20000))")
+school=$CIRCUITPATH_SCHOOL
+who="${XDG_CONFIG_HOME:-$HOME/.config}/circuitpath/student"
+if [ -r "$who" ]; then
+  name=$(sed -n 1p "$who"); s=$(sed -n 2p "$who")
+  [ -n "$s" ] && school=$s
+  [ -n "$name" ] && opts+=(-student "$name")
+fi
+[ -n "$school" ] && opts+=(-school "$school")
+if [ -f "$CIRCUITPATH_TOOLS/installed.json" ]; then
+  opts+=(-arduino-dir "$CIRCUITPATH_TOOLS")
+  # The shared tools are read-only; each user compiles into their own cache.
+  export ARDUINO_BUILD_CACHE_PATH="${XDG_CACHE_HOME:-$HOME/.cache}/circuitpath-build"
+fi
+exec /usr/lib/circuitpath/circuitpath "${opts[@]}" "$@"

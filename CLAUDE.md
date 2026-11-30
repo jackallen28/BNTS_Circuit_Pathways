@@ -152,8 +152,14 @@ student laptop (Windows 10/11, no admin rights)
   built by `tools/macapp`, signed ad hoc, not notarised yet). Work in
   `~/Library/Application Support/CircuitPath`. The app starts the server as a background process
   and quits (macOS won't relaunch a running app), and has no Dock icon (`LSUIElement`).
+- **Raspberry Pi (BNTS classroom Pis):** the same program for Linux arm64 as
+  `circuitpath_<version>_arm64.deb` (opens a Chromium app window; work saved per Linux user in
+  `~/.config/CircuitPath`; board tools installed once by `circuitpath-tools`; `-student` opens the
+  profile the Pi's welcome screen already asked for). See `docs/raspberry-pi.md`. The BNTS Pi teacher
+  dashboard only chooses what's installed (board tools, school name, updates): still no teacher
+  controls inside CircuitPath.
 - **Releases:** changing `VERSION` publishes `CircuitPath.exe` (+ ARM64) and `CircuitPath-macOS.zip`
-  as a GitHub release, after testing each on real Windows and macOS. No automatic updates yet
+  (+ the Raspberry Pi `.deb`) as a GitHub release, after testing each on real Windows and macOS. No automatic updates yet
   (students download the new file).
 - **Performance target:** the app window opens in under 2 s, a project in under 0.5 s.
 

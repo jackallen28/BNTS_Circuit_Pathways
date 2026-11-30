@@ -78,8 +78,16 @@ func InstalledTools(dir string, log *slog.Logger) (*Tools, error) {
 	}
 	t := &Tools{env: env, log: log, status: map[string]*FamilyStatus{}}
 	t.cond = sync.NewCond(&t.mu)
+	installed := map[string]bool{"common": true}
+	for _, f := range env.InstalledFamilies() {
+		installed[f] = true
+	}
 	for _, f := range append([]string{"common"}, Families...) {
-		t.status[f] = &FamilyStatus{State: "ready"}
+		state := "missing" // not chosen when the tools were installed (-families)
+		if installed[f] {
+			state = "ready"
+		}
+		t.status[f] = &FamilyStatus{State: state}
 	}
 	return t, nil
 }

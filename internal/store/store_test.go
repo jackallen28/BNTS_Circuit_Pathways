@@ -196,3 +196,20 @@ func TestSettings(t *testing.T) {
 		t.Fatalf("setting = %q", v)
 	}
 }
+
+func TestEnsureStudent(t *testing.T) {
+	s := openTest(t)
+	ctx := context.Background()
+	a, err := s.EnsureStudent(ctx, []string{"Mia"}, "BNTS")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := s.EnsureStudent(ctx, []string{" mia "}, "bnts")
+	if err != nil || a != b {
+		t.Fatalf("second EnsureStudent = %d, %v; want %d", b, err, a)
+	}
+	list, _ := s.ListStudents(ctx)
+	if len(list) != 1 {
+		t.Fatalf("%d profiles, want 1", len(list))
+	}
+}

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=CircuitPath
+GenericName=Arduino coding tutor
+Comment=Learn Arduino and ESP coding, step by step
+Exec=circuitpath
+Icon=circuitpath
+Terminal=false
+Categories=Education;Development;Electronics;
+StartupWMClass=CircuitPath

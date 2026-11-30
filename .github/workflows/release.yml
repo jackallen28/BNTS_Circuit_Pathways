@@ -7,7 +7,8 @@
 #     or a change to this file
 # Each app is tested on its own system (started and used) before anything
 # is published: CircuitPath.exe (64-bit Intel/AMD), CircuitPath-arm64.exe,
-# CircuitPath-macOS.zip (one app for Intel and Apple Silicon Macs) and SHA256SUMS.
+# CircuitPath-macOS.zip (one app for Intel and Apple Silicon Macs),
+# circuitpath_<version>_arm64.deb (Raspberry Pi OS 64-bit) and SHA256SUMS.
 name: Release
 
 on:
@@ -193,8 +194,49 @@ jobs:
           path: dist/CircuitPath-macOS.zip
           retention-days: 3
 
+  raspberry-pi:
+    needs: version
+    if: needs.version.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Test
+        run: go test ./...
+
+      - name: Build circuitpath_<version>_arm64.deb (Raspberry Pi OS 64-bit)
+        run: tools/linuxdeb/build.sh "$VERSION" arm64
+
+      - name: Let this runner run arm64 programs
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+
+      - name: Start the arm64 build and use it
+        run: |
+          dpkg-deb -x "dist/circuitpath_${VERSION}_arm64.deb" pkg
+          pkg/usr/lib/circuitpath/circuitpath -version | grep -F "$VERSION"
+          export HOME=$(mktemp -d)
+          pkg/usr/lib/circuitpath/circuitpath -no-browser -idle-exit 0 -port 47999 -student Mia -school "BNTS" &
+          for i in $(seq 30); do curl -sf http://localhost:47999/api/students && break; sleep 1; done
+          curl -sf http://localhost:47999/api/students | grep -F '"Mia"'
+          kill %1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raspberry-pi
+          path: dist/circuitpath_*_arm64.deb
+          retention-days: 3
+
   publish:
-    needs: [version, windows, macos]
+    needs: [version, windows, macos, raspberry-pi]
     runs-on: ubuntu-latest
     env:
       TAG: ${{ needs.version.outputs.tag }}
@@ -211,10 +253,11 @@ jobs:
           (cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS)
           notes="**Windows:** download **CircuitPath.exe** and double-click it (CircuitPath-arm64.exe is for Windows laptops with ARM chips, such as Snapdragon).
           **Mac:** download **CircuitPath-macOS.zip**, open it, and drag CircuitPath into Applications (one app for Intel and Apple Silicon Macs).
+          **Raspberry Pi (64-bit Raspberry Pi OS):** circuitpath_${VERSION}_arm64.deb. BNTS Pis install and update it by themselves; elsewhere: sudo apt install ./circuitpath_${VERSION}_arm64.deb (see docs/raspberry-pi.md).
           CircuitPath opens in Chrome or Edge. Nothing to install, no admin rights needed. If Windows or macOS blocks it the first time, see docs/windows-app.md or docs/mac-app.md."
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
           else
             gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-              --title "CircuitPath $VERSION (Windows and Mac)" --notes "$notes" --latest
+              --title "CircuitPath $VERSION (Windows, Mac and Raspberry Pi)" --notes "$notes" --latest
           fi

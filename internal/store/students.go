@@ -82,6 +82,22 @@ func (s *Store) CreateStudent(ctx context.Context, n NewStudent) (Student, error
 	return Student{ID: id, Names: n.Names, School: n.School, Settings: settings, CreatedAt: now, LastSeen: now}, nil
 }
 
+// EnsureStudent returns the profile with these names at this school, making
+// it first if it isn't there (used when a Raspberry Pi's welcome screen has
+// already asked the student's name).
+func (s *Store) EnsureStudent(ctx context.Context, names []string, school string) (int64, error) {
+	st, err := s.CreateStudent(ctx, NewStudent{Names: names, School: school})
+	if err == nil {
+		return st.ID, nil
+	}
+	if !errors.Is(err, ErrExists) {
+		return 0, err
+	}
+	var id int64
+	err = s.db.QueryRowContext(ctx, "SELECT id FROM students WHERE name_key = ?", NameKey(names, school)).Scan(&id)
+	return id, err
+}
+
 // ListStudents lists every profile on this laptop, A to Z.
 func (s *Store) ListStudents(ctx context.Context) ([]StudentSummary, error) {
 	rows, err := s.db.QueryContext(ctx,

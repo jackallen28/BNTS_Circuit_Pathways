@@ -1,0 +1,20 @@
+#!/bin/bash
+# Installs the board tools (arduino-cli, the board cores and libraries) once, for
+# every user of this computer, so Upload and Check my code work.
+#   sudo circuitpath-tools               all boards (about 1.5 GB: AVR, ESP8266, ESP32)
+#   sudo circuitpath-tools avr           Arduino Uno / Nano / Mega only (about 200 MB)
+#   sudo circuitpath-tools avr,esp8266   ...and NodeMCU / D1 mini
+# Needs the internet. Run it again after updating CircuitPath to get new tool versions.
+set -euo pipefail
+[ "$(id -u)" = 0 ] || { echo "Run it with sudo." >&2; exit 1; }
+CIRCUITPATH_TOOLS=/opt/circuitpath/arduino
+[ -r /etc/default/circuitpath ] && . /etc/default/circuitpath
+families=${1:-}
+base=$(dirname "$CIRCUITPATH_TOOLS")
+args=(-install-arduino -data "$base" -no-browser)
+[ -n "$families" ] && args+=(-families "$families")
+mkdir -p "$base"
+/usr/lib/circuitpath/circuitpath "${args[@]}"
+# Students compile with their own cache; the shared folder only needs reading.
+chmod -R a+rX "$base"
+echo "Board tools ready in $CIRCUITPATH_TOOLS"
