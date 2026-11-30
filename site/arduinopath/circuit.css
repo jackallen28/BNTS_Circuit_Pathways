@@ -1,6 +1,6 @@
 /*
  * The circuit drawings (ui/js/circuit/): breadboard and schematic views,
- * simulated behaviour and the part controls. Colours come from theme.css.
+ * simulated behaviour and the part controls. Colours come from shared/vista.css.
  */
 
 .cp-circuit {

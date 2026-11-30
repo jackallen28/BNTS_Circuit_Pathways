@@ -1,6 +1,6 @@
 # Pi Link: PiPath on a student Pi's real pins
 
-Each **student Pi** runs Circuit Pathways itself (`-mode student-pi` on `http://localhost:8080`) and a small app, Pi
+Each Pi runs Circuit Pathways itself (on `http://localhost:8080`) and a small app, Pi
 Link (`site/pipath/remote/circuitpathways_pi.py`). PiPath in that Pi's browser then runs students' programs on the Pi's
 real pins, and the Pi Link page switches pins by hand.
 
@@ -15,10 +15,10 @@ server; nothing listens on the network for Pi Link.
 
 ## Set it up
 
-The student Pi installer does it all (see `docs/server.md`):
+The Circuit Pathways installer does it all (see `docs/pi.md`):
 
 ```bash
-curl -fsSL http://pathways.local/install/student-pi.sh | sudo bash
+sudo bash install.sh
 ```
 
 It makes the Pi's own key (`circuitpathways pi-key`, kept in `/var/lib/circuitpathways`), installs Pi Link as a service
@@ -83,6 +83,6 @@ Tests: `python3 -m unittest discover raspberry-pi` runs real programs (as `nobod
 ## Next steps (not built yet)
 
 1. **Pin events from the program** (so a "pins" panel could show what the program is driving).
-2. **An SD-card image** of a ready student Pi.
+2. **An SD-card image** of a ready Pi.
 3. **Camera and sensors:** stream readings from sensors the Pi can read well (DHT, distance).
-4. **A teacher view** of which student Pis are on, in the teacher portal.
+4. **Hardware PWM for servos on a Pi 5** (the servo lessons use gpiozero's PWM, which a Pi 5 does in software and can jitter).

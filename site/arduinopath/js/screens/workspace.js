@@ -21,7 +21,7 @@ import { review } from "../review.js";
 import * as realboard from "../realboard.js";
 import { boardHelp } from "../dialogs/boardhelp.js";
 import { pinPlan } from "../sim/pins.js";
-import { myBoard, applyWifi, isEspBoard, notYourBoard } from "../myboard.js";
+import { myBoard, applyWifi } from "../myboard.js";
 import { blocksView } from "../blocks/view.js";
 import { withGrove, pickPort, freeRole, addGroveCode, shieldFor } from "/shared/grove/grove.js";
 import { splitText, showExplanation, starterFor, demoFor, blanks, baudOf, simDiagnostics, checklist, allDone, firstFailing, canSkip, openingStep } from "../guide.js";
@@ -82,7 +82,7 @@ export function workspaceScreen(root, { projectId, openSettings, back }) {
     title,
     className: "workspace",
     toolbar: [
-      tool("back", "Projects", back),
+      tool("back", "Back", back, { id: "back-btn" }),
       separator(),
       isFreePlay ? null : wiringBtn,
       runBtn,
@@ -701,8 +701,8 @@ export function workspaceScreen(root, { projectId, openSettings, back }) {
   }
 
   /**
-   * The code with the student's own board's WiFi in it (myboard.js): their school board's WiFi name and password, or
-   * this browser's own. The text in the editor is updated too, so they can see it.
+   * The code with the student's own WiFi name and password in it (myboard.js). The text in the editor is updated
+   * too, so they can see it.
    */
   let wifiId = null;
   async function wifiCode() {
@@ -877,17 +877,10 @@ export function workspaceScreen(root, { projectId, openSettings, back }) {
     setBusy(true);
     try {
       const sketch = await wifiCode();
-      // a student's own school ESP board: only that board may be flashed (the uploader checks its chip)
-      const mine = isEspBoard(b) && wifiId?.source === "school" && wifiId.mac ? { mustBe: wifiId.mac, notYours: notYourBoard(wifiId) } : {};
       const job = await realboard.upload(sketch, b, state.me.settings.board_variant, port, (j) => {
         con.setOutput(jobText(j));
         con.setStatus(j.state === "uploading" ? `Uploading ${j.progress || 0}%` : j.state === "compiling" ? "Compiling..." : "", "");
-      }, mine);
-      if (job.error && /isn't your board/.test(job.error)) {
-        con.setStatus("Not your board", "bad");
-        showClue({ title: "That isn't your board", explain: job.error, hints: [] });
-        return;
-      }
+      });
       if (!afterCompile(job, b, con, true)) return;
       con.setStatus("Uploaded ✓", "good");
       realboard.rememberPort(port);
@@ -1008,7 +1001,11 @@ export function workspaceScreen(root, { projectId, openSettings, back }) {
   async function open() {
     project = null;
     try {
-      if (!isFreePlay) project = await api.project(projectId);
+      if (!isFreePlay) {
+        project = await api.project(projectId);
+        const t = win.querySelector(".titlebar .title");
+        if (t) t.textContent = `${project.title} - ArduinoPath`;
+      }
     } catch (err) {
       if (err.status === 404) {
         await messageBox({ kind: "warn", instruction: "That project isn't here.", text: "It may have been removed. Pick another one." });

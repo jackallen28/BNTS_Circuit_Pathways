@@ -1,0 +1,1188 @@
+# Smart Bin: Arduino Workshop (Moderate). From the BNTS Smart Bin master run sheets, no. 2.
+# A course source. Build it with:  python3 tools/build_courses.py   (see that file for the shortcuts)
+
+id = "smart-bin-arduino"
+title = "Smart Bin: Arduino Workshop"
+subtitle = "Blocks or text code"
+author = "Banyule Nillumbik Tech School"
+level = "moderate"
+hardware = ["arduino", "esp"]
+minutes = 270
+summary = "Build a bin that opens for a push-button or a hand, and works out how full it is. You wire each part, then code it, one challenge at a time."
+learning_intention = "To create a closed-loop system using a range of inputs to control the operation of a smart bin."
+kit = [
+  "Your Arduino board and a USB cable",
+  "The smart bin kit (parts A to F) and the assembly sheet",
+  "A push-button",
+  "The ultrasonic distance sensor (attachment E)",
+  "The servo in the top unit D",
+  "Optional extras: an LED and a buzzer for a 'bin full' warning",
+]
+
+[[section]]
+id = "skill-up"
+title = "Skill up"
+minutes = 75
+blurb = "Meet the board, then try the three parts you'll build the bin with: a button, a distance sensor and a servo."
+
+[[section]]
+id = "build"
+title = "Build the bin"
+minutes = 15
+blurb = "Follow the assembly sheet."
+
+[[section]]
+id = "prototype"
+title = "Prototyping: make it smart"
+minutes = 130
+blurb = "Four challenges. Do a), b) and c), then combine them in d) or add your own ideas."
+
+[[section]]
+id = "wrap-up"
+title = "Pack up and reflect"
+minutes = 25
+
+# ---------------------------------------------------------------- SKILL UP
+
+[[item]]
+id = "closed-loop"
+section = "skill-up"
+kind = "guide"
+title = "How a smart bin thinks"
+summary = "Microcontrollers, pins, and the closed loop."
+  [item.guide]
+  [[item.guide.steps]]
+  title = "What is a microcontroller?"
+  text = """
+A **microcontroller** is a tiny computer on one chip. It's inside automatic doors, washing machines, car dashboards and sensor bins.
+
+An Arduino board has **pins**. Each pin can be:
+- an **input**: it *listens* (a button, a distance sensor)
+- an **output**: it *acts* (an LED, a buzzer, a servo motor)
+
+Pins are **digital** (on or off) or **analog** (a range of numbers, like how bright a light is).
+"""
+  tip = "Look at your board. Can you find the pins marked 2 to 13, and A0 to A5 (the analog pins)?"
+  [[item.guide.steps]]
+  title = "The closed loop"
+  text = """
+A smart bin is a **closed-loop system**. It keeps going round a loop:
+
+1. **Input**: a sensor notices something (a hand, a button press)
+2. **Process**: the code decides what to do (`if` the hand is close...)
+3. **Output**: something happens (the servo lifts the lid)
+4. **Feedback**: the result changes what the sensor sees next (the hand moves away, the lid closes)
+
+**Talk to a partner:** what is the input, the process, the output and the feedback in an automatic door?
+"""
+  [[item.guide.steps]]
+  title = "The code editor"
+  text = """
+You'll write your code in the editor, as **blocks** or as **text**. Each project has a **Wiring Wizard** first: it shows you where each wire goes.
+
+- **Run** tries your code in the simulator, on the screen.
+- **Upload** sends it to your real board over the USB cable.
+
+Next up: three tiny projects to try the parts you'll use.
+"""
+  check = "I know how to Run and how to Upload"
+
+[[item]]
+id = "try-button"
+section = "skill-up"
+kind = "project"
+title = "Read a push-button"
+summary = "Print the button's state in the Serial Monitor."
+  [item.project]
+  title = "Read a push-button"
+  minutes = 20
+  concepts = ["digital input", "serial monitor", "if"]
+  intro = "Wire a push-button to your board and watch it in the Serial Monitor."
+  modules = ["button"]
+  outro = "A **digital input** is either HIGH or LOW. With `INPUT_PULLUP`, an unpressed button reads HIGH, and pressing it reads LOW."
+    [[item.project.steps]]
+    title = "Read the button"
+    support = "guided"
+    starter = '''
+{{pins}}
+void setup() {
+  pinMode(BUTTON_PIN, INPUT_PULLUP);  // listen to the button
+  Serial.begin(9600);
+}
+
+void loop() {
+  int state = digitalRead(___);
+  Serial.println(state);
+  delay(200);
+}
+'''
+    fill = ["BUTTON_PIN"]
+    text = """
+`digitalRead(pin)` asks a pin: are you HIGH (1) or LOW (0)? The button is wired so it reads **1** when you leave it alone and **0** when you press it.
+
+**Your task:** fill in the blank so the code reads the button's pin, then Run it and press the button. (In the simulator, click the button on the board.)
+"""
+    hints = ["The button's pin is called `BUTTON_PIN`.", "Type `BUTTON_PIN` in the blank."]
+    success = "Your board can feel a button press."
+    sim_ms = 3000
+    sim_events = [ { at_ms = 1000, set = { digital = { BUTTON_PIN = 0 } } }, { at_ms = 2000, set = { digital = { BUTTON_PIN = "release" } } } ]
+      [[item.project.steps.checks]]
+      type = "serial_regex"
+      label = "The Serial Monitor shows 1 (not pressed)"
+      pattern = '(^|\n)1\r?\n'
+      [[item.project.steps.checks]]
+      type = "serial_regex"
+      label = "The Serial Monitor shows 0 (pressed)"
+      pattern = '(^|\n)0\r?\n'
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "I saw 0 when I pressed the button"
+
+    [[item.project.steps]]
+    title = "Say when it's pressed"
+    support = "scaffolded"
+    starter = '''
+{{pins}}
+void setup() {
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
+  Serial.begin(9600);
+}
+
+void loop() {
+  if (digitalRead(BUTTON_PIN) == ___) {
+    Serial.println("Pressed!");
+  }
+  delay(200);
+}
+'''
+    fill = ["LOW"]
+    text = """
+An `if` runs its code only when something is true. `==` means "is equal to". Pressing the button makes the pin read **LOW**.
+
+**Your task:** fill in the blank so the Serial Monitor says `Pressed!` when you press the button.
+"""
+    hints = ["An unpressed button reads HIGH. What does a pressed one read?", "Type `LOW` in the blank."]
+    success = "Your board makes a decision: **if** the button is pressed, it speaks up."
+    sim_ms = 3000
+    sim_events = [ { at_ms = 1000, set = { digital = { BUTTON_PIN = 0 } } }, { at_ms = 1500, set = { digital = { BUTTON_PIN = "release" } } } ]
+      [[item.project.steps.checks]]
+      type = "serial_contains"
+      label = "It says Pressed!"
+      text = "Pressed!"
+      [[item.project.steps.checks]]
+      type = "code_contains"
+      label = "Your if uses == to compare"
+      text = "=="
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "It only says Pressed! while I press"
+
+[[item]]
+id = "try-sonar"
+section = "skill-up"
+kind = "project"
+title = "Read the ultrasonic sensor"
+summary = "See how far away your hand is, in the Serial Monitor."
+  [item.project]
+  title = "Read the ultrasonic sensor"
+  minutes = 25
+  concepts = ["distance sensor", "functions", "if"]
+  intro = "Wire the distance sensor, then watch the distance to your hand in the Serial Monitor."
+  modules = ["sonar"]
+  outro = "The sensor sends a squeak you can't hear and times the echo. **Sound travels about 1 cm every 58 millionths of a second**, so the time divided by 58 is the distance in centimetres."
+    [[item.project.steps]]
+    title = "Measure the distance"
+    support = "guided"
+    starter = '''
+{{pins}}
+void setup() {
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  Serial.begin(9600);
+}
+
+{{snip:measure_cm}}
+void loop() {
+  long cm = measureCm();
+  Serial.print(___);
+  Serial.println(" cm");
+  delay(300);
+}
+'''
+    fill = ["cm"]
+    text = """
+The distance sensor works like a bat: it sends a squeak too high for us to hear, and times how long the echo takes to come back.
+
+The `measureCm()` function does the measuring and saves the answer in `cm`. **Your task:** fill in the blank so the Serial Monitor shows `cm`, then Run and move your hand towards the sensor. (In the simulator, drag the distance slider.)
+"""
+    hints = ["You want to print the distance.", "The distance is saved in a variable called `cm`.", "Type `cm` in the blank."]
+    success = "Your board can measure how far away your hand is, with sound!"
+    sim_ms = 3000
+    sim_events = [ { at_ms = 0, set = { pulse = { ECHO_PIN = 4640 } } }, { at_ms = 1000, set = { pulse = { ECHO_PIN = 1740 } } }, { at_ms = 2000, set = { pulse = { ECHO_PIN = 580 } } } ]
+      [[item.project.steps.checks]]
+      type = "serial_contains"
+      label = "It measures 80 cm"
+      text = "80 cm"
+      [[item.project.steps.checks]]
+      type = "serial_contains"
+      label = "It measures 10 cm"
+      text = "10 cm"
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "The distance changes when I move my hand"
+
+    [[item.project.steps]]
+    title = "Close or clear?"
+    support = "scaffolded"
+    starter = '''
+{{pins}}
+void setup() {
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  Serial.begin(9600);
+}
+
+{{snip:measure_cm}}
+void loop() {
+  long cm = measureCm();
+  if (cm < ___) {
+    Serial.println("Something is close!");
+  } else {
+    Serial.println("Clear");
+  }
+  delay(300);
+}
+'''
+    fill = ["20"]
+    text = """
+Now make a decision with the distance. `cm < 20` means "closer than 20 centimetres" (about a hand's width).
+
+**Your task:** fill in the blank so it says `Something is close!` when your hand is nearer than **20 cm**, and `Clear` when it isn't.
+"""
+    hints = ["How close is close? About 20 cm.", "Type `20` in the blank."]
+    success = "Your sensor can tell near from far. That's the **input** a smart bin needs."
+    sim_ms = 3000
+    sim_events = [ { at_ms = 0, set = { pulse = { ECHO_PIN = 4640 } } }, { at_ms = 1000, set = { pulse = { ECHO_PIN = 580 } } } ]
+      [[item.project.steps.checks]]
+      type = "serial_contains"
+      label = "It says Clear when nothing is near"
+      text = "Clear"
+      [[item.project.steps.checks]]
+      type = "serial_contains"
+      label = "It says Something is close! for a hand"
+      text = "Something is close!"
+      [[item.project.steps.checks]]
+      type = "code_regex"
+      label = "It uses 20 cm"
+      pattern = 'cm\s*<\s*20\b'
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "It changes its message when I move my hand"
+
+[[item]]
+id = "try-servo"
+section = "skill-up"
+kind = "project"
+title = "Move a servo"
+summary = "Open and close the lid. Test the angles on the bench first."
+  [item.project]
+  title = "Move a servo"
+  minutes = 25
+  concepts = ["servo", "angles", "constants"]
+  intro = "A servo turns to the angle you ask for. Make it open and close the bin's lid."
+  modules = ["servo"]
+  outro = "A **servo** is a motor that turns to an angle from 0 to 180 degrees. On the bin, 0 degrees lifts the lid and 90 degrees puts it down."
+    [[item.project.steps]]
+    title = "Open and close"
+    support = "guided"
+    starter = '''
+{{pins}}
+#include <Servo.h>
+
+Servo lid;  // the motor that lifts the bin's lid
+
+void setup() {
+  lid.attach(SERVO_PIN);
+}
+
+void loop() {
+  lid.write(0);    // open
+  delay(2000);     // wait 2 seconds
+  lid.write(___);  // closed
+  delay(2000);
+}
+'''
+    fill = ["90"]
+    text = """
+**Test it on the bench first, with the lid free to move.** `lid.write(0)` opens the lid.
+
+**Your task:** fill in the blank so the lid closes again (**90** degrees), then Run.
+"""
+    hints = ["The lid is closed at 90 degrees.", "The blank is the angle for closed.", "Type `90` in the blank."]
+    success = "Your bin can open and close its lid. Now it needs to know when to do it."
+    sim_ms = 4500
+      [[item.project.steps.checks]]
+      type = "compiles"
+      label = "Your code has no clues (errors)"
+      [[item.project.steps.checks]]
+      type = "servo_angle"
+      label = "The lid opens (0 degrees)"
+      pin = "SERVO_PIN"
+      angle = 0
+      tolerance = 3
+      [[item.project.steps.checks]]
+      type = "servo_angle"
+      label = "The lid closes (90 degrees)"
+      pin = "SERVO_PIN"
+      angle = 90
+      tolerance = 3
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "I saw the lid open and close"
+
+    [[item.project.steps]]
+    title = "Find your lid's angles"
+    support = "scaffolded"
+    starter = '''
+{{pins}}
+#include <Servo.h>
+
+Servo lid;
+const int OPEN_ANGLE = ___;    // the angle that lifts the lid open
+const int CLOSED_ANGLE = ___;  // the angle that puts it down
+
+void setup() {
+  lid.attach(SERVO_PIN);
+}
+
+void loop() {
+  lid.write(OPEN_ANGLE);
+  delay(2000);
+  lid.write(CLOSED_ANGLE);
+  delay(2000);
+}
+'''
+    fill = ["0", "90"]
+    text = """
+Every bin is built a little differently. Instead of typing angles all through your code, give them **names** at the top. Then you only fix them in one place.
+
+**Your task:** type the open and closed angles into the two blanks. On the standard bin they are **0** and **90**. Try different numbers until your lid opens fully and closes tightly.
+"""
+    hints = ["`const int` makes a number that never changes.", "Open is 0 on the standard bin, and closed is 90."]
+    success = "Named angles make your code easy to read and easy to fix."
+    sim_ms = 4500
+      [[item.project.steps.checks]]
+      type = "code_regex"
+      label = "You gave OPEN_ANGLE a number"
+      pattern = 'OPEN_ANGLE\s*=\s*\d+'
+      [[item.project.steps.checks]]
+      type = "code_regex"
+      label = "You gave CLOSED_ANGLE a number"
+      pattern = 'CLOSED_ANGLE\s*=\s*\d+'
+      [[item.project.steps.checks]]
+      type = "uses_function"
+      label = "The servo is told what to do"
+      name = "write"
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "My lid opens fully and closes tightly"
+
+# ---------------------------------------------------------------- BUILD
+
+[[item]]
+id = "assemble"
+section = "build"
+kind = "guide"
+title = "Build the bin"
+summary = "Follow the assembly sheet: about 15 minutes."
+guide_ref = "assemble_e"
+
+# ---------------------------------------------------------------- PROTOTYPING
+
+[[item]]
+id = "a-button"
+section = "prototype"
+kind = "project"
+title = "a) Push-button"
+summary = "A button opens and closes the bin."
+  [item.project]
+  title = "a) Push-button"
+  minutes = 35
+  concepts = ["digital input", "state", "servo"]
+  intro = "Use a push-button to control the opening and closing of the bin."
+  modules = ["servo", "button"]
+  outro = "You built an **input** (the button), a **process** (remembering whether the lid is open) and an **output** (the servo). The lid's position is the **feedback**: you can see what your button did."
+    [[item.project.steps]]
+    title = "Hold to open"
+    support = "guided"
+    starter = '''
+{{pins}}
+#include <Servo.h>
+
+Servo lid;
+
+void setup() {
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
+  lid.attach(SERVO_PIN);
+  lid.write(90);   // start with the lid closed
+}
+
+void loop() {
+  if (digitalRead(BUTTON_PIN) == ___) {   // button pressed
+    lid.write(0);    // open
+  } else {
+    lid.write(90);   // closed
+  }
+}
+'''
+    fill = ["LOW"]
+    text = """
+Start simple: the lid is open **while you hold the button**, and closes when you let go.
+
+**Your task:** fill in the blank so a pressed button (which reads **LOW**) opens the lid.
+"""
+    hints = ["A pressed button reads LOW.", "Type `LOW` in the blank."]
+    success = "Your bin has a button. Now let's make it nicer to use."
+    sim_ms = 3000
+    sim_events = [ { at_ms = 1000, set = { digital = { BUTTON_PIN = 0 } } }, { at_ms = 2000, set = { digital = { BUTTON_PIN = "release" } } } ]
+      [[item.project.steps.checks]]
+      type = "servo_angle"
+      label = "The lid starts closed (90 degrees)"
+      pin = "SERVO_PIN"
+      angle = 90
+      tolerance = 3
+      [[item.project.steps.checks]]
+      type = "servo_angle"
+      label = "Pressing the button opens it (0 degrees)"
+      pin = "SERVO_PIN"
+      angle = 0
+      tolerance = 3
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "The lid is open only while I hold the button"
+
+    [[item.project.steps]]
+    title = "Press to open, press to close"
+    support = "scaffolded"
+    starter = '''
+{{pins}}
+#include <Servo.h>
+
+Servo lid;
+bool lidOpen = false;     // does the bin remember if it's open?
+int lastButton = HIGH;    // what the button was doing last time
+
+void setup() {
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
+  lid.attach(SERVO_PIN);
+  lid.write(90);
+}
+
+void loop() {
+  int button = digitalRead(BUTTON_PIN);
+  // Just pressed: it was up last time and it's down now.
+  if (button == LOW && lastButton == HIGH) {
+    lidOpen = !lidOpen;     // flip: open becomes closed, closed becomes open
+    if (lidOpen) {
+      lid.write(___);
+    } else {
+      lid.write(___);
+    }
+    delay(50);              // let the button settle
+  }
+  lastButton = button;
+}
+'''
+    fill = ["0", "90"]
+    text = """
+Holding a button is tiring. Make one press **open** the lid and the next press **close** it. The bin has to **remember** whether it is open: that's what `lidOpen` is for.
+
+**Your task:** fill in the two blanks: the angle for open, and the angle for closed.
+"""
+    hints = ["`!lidOpen` flips true to false and false to true.", "Open is 0 and closed is 90, just like before."]
+    success = "Your bin remembers its state. That's the idea behind every on/off switch you use."
+    sim_ms = 3500
+    sim_events = [ { at_ms = 500, set = { digital = { BUTTON_PIN = 0 } } }, { at_ms = 700, set = { digital = { BUTTON_PIN = "release" } } }, { at_ms = 1500, set = { digital = { BUTTON_PIN = 0 } } }, { at_ms = 1700, set = { digital = { BUTTON_PIN = "release" } } } ]
+      [[item.project.steps.checks]]
+      type = "servo_angle"
+      label = "The first press opens the lid"
+      pin = "SERVO_PIN"
+      angle = 0
+      tolerance = 3
+      [[item.project.steps.checks]]
+      type = "code_contains"
+      label = "It remembers the lid with a variable"
+      text = "lidOpen"
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "Press: it opens. Press again: it closes."
+
+[[item]]
+id = "b-hand"
+section = "prototype"
+kind = "project"
+title = "b) Hand sensing"
+summary = "The bin opens by itself when a hand comes close."
+  [item.project]
+  title = "b) Hand sensing"
+  minutes = 35
+  concepts = ["distance sensor", "if", "constants", "delay"]
+  intro = "Use the ultrasonic distance sensor to sense a hand and open the bin: no touching!"
+  modules = ["servo", "sonar"]
+  outro = "A **sensor** (input), an **if** (process) and a **servo** (output). When the hand moves away and the lid closes, the loop starts again: that's the **feedback** in a closed-loop system."
+    [[item.project.steps]]
+    title = "Open for a hand"
+    support = "scaffolded"
+    starter = '''
+{{pins}}
+#include <Servo.h>
+
+Servo lid;
+
+void setup() {
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  lid.attach(SERVO_PIN);
+  lid.write(90);   // start with the lid closed
+}
+
+{{snip:measure_cm}}
+void loop() {
+  long cm = measureCm();
+  if (cm > 0 && cm < ___) {   // a hand is close
+    lid.write(0);    // open
+    delay(3000);     // stay open for 3 seconds
+    lid.write(90);   // close
+    delay(1000);
+  }
+  delay(100);
+}
+'''
+    fill = ["20"]
+    text = """
+Join the sensor and the servo. The bin measures, and **if** a hand is close it opens the lid, waits, and closes it.
+
+`cm > 0` stops a failed reading (0) from being mistaken for a hand.
+
+**Your task:** fill in the blank so the lid opens when a hand is closer than **20 cm**.
+"""
+    hints = ["How close should a hand be? 20 cm is about a hand's width.", "`cm < 20` means closer than 20 cm.", "Type `20` in the blank."]
+    success = "A hands-free bin! It decides for itself with **if**."
+    sim_ms = 7500
+    sim_events = [ { at_ms = 0, set = { pulse = { ECHO_PIN = 4640 } } }, { at_ms = 1000, set = { pulse = { ECHO_PIN = 580 } } }, { at_ms = 1500, set = { pulse = { ECHO_PIN = 4640 } } } ]
+      [[item.project.steps.checks]]
+      type = "servo_angle"
+      label = "The lid starts closed (90 degrees)"
+      pin = "SERVO_PIN"
+      angle = 90
+      tolerance = 3
+      [[item.project.steps.checks]]
+      type = "servo_angle"
+      label = "A hand opens the lid (0 degrees)"
+      pin = "SERVO_PIN"
+      angle = 0
+      tolerance = 3
+      [[item.project.steps.checks]]
+      type = "code_regex"
+      label = "It opens for a hand closer than a set distance"
+      pattern = 'cm\s*<\s*\d+'
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "The lid opened when my hand came close"
+
+    [[item.project.steps]]
+    title = "Close after a short delay"
+    support = "brief"
+    starter = '''
+{{pins}}
+#include <Servo.h>
+
+Servo lid;
+const int NEAR_CM = 20;                 // how close a hand has to be
+const unsigned long OPEN_MS = ___;      // how long the lid stays open (milliseconds)
+
+void setup() {
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  lid.attach(SERVO_PIN);
+  lid.write(90);
+}
+
+{{snip:measure_cm}}
+void loop() {
+  long cm = measureCm();
+  if (cm > 0 && cm < NEAR_CM) {
+    lid.write(0);
+    delay(OPEN_MS);
+    lid.write(90);
+    delay(1000);
+  }
+  delay(100);
+}
+'''
+    fill = ["3000"]
+    text = """
+**Goal:** the lid stays open for a set time, then closes by itself. Put the numbers at the top, in named constants, so they're easy to change.
+
+`1000` milliseconds is 1 second. Pick a time that gives people long enough to drop their rubbish in.
+"""
+    hints = ["`3000` is 3 seconds.", "Too short and the lid snaps shut on a hand. Too long and the bin stays open."]
+    success = "You can change how your bin behaves by changing one number."
+    sim_ms = 7500
+    sim_events = [ { at_ms = 0, set = { pulse = { ECHO_PIN = 4640 } } }, { at_ms = 1000, set = { pulse = { ECHO_PIN = 580 } } }, { at_ms = 1500, set = { pulse = { ECHO_PIN = 4640 } } } ]
+      [[item.project.steps.checks]]
+      type = "servo_angle"
+      label = "A hand opens the lid"
+      pin = "SERVO_PIN"
+      angle = 0
+      tolerance = 3
+      [[item.project.steps.checks]]
+      type = "code_regex"
+      label = "The open time is a number you chose"
+      pattern = 'OPEN_MS\s*=\s*\d+'
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "The lid closes by itself after a short time"
+
+[[item]]
+id = "c-fill"
+section = "prototype"
+kind = "project"
+title = "c) Fill level"
+summary = "Measure how full the bin is, and warn when it needs emptying."
+  [item.project]
+  title = "c) Fill level"
+  minutes = 40
+  concepts = ["distance sensor", "maths", "constrain", "LED"]
+  intro = "Use the distance sensor to sense how full the bin is. The sensor needs to face into the bin."
+  modules = ["sonar", "led"]
+  outro = "You turned a **distance** into a **percentage** with a little maths, and made the bin tell people when it's full. The more rubbish in the bin, the shorter the distance: that's the loop."
+    [[item.project.steps]]
+    title = "How far to the rubbish?"
+    support = "guided"
+    starter = '''
+{{pins}}
+void setup() {
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  Serial.begin(9600);
+}
+
+{{snip:measure_cm}}
+void loop() {
+  long cm = measureCm();
+  Serial.print("Distance to the rubbish: ");
+  Serial.print(___);
+  Serial.println(" cm");
+  delay(500);
+}
+'''
+    fill = ["cm"]
+    text = """
+**Turn the sensor to face into the bin**, so it looks down at the rubbish. An empty bin gives a **long** distance. A full bin gives a **short** one.
+
+**Your task:** fill in the blank so the Serial Monitor shows the distance, then Run. (In the simulator, drag the distance slider to pretend the bin is filling.)
+"""
+    hints = ["The distance is saved in `cm`.", "Type `cm` in the blank."]
+    success = "Your bin can see how much room is left."
+    sim_ms = 3000
+    sim_events = [ { at_ms = 0, set = { pulse = { ECHO_PIN = 4640 } } }, { at_ms = 1000, set = { pulse = { ECHO_PIN = 1160 } } }, { at_ms = 2000, set = { pulse = { ECHO_PIN = 290 } } } ]
+      [[item.project.steps.checks]]
+      type = "serial_contains"
+      label = "It measures 80 cm (empty)"
+      text = "80 cm"
+      [[item.project.steps.checks]]
+      type = "serial_contains"
+      label = "It measures 5 cm (nearly full)"
+      text = "5 cm"
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "The distance gets smaller as I put things in my bin"
+
+    [[item.project.steps]]
+    title = "Work out the percentage"
+    support = "scaffolded"
+    starter = '''
+{{pins}}
+const int BIN_DEPTH_CM = 40;   // from the sensor to the bottom of an empty bin
+
+void setup() {
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  Serial.begin(9600);
+}
+
+{{snip:measure_cm}}
+void loop() {
+  long cm = measureCm();
+  // The less room there is, the fuller the bin.
+  int percentFull = (BIN_DEPTH_CM - ___) * 100 / BIN_DEPTH_CM;
+  percentFull = constrain(percentFull, 0, 100);   // never less than 0 or more than 100
+  Serial.print(percentFull);
+  Serial.println("% full");
+  delay(500);
+}
+'''
+    fill = ["cm"]
+    text = """
+A percentage is easier to understand than centimetres. If the bin is **40 cm** deep and the rubbish is **20 cm** from the sensor, the bin is half full:
+
+`(40 - 20) * 100 / 40 = 50`
+
+`constrain(x, 0, 100)` keeps a number between 0 and 100, so a silly reading can't give "-100% full".
+
+**Your task:** fill in the blank in the sum, then check the bin shows 0%, 50% and 87% as you change the distance. Measure **your** bin and change `BIN_DEPTH_CM` to match.
+"""
+    hints = ["The sum needs the distance the sensor measured.", "Type `cm` in the blank."]
+    success = "Your bin reports how full it is, as a percentage."
+    sim_ms = 3000
+    sim_events = [ { at_ms = 0, set = { pulse = { ECHO_PIN = 4640 } } }, { at_ms = 1000, set = { pulse = { ECHO_PIN = 1160 } } }, { at_ms = 2000, set = { pulse = { ECHO_PIN = 290 } } } ]
+      [[item.project.steps.checks]]
+      type = "serial_contains"
+      label = "An empty bin shows 0% full"
+      text = "0% full"
+      [[item.project.steps.checks]]
+      type = "serial_contains"
+      label = "20 cm of space shows 50% full"
+      text = "50% full"
+      [[item.project.steps.checks]]
+      type = "serial_contains"
+      label = "5 cm of space shows 87% full"
+      text = "87% full"
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "The percentage goes up as my bin fills"
+
+    [[item.project.steps]]
+    title = "Bin full: light up"
+    support = "brief"
+    starter = '''
+{{pins}}
+const int BIN_DEPTH_CM = 40;
+const int FULL_PERCENT = 80;   // the bin counts as full at this percentage
+
+void setup() {
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  pinMode(LED_PIN, OUTPUT);
+  Serial.begin(9600);
+}
+
+{{snip:measure_cm}}
+void loop() {
+  long cm = measureCm();
+  int percentFull = constrain((BIN_DEPTH_CM - cm) * 100 / BIN_DEPTH_CM, 0, 100);
+  Serial.print(percentFull);
+  Serial.println("% full");
+  // TODO: if percentFull is at least FULL_PERCENT, turn the LED on and say "Bin is full!"
+  // TODO: otherwise turn the LED off
+  delay(500);
+}
+'''
+    demo = '''
+{{pins}}
+const int BIN_DEPTH_CM = 40;
+const int FULL_PERCENT = 80;   // the bin counts as full at this percentage
+
+void setup() {
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  pinMode(LED_PIN, OUTPUT);
+  Serial.begin(9600);
+}
+
+{{snip:measure_cm}}
+void loop() {
+  long cm = measureCm();
+  int percentFull = constrain((BIN_DEPTH_CM - cm) * 100 / BIN_DEPTH_CM, 0, 100);
+  Serial.print(percentFull);
+  Serial.println("% full");
+  if (percentFull >= FULL_PERCENT) {
+    digitalWrite(LED_PIN, HIGH);
+    Serial.println("Bin is full!");
+  } else {
+    digitalWrite(LED_PIN, LOW);
+  }
+  delay(500);
+}
+'''
+    text = """
+**Goal:** when the bin is **80% full or more**, the LED lights up and the Serial Monitor says `Bin is full!`. When it isn't, the LED is off.
+
+The LED's pin is already set up in `setup()`. Use an `if` and an `else`, and the `percentFull` number you already have.
+"""
+    hints = ["`if (percentFull >= FULL_PERCENT) { ... } else { ... }`", "`digitalWrite(LED_PIN, HIGH);` turns the LED on, and `LOW` turns it off.", "`Serial.println(\"Bin is full!\");` says it."]
+    success = "Your bin tells people when it needs emptying. That's **feedback** a person can see."
+    sim_ms = 3000
+    sim_events = [ { at_ms = 0, set = { pulse = { ECHO_PIN = 4640 } } }, { at_ms = 1000, set = { pulse = { ECHO_PIN = 1160 } } }, { at_ms = 2000, set = { pulse = { ECHO_PIN = 290 } } } ]
+      [[item.project.steps.checks]]
+      type = "pin_seen"
+      label = "The LED turns on when the bin is nearly full"
+      pin = "LED_PIN"
+      value = "HIGH"
+      [[item.project.steps.checks]]
+      type = "pin_seen"
+      label = "The LED is off when there's room"
+      pin = "LED_PIN"
+      value = "LOW"
+      [[item.project.steps.checks]]
+      type = "serial_contains"
+      label = "It says Bin is full!"
+      text = "Bin is full!"
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "The light comes on when my bin is nearly full"
+
+[[item]]
+id = "d-combine"
+section = "prototype"
+kind = "project"
+title = "d) Combine and extend"
+summary = "Put it all together, then make it your own."
+  [item.project]
+  title = "d) Combine and extend"
+  minutes = 55
+  concepts = ["combining inputs", "counting", "buzzer", "design"]
+  intro = "Combine your systems into one bin: a hand or a button opens it, and it tells people when it needs emptying. Then add your own ideas."
+  modules = ["servo", "sonar", "button", "led", "buzzer"]
+  outro = "Your bin has **two inputs** (a hand and a button), a **process** that remembers how many times it opened, and **outputs** you can see and hear. Real products are made by combining small systems exactly like this."
+    [[item.project.steps]]
+    title = "A hand or a button"
+    support = "scaffolded"
+    starter = '''
+{{pins}}
+#include <Servo.h>
+
+Servo lid;
+const int NEAR_CM = 20;
+const unsigned long OPEN_MS = 1000;
+int lastButton = HIGH;
+
+void setup() {
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
+  lid.attach(SERVO_PIN);
+  lid.write(90);
+}
+
+{{snip:measure_cm}}
+void openAndClose() {
+  lid.write(0);
+  delay(OPEN_MS);
+  lid.write(90);
+  delay(500);
+}
+
+void loop() {
+  long cm = measureCm();
+  int button = digitalRead(BUTTON_PIN);
+  bool handNear = cm > 0 && cm < NEAR_CM;
+  bool buttonPressed = (button == LOW && lastButton == HIGH);
+  if (handNear || ___) {
+    openAndClose();
+  }
+  lastButton = button;
+  delay(100);
+}
+'''
+    fill = ["buttonPressed"]
+    text = """
+Join your two systems. The lid should open for a **hand** *or* a **button press**. In code, "or" is `||`.
+
+`openAndClose()` is a **function**: it holds the steps in one place so you can use them wherever you like.
+
+**Your task:** fill in the blank so a button press opens the lid too.
+"""
+    hints = ["`handNear || buttonPressed` is true if either one is true.", "Type `buttonPressed` in the blank."]
+    success = "Two inputs, one bin. You've combined systems."
+    sim_ms = 6000
+    sim_events = [ { at_ms = 0, set = { pulse = { ECHO_PIN = 4640 } } }, { at_ms = 500, set = { pulse = { ECHO_PIN = 580 } } }, { at_ms = 900, set = { pulse = { ECHO_PIN = 4640 } } }, { at_ms = 3000, set = { digital = { BUTTON_PIN = 0 } } }, { at_ms = 3200, set = { digital = { BUTTON_PIN = "release" } } } ]
+      [[item.project.steps.checks]]
+      type = "servo_angle"
+      label = "The lid opens"
+      pin = "SERVO_PIN"
+      angle = 0
+      tolerance = 3
+      [[item.project.steps.checks]]
+      type = "code_contains"
+      label = "It uses || (or)"
+      text = "||"
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "A hand opens it, and so does the button"
+
+    [[item.project.steps]]
+    title = "Full means full"
+    support = "scaffolded"
+    starter = '''
+{{pins}}
+#include <Servo.h>
+
+Servo lid;
+const int NEAR_CM = 20;
+const unsigned long OPEN_MS = 1000;
+const int FULL_AFTER = 3;     // how many times the bin opens before it's "full"
+int openings = 0;
+int lastButton = HIGH;
+
+void setup() {
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
+  pinMode(LED_PIN, OUTPUT);
+  lid.attach(SERVO_PIN);
+  lid.write(90);
+}
+
+{{snip:measure_cm}}
+void openAndClose() {
+  lid.write(0);
+  delay(OPEN_MS);
+  lid.write(90);
+  delay(500);
+}
+
+void loop() {
+  long cm = measureCm();
+  int button = digitalRead(BUTTON_PIN);
+  bool handNear = cm > 0 && cm < NEAR_CM;
+  bool buttonPressed = (button == LOW && lastButton == HIGH);
+  bool full = openings >= FULL_AFTER;
+
+  if (full) {
+    digitalWrite(LED_PIN, HIGH);        // full: light on, and the lid stays shut
+    if (buttonPressed) {
+      openings = ___;                   // someone emptied the bin
+      digitalWrite(LED_PIN, LOW);
+    }
+  } else if (handNear || buttonPressed) {
+    openAndClose();
+    openings = openings + 1;
+  }
+  lastButton = button;
+  delay(100);
+}
+'''
+    fill = ["0"]
+    text = """
+One sensor can't look two ways, so this bin works out how full it is a different way: it **counts how many times it has opened**. After a few openings it decides it's full: the LED lights up and the lid stays shut. Pressing the button means "I emptied the bin", and the count starts again.
+
+**Your task:** fill in the blank so the count goes back to the start when the bin is emptied.
+
+*(If your kit has a second distance sensor, you could use your fill-level code from c) instead. Which is better? Why?)*
+"""
+    hints = ["The count goes back to where it started.", "Type `0` in the blank."]
+    success = "A bin that knows when it is full, and a person who can tell it they've emptied it. That's feedback in both directions."
+    sim_ms = 12000
+    sim_events = [ { at_ms = 0, set = { pulse = { ECHO_PIN = 4640 } } }, { at_ms = 500, set = { pulse = { ECHO_PIN = 580 } } }, { at_ms = 900, set = { pulse = { ECHO_PIN = 4640 } } }, { at_ms = 2500, set = { pulse = { ECHO_PIN = 580 } } }, { at_ms = 2900, set = { pulse = { ECHO_PIN = 4640 } } }, { at_ms = 4500, set = { pulse = { ECHO_PIN = 580 } } }, { at_ms = 4900, set = { pulse = { ECHO_PIN = 4640 } } }, { at_ms = 6500, set = { pulse = { ECHO_PIN = 580 } } }, { at_ms = 6900, set = { pulse = { ECHO_PIN = 4640 } } }, { at_ms = 8000, set = { digital = { BUTTON_PIN = 0 } } }, { at_ms = 8200, set = { digital = { BUTTON_PIN = "release" } } } ]
+      [[item.project.steps.checks]]
+      type = "pin_seen"
+      label = "The LED turns on when the bin is full"
+      pin = "LED_PIN"
+      value = "HIGH"
+      [[item.project.steps.checks]]
+      type = "pin_seen"
+      label = "The LED goes off when the bin is emptied"
+      pin = "LED_PIN"
+      value = "LOW"
+      [[item.project.steps.checks]]
+      type = "code_regex"
+      label = "It counts the openings"
+      pattern = 'openings\s*=\s*openings\s*\+\s*1|openings\+\+|openings\s*\+=\s*1'
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "After a few openings the light comes on and the lid stays shut"
+
+    [[item.project.steps]]
+    title = "A warning beep"
+    support = "brief"
+    starter = '''
+{{pins}}
+#include <Servo.h>
+
+Servo lid;
+const int NEAR_CM = 20;
+const unsigned long OPEN_MS = 1000;
+const int FULL_AFTER = 3;
+int openings = 0;
+int lastButton = HIGH;
+
+void setup() {
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
+  pinMode(LED_PIN, OUTPUT);
+  pinMode(BUZZER_PIN, OUTPUT);
+  lid.attach(SERVO_PIN);
+  lid.write(90);
+}
+
+{{snip:measure_cm}}
+void openAndClose() {
+  lid.write(0);
+  delay(OPEN_MS);
+  lid.write(90);
+  delay(500);
+}
+
+void loop() {
+  long cm = measureCm();
+  int button = digitalRead(BUTTON_PIN);
+  bool handNear = cm > 0 && cm < NEAR_CM;
+  bool buttonPressed = (button == LOW && lastButton == HIGH);
+  bool full = openings >= FULL_AFTER;
+
+  if (full) {
+    digitalWrite(LED_PIN, HIGH);
+    // TODO: if a hand comes near while the bin is full, make the buzzer beep (tone) so people know why it won't open
+    if (buttonPressed) {
+      openings = 0;
+      digitalWrite(LED_PIN, LOW);
+    }
+  } else if (handNear || buttonPressed) {
+    openAndClose();
+    openings = openings + 1;
+  }
+  lastButton = button;
+  delay(100);
+}
+'''
+    demo = '''
+{{pins}}
+#include <Servo.h>
+
+Servo lid;
+const int NEAR_CM = 20;
+const unsigned long OPEN_MS = 1000;
+const int FULL_AFTER = 3;
+int openings = 0;
+int lastButton = HIGH;
+
+void setup() {
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  pinMode(BUTTON_PIN, INPUT_PULLUP);
+  pinMode(LED_PIN, OUTPUT);
+  pinMode(BUZZER_PIN, OUTPUT);
+  lid.attach(SERVO_PIN);
+  lid.write(90);
+}
+
+{{snip:measure_cm}}
+void openAndClose() {
+  lid.write(0);
+  delay(OPEN_MS);
+  lid.write(90);
+  delay(500);
+}
+
+void loop() {
+  long cm = measureCm();
+  int button = digitalRead(BUTTON_PIN);
+  bool handNear = cm > 0 && cm < NEAR_CM;
+  bool buttonPressed = (button == LOW && lastButton == HIGH);
+  bool full = openings >= FULL_AFTER;
+
+  if (full) {
+    digitalWrite(LED_PIN, HIGH);
+    if (handNear) {
+      tone(BUZZER_PIN, 880, 300);   // beep: "I'm full"
+    }
+    if (buttonPressed) {
+      openings = 0;
+      digitalWrite(LED_PIN, LOW);
+    }
+  } else if (handNear || buttonPressed) {
+    openAndClose();
+    openings = openings + 1;
+  }
+  lastButton = button;
+  delay(100);
+}
+'''
+    text = """
+**Goal:** when the bin is full and a hand comes near, the **buzzer beeps** so people know why the lid won't open.
+
+Look for the `TODO` comment. `tone(pin, frequency, milliseconds)` plays a sound, for example `tone(BUZZER_PIN, 880, 300);`.
+"""
+    hints = ["Inside `if (full) { ... }`, add another `if` that checks `handNear`.", "`tone(BUZZER_PIN, 880, 300);` is a short beep."]
+    success = "Your bin explains itself with a sound as well as a light."
+    sim_ms = 12000
+    sim_events = [ { at_ms = 0, set = { pulse = { ECHO_PIN = 4640 } } }, { at_ms = 500, set = { pulse = { ECHO_PIN = 580 } } }, { at_ms = 900, set = { pulse = { ECHO_PIN = 4640 } } }, { at_ms = 2500, set = { pulse = { ECHO_PIN = 580 } } }, { at_ms = 2900, set = { pulse = { ECHO_PIN = 4640 } } }, { at_ms = 4500, set = { pulse = { ECHO_PIN = 580 } } }, { at_ms = 4900, set = { pulse = { ECHO_PIN = 4640 } } }, { at_ms = 6500, set = { pulse = { ECHO_PIN = 580 } } }, { at_ms = 6900, set = { pulse = { ECHO_PIN = 4640 } } } ]
+      [[item.project.steps.checks]]
+      type = "tone_seen"
+      label = "The buzzer beeps when a hand comes near a full bin"
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "A full bin beeps and doesn't open"
+
+    [[item.project.steps]]
+    title = "Make it yours"
+    support = "brief"
+    starter = '''
+{{pins}}
+// Your own idea goes here. Ideas to try:
+//  - a different light or sound for each thing the bin does
+//  - the lid stays open longer for a slow hand
+//  - a second button that locks the lid
+//  - radio control with a second board (ask a facilitator)
+
+void setup() {
+  Serial.begin(9600);
+}
+
+void loop() {
+  Serial.println("Hello from my bin");
+  delay(1000);
+}
+'''
+    text = """
+**Goal:** add **one idea of your own** to the bin, and write down what it does.
+
+Think about the **input, process, output and feedback** for your idea. Test it a little at a time.
+"""
+    hints = ["Start from your last step's code and change one thing.", "Test after every change."]
+    success = "A bin that does something nobody told you to make it do. Well done."
+    sim_ms = 2000
+      [[item.project.steps.checks]]
+      type = "compiles"
+      label = "Your code has no clues (errors)"
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "I added an idea of my own, and I can say what it does"
+
+# ---------------------------------------------------------------- WRAP UP
+
+[[item]]
+id = "pack-up"
+section = "wrap-up"
+kind = "guide"
+title = "Pack up"
+summary = "Save, photograph, put everything away."
+guide_ref = "pack_up"
+
+[[item]]
+id = "reflect"
+section = "wrap-up"
+kind = "guide"
+title = "Reflect and survey"
+summary = "Show a partner, and tell BNTS what you thought."
+  [item.guide]
+  [[item.guide.steps]]
+  title = "Demo to a partner"
+  text = """
+Show your bin to a partner or a small group.
+
+**Talk about:**
+- Which **inputs** control your bin, and what is the **output**?
+- What **feedback** does your system use? How does the bin know what happened?
+- What did you try that didn't work the first time? What did you change?
+"""
+  check = "I showed my bin and talked about it"
+  [[item.guide.steps]]
+  title = "The BNTS student survey"
+  text = """
+Your facilitator will show you the **BNTS student survey** (a QR code or a link). It takes a couple of minutes, and it helps make the next workshop better.
+"""
+  check = "I did the survey"

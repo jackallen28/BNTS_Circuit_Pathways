@@ -1,13 +1,12 @@
 // What the app asks for. Profiles, settings, progress and sketches are kept
-// in this browser (./local); only the catalogue (the projects and boards)
-// is loaded from the website, and only /api/compile talks to the server,
-// to turn a sketch into a program for the board. The server keeps nothing.
+// in this browser (./local) on this Pi; only the catalogue (the projects and boards)
+// is loaded from the program, and only /api/compile asks it for more, to turn a sketch into
+// a program for the board. The program keeps nothing.
 
 import { withGrove } from "/shared/grove/grove.js";
 import { createLocalApi, tabSession, LocalError } from "/shared/local/localapi.js";
 import { openStore } from "/shared/local/store.js";
-import { createCloud } from "/shared/local/cloud.js";
-import { getAccess, postJSON } from "/shared/access.js";
+import { postJSON } from "/shared/http.js";
 
 export class ApiError extends Error {
   constructor(status, body) {
@@ -36,7 +35,7 @@ async function getJSON(path) {
   try {
     res = await fetch(path, { credentials: "omit" });
   } catch {
-    throw new ApiError(0, { error: "offline", message: "The Circuit Pathways server can't be reached. Check this computer is on the school network, and try again." });
+    throw new ApiError(0, { error: "offline", message: "Circuit Pathways on this Pi isn't answering. Wait a moment and try again." });
   }
   if (!res.ok) throw new ApiError(res.status, { error: "not_found", message: "That isn't here." });
   return res.json();
@@ -50,7 +49,7 @@ const catalogue = () => (cataloguePromise ??= getJSON("data/catalogue.json").cat
 
 const storePromise = openStore();
 let localPromise;
-const local = () => (localPromise ??= storePromise.then((store) => createLocalApi({ store, catalogue, session: tabSession(), version: "web", cloud: createCloud() })));
+const local = () => (localPromise ??= storePromise.then((store) => createLocalApi({ store, catalogue, session: tabSession(), version: "web" })));
 
 /** True if this browser won't keep the student's work between visits (a private window, say). */
 export async function storageIsTemporary() {
@@ -70,13 +69,12 @@ async function call(name, ...args) {
   }
 }
 
-/** Compiles a sketch on the school server (or this student Pi, if it has the board tools) for the chosen board. */
+/** Compiles a sketch on this Pi (it needs the board tools the installer adds) for the chosen board. */
 async function compile(code, board, variant) {
-  const access = getAccess();
   try {
-    return await postJSON("/api/compile", { code, board, variant: variant || "" }, { "X-Access": access.value });
+    return await postJSON("/api/compile", { code, board, variant: variant || "" });
   } catch (err) {
-    if (err.status === undefined) throw new ApiError(0, { error: "offline", message: "The Circuit Pathways server can't be reached. Check this computer is on the school network, and try again." });
+    if (err.status === undefined) throw new ApiError(0, { error: "offline", message: "Circuit Pathways on this Pi isn't answering. Wait a moment and try again." });
     throw new ApiError(err.status, { error: err.code, message: err.message });
   }
 }

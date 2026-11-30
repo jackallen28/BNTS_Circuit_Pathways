@@ -2,11 +2,13 @@
 // strict security policy (no eval), runs a sketch in real time, answers the
 // phone panel, and stop() ends even a while(1) loop.
 import { test, expect } from "@playwright/test";
+import { startAs } from "./helpers.js";
 
 test("the simulator runs in a Web Worker under the app's security policy", async ({ page }) => {
   const problems = [];
   page.on("pageerror", (e) => problems.push(e.message));
   page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) problems.push(m.text()); });
+  await startAs(page, "Tester", { board: "esp32" });
   await page.goto("/arduinopath/");
   const out = await page.evaluate(async () => {
     const { Simulation } = await import("/arduinopath/js/sim/simulation.js");

@@ -1,51 +1,42 @@
 # Real hardware test day
 
-Do this before using a new release with a class. Automated tests already check the simulator, every project's model
-answer, every Wiring Wizard test program, classes and set work, a student Pi with the school server, and the Pi relay.
-They use **pretend** boards and a **pretend** Pi. This list checks what only real hardware can: the school server and
-student Pis on a real network, laptops trusting the server, uploading over USB, the Serial Monitor, the Wiring Wizard's
-Test, PiPath on a Pi's real pins, and working offline.
+Do this before using a new release with a class. Automated tests already check the simulator, every project's and
+course task's model answer, every Wiring Wizard test program, the courses, and the Pi relay. They use **pretend** boards
+and a **pretend** Pi. This list checks what only real hardware can: the installer on a real Pi 5, uploading over USB, the
+Serial Monitor, the Wiring Wizard's Test, PiPath on a Pi's real pins, the camera, and working with no network.
 
-Set things up first with [test-day.md](test-day.md), and run its preflight, so you start from a server that is ready.
-Allow about two hours. Tick each box. If something goes wrong, see **When something goes wrong** at the end.
+Set things up first with [test-day.md](test-day.md), and run its preflight. Allow about two hours. Tick each box. If
+something goes wrong, see **When something goes wrong** at the end.
 
 ## What you need
 
-- The **school server** set up (`sudo bash install-server.sh`), and its teacher code.
-- A **laptop** with Chrome or Edge on the school network (a student account without admin rights is best).
-- A **student Pi** (64-bit Raspberry Pi OS with the desktop) set up from the school server, with a breadboard wired to
-  PiPath's standard pin plan, and optionally a USB webcam.
-- Boards: a **genuine Arduino Uno**, a **Nano clone (CH340 chip)**, a **NodeMCU** and an **ESP32 DevKit**, with
-  **USB cables that carry data** (some only charge).
-- A class kit: LEDs, 220Ω resistors, a button, a buzzer, jumper wires and a breadboard. For Grove: a Base Shield and
-  the Grove modules.
+- A **Raspberry Pi 5** (64-bit Raspberry Pi OS with the desktop) with Circuit Pathways installed (`sudo bash install.sh`).
+- Boards: a **genuine Arduino Uno**, a **Nano clone (CH340 chip)**, a **NodeMCU**, an **ESP32 DevKit** and a **micro:bit**,
+  with **USB cables that carry data** (some only charge).
+- The **smart bin kit** (parts A to F), a servo, an HC-SR04 distance sensor, a push-button, LEDs, 220Ω and 10kΩ resistors,
+  a buzzer, jumper wires and a breadboard. For Grove: a Base Hat and the Grove modules. For the Pi course: the Pi camera.
 
-## 1. Start (laptop)
+## 1. Start (the Pi)
 
-- [ ] `http://pathways.local` opens in a couple of seconds, and says to use the secure address.
-- [ ] `http://pathways.local/trust`: the steps for this computer work, and **Check this computer** says it's set up.
-- [ ] `https://pathways.local` opens with no warning (the padlock).
-- [ ] **Teacher sign in** with the teacher code: the teacher portal opens. Make a class. **Set work**: *Blink & Traffic
-      Lights* (with a note) and PiPath's *Hello, Pi!*, and **Save**.
-- [ ] In another browser (or a private window, set up with /trust too), join the class on the home page with the class
-      code, a first name and the school. The home page shows the two pieces of work, with the note.
-- [ ] Press **Blink & Traffic Lights**: ArduinoPath opens. Make a profile with the same first name, **Beginner** and
-      **Arduino Uno R3**: the project opens by itself.
+- [ ] After the installer and a log out and in, **Circuit Pathways** opens by itself (or from the desktop icon), full screen.
+- [ ] The welcome asks for a **first name** and **class**, then the **microcontroller**. Nothing else is asked.
+- [ ] The home screen has **Free play**, **Getting started projects** and **Add course**. Close the window and open it
+      again: it goes straight to the home screen, as the same student.
+- [ ] `node tools/preflight.mjs http://localhost:8080` shows no failures (and **Pi Link is connected**).
 
 ## 2. Genuine Uno: the main path
 
 Plug in the Uno and wire three LEDs as the Wiring Wizard shows.
 
-- [ ] Open **Blink & Traffic Lights**. The **Wiring Wizard** opens: the parts, then each wiring step with the
+- [ ] On the home screen press **Getting started projects**, then open **Blink & Traffic Lights**. The **Wiring Wizard** opens: the parts, then each wiring step with the
       breadboard picture and the safety reminder.
 - [ ] On **Test it**, choose **On my real board**, press **Choose my board** and pick the Uno in the browser's box.
 - [ ] Press **Test**. Each LED lights in turn: tick **I saw it work** for each, then **Start programming**.
 - [ ] Fill in the blank and press **Run**: the on-screen LED blinks and the checklist ticks.
 - [ ] Press **Upload**: "Uploading..." with a percentage, then **Uploaded ✓**. The real LED blinks.
 - [ ] Delete a `;` and press **Check my code**: the Coach explains "A missing semicolon".
-- [ ] Close the tab, open the site again and pick your name: the project opens on the same step, with your code.
-- [ ] In the teacher portal, press **Refresh**: the progress table shows how many steps are done, and **See work**
-      shows the code.
+- [ ] Close the window and open Circuit Pathways again: open **Getting started projects** and the project: it opens
+      on the same step, with your code.
 
 ## 3. The Serial Monitor (Uno)
 
@@ -72,19 +63,24 @@ Plug in the Uno and wire three LEDs as the Wiring Wizard shows.
 - [ ] **ESP32 DevKit**: Upload Blink (hold **BOOT** if it says **Failed to connect**), then Serial Chatbot step 1.
 - [ ] **Web page** button (ESP boards only): design a page, press **Put it in my code**, upload, and open it from a phone.
 
-## 5b. The school's ESP boards (each with its own WiFi)
+## 5b. Courses, on real hardware
 
-- [ ] Teacher portal (https), **3. ESP boards**: plug in a NodeMCU, press **Plug it in, then set it up**, pick the board.
-      It compiles, uploads, and the table shows **✓** under Flashed. A phone sees the board's WiFi (`CP-ESP01-...`) and
-      joins it with the password in the table; the page there shows the board's label.
-- [ ] Set up an ESP32 the same way. **Print stickers** prints a sheet of labels and codes (no passwords).
-- [ ] As a student in your class: **ArduinoPath > Settings > My ESP board**, type the NodeMCU's code: it shows the
-      board's WiFi name and password.
-- [ ] **Phone-controlled LED** on that NodeMCU: the code's `MY_WIFI_NAME` line has the board's WiFi; **Upload**, then
-      the phone joins that WiFi and the buttons work.
-- [ ] Plug in the ESP32 (another student's board) and press **Upload**: it stops with "This isn't your board", and the
-      ESP32 keeps its program.
-- [ ] A second student types the NodeMCU's code: it says someone else has that board.
+- [ ] Pick **Arduino Uno**. **Add course** shows **one** course. Add it: it is under **My courses**.
+- [ ] *Skill up*: **Read a push-button**, **Read the ultrasonic sensor**, **Move a servo**. Wire each as the Wiring Wizard
+      says, **Upload**, and check the real part does what the checks say. The servo's real angles for the bin's lid are written down.
+- [ ] Build the bin (parts A to F). Do **a)** (button opens the lid), **b)** (a hand opens it) and **c)** (fill level: the
+      sensor faces into the bin; check the percentage against a ruler). **d)** counts openings and lights the LED / beeps.
+- [ ] Change to **ESP32**: three courses. Do the **scaffolded** course's LEDs: the phone joins the board's WiFi (the name
+      and password are in ArduinoPath's **Settings > My WiFi**) and the page switches the LEDs. Then the integration steps.
+- [ ] The **inquiry** course: its steps give goals, not blanks, and the **test log** and **checkpoint** guides read well.
+- [ ] Change to **micro:bit**: the course opens, **Open MakeCode** goes to makecode.microbit.org (needs the internet), a
+      program downloads to the micro:bit, and the servo moves with the **pins the course says (P0)**. Write down the
+      pins the real bins use, and fix `content/courses-src/smart-bin-microbit.toml`.
+- [ ] Change to **Raspberry Pi 5**: the Pi course. **a) Python control**: wire the servo to GPIO 12 and run it on **My Raspberry
+      Pi**. Note any jitter (a Pi 5 uses software PWM) and whether `lid.detach()` stops it. Then **b)** and **c)** with the camera
+      (choose **Ribbon** on the camera panel): the picture grid changes when you put a box in front.
+- [ ] **Add a course file**: put a course `.json` on a USB stick, add it from the file chooser, and follow it. A broken
+      file says what is wrong.
 
 ## 6. Parts, with the Wiring Wizard's Test on a real board
 
@@ -97,41 +93,30 @@ Plug in the Uno and wire three LEDs as the Wiring Wizard shows.
 - [ ] A **Grove** project (for example **Grove: Light It Up**): the wizard shows which shield port each module goes in,
       and the module works on the real board.
 
-## 7. Saving and classes
+## 7. Saving and Reset
 
-- [ ] A student with no class: work is still there after closing and reopening the browser.
-- [ ] A student in a class: open the site on another laptop, join with the same code and name, and make a profile with
-      the same name: their work comes across.
-- [ ] **Settings > My work > Save my work** downloads a file; **Open my work** on another computer brings the work across.
-- [ ] Teacher portal: **Download everyone's work**, **Change end date**, **Remove** a student, **Delete this class now**.
-      A student can use **Take my name off the class**.
-- [ ] On the server: `sudo circuitpathways status` shows the numbers, `sudo circuitpathways backup` makes a backup.
+- [ ] A student's work is still there after closing and reopening Chromium, and after restarting the Pi.
+- [ ] **Menu > Reset > Save my work to a file** downloads a zip (a `.circuit` and a `.pipath` file inside). In ArduinoPath,
+      **Settings > My work > Open my work** brings a `.circuit` file back.
+- [ ] **Start my work again** deletes the projects and progress but keeps the name, class and courses.
+- [ ] **Remove my courses** clears the list and deletes added course files (`ls /var/lib/circuitpathways/courses`).
+- [ ] **Next student** returns to the welcome screen with nothing left over (name, class, board, courses, work).
 
-## 8. A student Pi as a student's computer
+## 8. The Pi as the student's computer
 
-- [ ] **Circuit Pathways**, **PiPath** and **ArduinoPath** are in the Pi menu (Education), and **Circuit Pathways** is
-      on the desktop. Double-click it: the app opens, with no "Execute?" question.
+- [ ] **Circuit Pathways** is in the Pi menu (Education) and on the desktop; double-click: it opens with no "Execute?" question.
 - [ ] Restart the Pi and double-click the icon straight away: it says it's starting, then opens.
-- [ ] Updates: `journalctl -u circuitpathways-update -b` on the student Pi says it's up to date (or updated) from the
-      school server. On the school server it says up to date, updated, or why not (no internet, or no token).
-- [ ] Opening PiPath from the shortcut shows no ID to type. The home page names the Pi.
-- [ ] Join the class from the Pi's home page (with a new first name): the set work shows, as on the laptop.
-- [ ] In PiPath, **Run on: My Raspberry Pi** is already chosen. Wire an LED on GPIO 17 with a 330Ω resistor, run
-      `from gpiozero import LED` / `LED(17).blink()`: the real LED blinks, and **Stop** turns it off.
+- [ ] In PiPath, **Run on: My Raspberry Pi** is already chosen, with no ID to type. Wire an LED on GPIO 17 with a 330Ω
+      resistor, run `from gpiozero import LED` / `LED(17).blink()`: the real LED blinks, and **Stop** turns it off.
 - [ ] A program that prints shows its output in the Output box; typing an answer to `input()` works.
-- [ ] PiPath opens noticeably faster the second time. Note how long the first open takes on this Pi.
-- [ ] ArduinoPath on the Pi uploads to a board (compiled by the school server). If it says it can't use the USB port:
-      `sudo usermod -aG dialout <username>`, then log out and in.
+- [ ] PiPath opens noticeably faster the second time. Note how long the first open takes.
+- [ ] ArduinoPath uploads to a board (compiled on this Pi). If it says it can't use the USB port: `groups` should list
+      `dialout`; if not, `sudo usermod -aG dialout <username>`, then log out and in.
 - [ ] Optional, a USB webcam: the camera activities (Photo Booth) work on **My Raspberry Pi**.
 
-## 9. Offline (a student Pi without the school server)
+## 9. Offline
 
-- [ ] Unplug the school server's network cable (or switch it off). Within a minute, the student Pi's home page says the
-      school server can't be reached.
-- [ ] PiPath and ArduinoPath still open from the shortcuts. Do a step in each: it saves (close and reopen: still there).
-      Run on My Raspberry Pi still works.
-- [ ] Upload says it needs the school server (unless the Pi was set up with `CP_TOOLS=yes`). Joining a class says so too.
-- [ ] Plug the server back in. Open the app again on the Pi: the work done offline appears in the teacher portal (Refresh).
+- [ ] Unplug the network cable (and turn WiFi off). Everything above still works, except the **micro:bit** course's MakeCode.
 
 ## When something goes wrong
 
@@ -139,8 +124,8 @@ Write down three things and keep them with a photo of the screen:
 
 1. **What you clicked**, and on which computer and board (for example "Pi 5, Nano clone, Upload in Blink step 2").
 2. **What it said**: the message, the Coach's clue, or the **Output** tab under the Serial Monitor (select all, copy).
-3. **Which computer and browser**, and the build line from the About box (for example "laptop, Edge 131, School server
-   pathways.local, build 5e86a54").
+3. **Which computer and browser**, and the build line from the About box (for example "Pi 5, Chromium 131, Raspberry Pi pi-07,
+   build 5e86a54").
 
 Quick fixes to try first:
 
@@ -151,9 +136,5 @@ Quick fixes to try first:
 | "Failed to connect" (ESP boards) | Hold **BOOT** / **FLASH** while the upload starts. |
 | "Another program is using your board" | Close the Arduino IDE or any other Serial Monitor tab. |
 | The Serial Monitor shows nothing | Check the speed matches `Serial.begin(...)`, and press the board's reset button. |
-| `pathways.local` doesn't open | Use the server's address (`hostname -I` on the server Pi). Ask IT for a fixed address (a DHCP reservation). |
-| The browser warns the connection isn't private | That laptop hasn't trusted the server yet: `http://pathways.local/trust`. |
-| Upload or `input()` doesn't work on a laptop | You are on `http://`: use `https://pathways.local`. |
 | **Run on my Pi** says the Pi is offline | `pilink status` and `pilink log` on the Pi. `sudo systemctl restart circuitpathways circuitpathways-pi`. |
-| A student Pi says the school server can't be reached | Is the server on? On the student Pi: `journalctl -u circuitpathways -n 30`. |
-| Anything on the server | `systemctl status circuitpathways` and `journalctl -u circuitpathways -n 50` on the server Pi. |
+| Anything else | `systemctl status circuitpathways` and `journalctl -u circuitpathways -n 50`. |

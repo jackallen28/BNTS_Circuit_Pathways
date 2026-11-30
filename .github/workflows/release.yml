@@ -1,9 +1,8 @@
 name: Release (the Raspberry Pi download)
 
 # Runs when VERSION changes on main (or press "Run workflow" in Actions > Release). It tests everything, builds
-# circuitpathways-pi-VERSION.tar.gz (a new school server's download) and the programs with their SHA256SUMS, and
-# publishes them as a GitHub release named after VERSION. Every school server updates itself to the newest release
-# the next time it starts, and student Pis then update from their school server.
+# circuitpathways-pi-VERSION.tar.gz (the installer and the program for a student's Pi) and the programs with their
+# SHA256SUMS, and publishes them as a GitHub release named after VERSION.
 on:
   workflow_dispatch:
   push:
@@ -25,7 +24,7 @@ jobs:
       - run: bash tests/pi-server/smoke.sh
       - name: Build the Raspberry Pi download
         run: ARCHES="arm64 amd64" bash tools/build-pi.sh
-      - name: The programs on their own, and their checksums (each school server updates itself from these)
+      - name: The programs on their own, and their checksums (for anyone who wants the program on its own)
         run: |
           cp dist/circuitpathways-pi/circuitpathways-linux-* dist/
           (cd dist && sha256sum circuitpathways-linux-arm64 circuitpathways-linux-amd64 > SHA256SUMS && cat SHA256SUMS)
@@ -36,4 +35,4 @@ jobs:
           V="$(tr -d '[:space:]' < VERSION)"
           gh release create "v$V" "dist/circuitpathways-pi-$V.tar.gz" dist/circuitpathways-linux-arm64 dist/circuitpathways-linux-amd64 dist/SHA256SUMS \
             --target "$GITHUB_SHA" --title "Circuit Pathways $V" \
-            --notes "The school server's download for Raspberry Pi (64-bit Raspberry Pi OS). New server: unpack the .tar.gz on the server Pi and run: sudo bash install-server.sh. A school server that is already set up updates itself to this release the next time it starts, and student Pis then update from it. See docs/server.md."
+            --notes "Circuit Pathways for a student's Raspberry Pi (64-bit Raspberry Pi OS, a Pi 5 is the target). Unpack the .tar.gz on the Pi and run: sudo bash install.sh. To update a Pi, run the new installer again: students' work and courses are kept. See docs/pi.md."

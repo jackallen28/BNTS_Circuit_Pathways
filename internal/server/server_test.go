@@ -10,14 +10,12 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
-	"time"
 
 	"circuitpathways"
 	"circuitpathways/internal/arduino"
-	"circuitpathways/internal/auth"
 	"circuitpathways/internal/content"
+	"circuitpathways/internal/courses"
 	"circuitpathways/internal/pilink"
-	"circuitpathways/internal/store"
 )
 
 type fakeCompiler struct {
@@ -39,19 +37,14 @@ func newTest(t *testing.T) (*Server, *fakeCompiler) {
 	if len(problems) > 0 {
 		t.Fatal(problems[0])
 	}
-	st, err := store.Open(":memory:")
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { st.Close() })
-	signer, _ := auth.New("test-secret-0123456789")
 	piKeys, _ := pilink.NewKeys("test-pi-secret-0123456789", nil)
 	fc := &fakeCompiler{ok: true}
 	site := fstest.MapFS{
 		"index.html":             {Data: []byte("<h1>home</h1>")},
 		"arduinopath/index.html": {Data: []byte("<h1>ap</h1>")},
 	}
-	return New(Config{Site: site, Catalogue: cat, Store: st, Auth: signer, Teachers: auth.NewTeachers("", "teacher-code-1234,teacher-code-5678"), Compiler: fc, PiKeys: piKeys}), fc
+	mgr := courses.New(nil, t.TempDir(), func(raw json.RawMessage) error { return cat.ValidateProject(raw) })
+	return New(Config{Site: site, Catalogue: cat, Courses: mgr, Compiler: fc, PiKeys: piKeys}), fc
 }
 
 func post(s *Server, path string, body any, hdr map[string]string) *httptest.ResponseRecorder {
@@ -76,14 +69,10 @@ func decode(t *testing.T, w *httptest.ResponseRecorder) map[string]any {
 	return m
 }
 
-func TestCompileIsForEveryoneOnTheNetworkButATokenMustBeReal(t *testing.T) {
+func TestCompile(t *testing.T) {
 	s, fc := newTest(t)
 	body := map[string]string{"code": "void setup(){}\nvoid loop(){}", "board": "uno"}
-	if w := post(s, "/api/compile", body, map[string]string{accessHeader: "s2.nonsense"}); w.Code != 401 {
-		t.Fatalf("a made-up token: %d", w.Code)
-	}
-	code := "local"
-	w := post(s, "/api/compile", body, map[string]string{accessHeader: code})
+	w := post(s, "/api/compile", body, nil)
 	if w.Code != 200 {
 		t.Fatalf("compile: %d %s", w.Code, w.Body)
 	}
@@ -94,19 +83,14 @@ func TestCompileIsForEveryoneOnTheNetworkButATokenMustBeReal(t *testing.T) {
 	if fc.last != "arduino:avr:uno" {
 		t.Errorf("compiled for %q", fc.last)
 	}
-	// a teacher token works too
-	tok := s.Auth.TeacherToken("teacher-code-1234", time.Now().Add(time.Hour))
-	if w := post(s, "/api/compile", body, map[string]string{accessHeader: tok}); w.Code != 200 {
-		t.Fatalf("teacher compile: %d", w.Code)
-	}
 	// errors come back for the Coach, with no artifacts
 	fc.ok = false
-	m = decode(t, post(s, "/api/compile", body, map[string]string{accessHeader: code}))
+	m = decode(t, post(s, "/api/compile", body, nil))
 	if m["ok"] != false || m["artifacts"] != nil || len(m["errors"].([]any)) != 1 {
 		t.Fatalf("failed compile response: %v", m)
 	}
 	for _, bad := range []map[string]string{{"code": "", "board": "uno"}, {"code": "x", "board": "nope"}, {"code": "x", "board": "uno", "variant": "nope"}} {
-		if w := post(s, "/api/compile", bad, map[string]string{accessHeader: code}); w.Code != 400 {
+		if w := post(s, "/api/compile", bad, nil); w.Code != 400 {
 			t.Errorf("%v: %d", bad, w.Code)
 		}
 	}
@@ -114,14 +98,14 @@ func TestCompileIsForEveryoneOnTheNetworkButATokenMustBeReal(t *testing.T) {
 
 func TestWritesNeedOurHeaderAndJSON(t *testing.T) {
 	s, _ := newTest(t)
-	r := httptest.NewRequest("POST", "/api/class/join", strings.NewReader(`{"code":"x"}`))
+	r := httptest.NewRequest("POST", "/api/reset", strings.NewReader(`{}`))
 	r.Header.Set("Content-Type", "text/plain")
 	w := httptest.NewRecorder()
 	s.ServeHTTP(w, r)
 	if w.Code != 403 {
 		t.Fatalf("a cross-site style request got %d", w.Code)
 	}
-	r = httptest.NewRequest("POST", "/api/class/join", strings.NewReader(`{"code":"x"}`))
+	r = httptest.NewRequest("POST", "/api/reset", strings.NewReader(`{}`))
 	r.Header.Set("Content-Type", "application/json")
 	w = httptest.NewRecorder()
 	s.ServeHTTP(w, r)
@@ -132,20 +116,9 @@ func TestWritesNeedOurHeaderAndJSON(t *testing.T) {
 
 func TestTooBigSketch(t *testing.T) {
 	s, _ := newTest(t)
-	w := post(s, "/api/compile", map[string]string{"code": strings.Repeat("a", 200<<10), "board": "uno"}, map[string]string{accessHeader: "local"})
+	w := post(s, "/api/compile", map[string]string{"code": strings.Repeat("a", 200<<10), "board": "uno"}, nil)
 	if w.Code != 413 {
 		t.Fatalf("a 200 KB sketch got %d", w.Code)
-	}
-}
-
-func TestRateLimitOnTeacherSignIn(t *testing.T) {
-	s, _ := newTest(t)
-	var last int
-	for i := 0; i < 8; i++ {
-		last = post(s, "/api/teacher/signin", map[string]string{"code": "guess-guess-guess"}, nil).Code
-	}
-	if last != http.StatusTooManyRequests {
-		t.Fatalf("8 wrong guesses ended with %d, want 429", last)
 	}
 }
 
@@ -254,4 +227,128 @@ func TestRealSiteServesPythonForTheBrowser(t *testing.T) {
 		}
 		return nil
 	})
+}
+
+// The courses: listed for the start screen, opened, added from a file, removed, and the tasks inside them served
+// to ArduinoPath and PiPath as if they were their own projects and lessons.
+func TestCourses(t *testing.T) {
+	cat, problems := content.Load(circuitpathways.Content())
+	if len(problems) > 0 {
+		t.Fatal(problems[0])
+	}
+	mgr := courses.New(circuitpathways.Courses(), t.TempDir(), func(raw json.RawMessage) error { return cat.ValidateProject(raw) })
+	s := New(Config{Site: circuitpathways.Site(), Catalogue: cat, Courses: mgr})
+	get := func(path string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		return w
+	}
+
+	list := decode(t, get("/api/courses"))["courses"].([]any)
+	if len(list) != 5 {
+		t.Fatalf("%d courses, want the 5 smart bin courses", len(list))
+	}
+	if w := get("/api/courses/smart-bin-esp-guided"); w.Code != 200 || decode(t, w)["id"] != "smart-bin-esp-guided" {
+		t.Errorf("opening a course: %d", w.Code)
+	}
+	for _, bad := range []string{"/api/courses/nope", "/api/courses/..%2F..%2Fetc", "/api/courses/UPPER"} {
+		if w := get(bad); w.Code != 404 {
+			t.Errorf("%s: %d", bad, w.Code)
+		}
+	}
+
+	// a project inside a course is served like any ArduinoPath project (but is not on the Getting started list)
+	if w := get("/arduinopath/data/projects/smart-bin-arduino-a-button.json"); w.Code != 200 || decode(t, w)["id"] != "smart-bin-arduino-a-button" {
+		t.Errorf("a course's project: %d", w.Code)
+	}
+	cataloguePage := get("/arduinopath/data/catalogue.json").Body.String()
+	if strings.Contains(cataloguePage, "smart-bin-arduino-a-button") {
+		t.Error("a course's projects shouldn't be on the Getting started list")
+	}
+	// ...and a lesson inside a course like any PiPath lesson, while PiPath's own lessons still come from the site
+	if w := get("/pipath/data/lessons/smart_bin_pi_ml_control.json"); w.Code != 200 || decode(t, w)["id"] != "smart_bin_pi_ml_control" {
+		t.Errorf("a course's lesson: %d", w.Code)
+	}
+	if w := get("/pipath/data/lessons/s1_hello.json"); w.Code != 200 || decode(t, w)["id"] != "s1_hello" {
+		t.Errorf("PiPath's own lesson: %d", w.Code)
+	}
+	if w := get("/pipath/data/lessons/nope.json"); w.Code != 404 {
+		t.Errorf("a lesson that isn't there: %d", w.Code)
+	}
+
+	// a teacher's course file is added, kept, opened and removed
+	file := map[string]any{
+		"format": "circuitpathways-course", "version": 1, "id": "my-own", "title": "My own", "level": "beginner", "hardware": []string{"pi"},
+		"minutes": 30, "summary": "A small course.",
+		"sections": []any{map[string]any{"id": "one", "title": "One", "items": []string{"hi"}}},
+		"items": map[string]any{"hi": map[string]any{"kind": "guide", "title": "Hi",
+			"guide": map[string]any{"steps": []any{map[string]any{"title": "Hello", "text": "Hello there."}}}}},
+	}
+	if w := post(s, "/api/courses", file, nil); w.Code != 200 || decode(t, w)["course"].(map[string]any)["source"] != "added" {
+		t.Fatalf("adding: %d %s", w.Code, w.Body)
+	}
+	if n := len(decode(t, get("/api/courses"))["courses"].([]any)); n != 6 {
+		t.Errorf("%d courses after adding", n)
+	}
+	file["format"] = "other"
+	if w := post(s, "/api/courses", file, nil); w.Code != 400 || !strings.Contains(decode(t, w)["message"].(string), "isn't a Circuit Pathways course") {
+		t.Errorf("a bad course: %d %s", w.Code, w.Body)
+	}
+	file["id"], file["format"] = "smart-bin-pi-ml", "circuitpathways-course"
+	if w := post(s, "/api/courses", file, nil); w.Code != 409 {
+		t.Errorf("replacing a built-in course: %d", w.Code)
+	}
+	del := func(path string) int {
+		r := httptest.NewRequest("DELETE", path, nil)
+		r.Header.Set(headerName, "1")
+		r.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, r)
+		return w.Code
+	}
+	if c := del("/api/courses/smart-bin-pi-ml"); c != 409 {
+		t.Errorf("removing a built-in course: %d", c)
+	}
+	if c := del("/api/courses/my-own"); c != 204 {
+		t.Errorf("removing: %d", c)
+	}
+	// Reset: added courses go, built-in ones stay
+	post(s, "/api/courses", map[string]any{
+		"format": "circuitpathways-course", "version": 1, "id": "again", "title": "Again", "level": "beginner", "hardware": []string{"pi"},
+		"minutes": 30, "summary": "x", "sections": []any{map[string]any{"id": "one", "title": "One", "items": []string{"hi"}}},
+		"items": file["items"],
+	}, nil)
+	if w := post(s, "/api/reset", map[string]any{"added_courses": true}, nil); w.Code != 200 || decode(t, w)["removed_courses"] != float64(1) {
+		t.Errorf("reset: %d %s", w.Code, w.Body)
+	}
+	if n := len(decode(t, get("/api/courses"))["courses"].([]any)); n != 5 {
+		t.Errorf("%d courses after the reset", n)
+	}
+	// writes need our header
+	r := httptest.NewRequest("POST", "/api/courses", strings.NewReader("{}"))
+	r.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	s.ServeHTTP(w, r)
+	if w.Code != 403 {
+		t.Errorf("adding a course without our header: %d", w.Code)
+	}
+}
+
+func TestInfoSaysWhichPiThisIs(t *testing.T) {
+	cat, _ := content.Load(circuitpathways.Content())
+	keys, _ := pilink.NewKeys("test-pi-secret-0123456789", nil)
+	s := New(Config{Site: circuitpathways.Site(), Catalogue: cat, PiKeys: keys, PiID: "K7M2-QX9P"})
+	w := httptest.NewRecorder()
+	s.ServeHTTP(w, httptest.NewRequest("GET", "/api/info", nil))
+	m := decode(t, w)
+	if m["edition"] != "pi" || m["pi_id"] != "K7M2-QX9P" || m["relay"] != "sse" {
+		t.Errorf("info: %v", m)
+	}
+	// without Pi Link there's no ID to hand out
+	s = New(Config{Site: circuitpathways.Site(), Catalogue: cat, PiID: "K7M2-QX9P"})
+	w = httptest.NewRecorder()
+	s.ServeHTTP(w, httptest.NewRequest("GET", "/api/info", nil))
+	if _, has := decode(t, w)["pi_id"]; has {
+		t.Error("an ID was given out with Pi Link off")
+	}
 }

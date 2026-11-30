@@ -1,6 +1,7 @@
 // Block coding: a beginner picks Blocks, opens the Smart Bin, fills the gap
 // by dragging a number block in, and the simulator ticks the checklist.
 import { test, expect } from "@playwright/test";
+import { openArduinoPath } from "./helpers.js";
 import { gapPoint, flyoutBlockPoint, drag, openCategory, setFieldInGap } from "./blocks-helpers.js";
 
 test("Smart Bin in Blocks: drag a number into the gap, Run, and the checklist ticks", async ({ page }) => {
@@ -10,21 +11,11 @@ test("Smart Bin in Blocks: drag a number into the gap, Run, and the checklist ti
   await page.addInitScript(() => document.addEventListener("securitypolicyviolation", (e) => console.error(`CSP: ${e.violatedDirective} ${e.sourceFile}:${e.lineNumber}`)));
   page.on("console", (m) => { if (m.text().startsWith("CSP:")) problems.push(m.text()); });
   await page.setViewportSize({ width: 1600, height: 900 });
-  await page.goto("/arduinopath/");
-  const newTile = page.locator(".new-tile");
-  await expect(newTile.or(page.getByLabel("First name", { exact: true }))).toBeVisible();
-  if (await newTile.isVisible().catch(() => false)) await newTile.click();
-  await page.getByLabel("First name", { exact: true }).fill("Bianca");
-  await page.getByLabel("Your school").fill("Test School");
-  await page.getByRole("button", { name: "Next" }).click();
-  await page.getByText("Beginner", { exact: true }).click();
-  await page.getByText("Arduino Uno R3").click();
-  await page.getByText("Blocks", { exact: true }).click();
-  await page.getByRole("button", { name: "Let's go!" }).click();
-
+  await openArduinoPath(page, "Bianca");
   await page.locator(".project-card", { hasText: "Smart Bin" }).filter({ hasNotText: "Grove" }).click();
   const wizard = page.getByRole("dialog", { name: /Wiring Wizard/ });
   await wizard.getByRole("button", { name: "Close" }).click();
+  await page.getByRole("tab", { name: "Blocks" }).click();
   await expect(page.getByRole("tab", { name: "Blocks" })).toHaveAttribute("aria-selected", "true");
   await expect(page.locator(".blocks-area .blocklySvg")).toBeVisible();
   await expect(page.locator(".blocks-code")).toContainText("lid.write(___);");

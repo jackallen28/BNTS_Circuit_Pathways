@@ -34,12 +34,8 @@ func (s *Server) handleCompile(w http.ResponseWriter, r *http.Request) {
 	if s.limited(w, r, s.limits.compile) {
 		return
 	}
-	if !s.accessOK(r, bearer(r)) {
-		writeError(w, http.StatusUnauthorized, "no_class", "Your class has ended, or you've been taken off it. Join again on the home page, or carry on without a class.")
-		return
-	}
 	if s.Compiler == nil {
-		writeError(w, http.StatusServiceUnavailable, "no_tools", "The board tools aren't installed on this server yet, so it can't upload. The simulator still works.")
+		writeError(w, http.StatusServiceUnavailable, "no_tools", "The board tools aren't installed on this Pi yet, so it can't upload. The simulator still works.")
 		return
 	}
 	var req compileRequest

@@ -1,0 +1,575 @@
+# Smart Bin: ESP WiFi, student inquiry (Advanced). From the BNTS Smart Bin master run sheets, no. 4.
+# Less scaffolding: goals, not blanks. Facilitators ask questions and point to resources rather than giving answers.
+
+id = "smart-bin-esp-inquiry"
+title = "Smart Bin: ESP WiFi (inquiry)"
+subtitle = "You plan it, you test it"
+author = "Banyule Nillumbik Tech School"
+level = "advanced"
+hardware = ["esp"]
+minutes = 270
+summary = "How could a smart bin be controlled and monitored from a phone? Ask your own questions, plan your system, build it one tested part at a time, and keep a test log of what you tried."
+learning_intention = "To create a closed-loop system using a range of inputs to control the operation of a smart bin."
+kit = [
+  "Your ESP WiFi board and a USB cable",
+  "LEDs, resistors, a breadboard and jumper wires",
+  "A phone or laptop to open the web app (your facilitator will say which)",
+  "The smart bin kit (parts A to F) and the assembly sheet",
+  "The servo in the top unit D, and the ultrasonic sensor (attachment E)",
+  "Paper for your system diagram and test log",
+]
+
+[[section]]
+id = "launch"
+title = "Launch the inquiry"
+minutes = 75
+blurb = "Start with a question, not an answer."
+
+[[section]]
+id = "plan"
+title = "Plan and test: LEDs and the web app"
+minutes = 55
+blurb = "Plan first, then connect LEDs and make the web app switch them from a phone."
+
+[[section]]
+id = "build"
+title = "Build the bin"
+minutes = 15
+
+[[section]]
+id = "towards"
+title = "Build towards the smart bin"
+minutes = 60
+blurb = "Connect each part and test it before you add the next. Then bring them together a little at a time."
+
+[[section]]
+id = "wrap-up"
+title = "Present and pack up"
+minutes = 25
+
+# ---------------------------------------------------------------- LAUNCH
+
+[[item]]
+id = "driving-question"
+section = "launch"
+kind = "guide"
+title = "Your driving question"
+summary = "Ask questions, then sketch the system."
+  [item.guide]
+  [[item.guide.steps]]
+  title = "The driving question"
+  text = """
+Today's driving question:
+
+## How could a smart bin be controlled and monitored from a phone?
+
+Nobody is going to tell you the answer. You and your team will **find it out**, by asking good questions and testing your ideas.
+"""
+  [[item.guide.steps]]
+  title = "Brainstorm your questions"
+  text = """
+On paper, write down **every question you can think of** about this bin. Don't stop to answer them yet.
+
+For example:
+- What does a phone need to talk to a microcontroller?
+- What would a person want to see on the page?
+- What should the bin do by itself, and what should a person decide?
+- How will we know each part works?
+
+Circle the **three** questions that matter most. Those are what you'll find out first.
+"""
+  check = "I have my three most important questions"
+  [[item.guide.steps]]
+  title = "Sketch the system"
+  text = """
+Draw a **system diagram** on paper. Show:
+
+- the **inputs** (what senses or asks)
+- the **process** (the board and its code)
+- the **outputs** (what moves or lights up)
+- the **feedback** (how the system, and the person, find out what happened)
+- what the **web app** will show
+
+Boxes and arrows are fine. You'll change it as you learn.
+"""
+  tip = "A good diagram answers: what does each part tell the next one?"
+  check = "My diagram is drawn"
+
+[[item]]
+id = "demo-led"
+section = "launch"
+kind = "project"
+title = "Demonstration: a web server and an LED"
+summary = "See a phone switch an LED, then decide what you need to find out."
+  [item.project]
+  title = "Demonstration: a web server and an LED"
+  boards = ["esp"]
+  minutes = 20
+  concepts = ["WiFi", "web server"]
+  intro = "A short demonstration of a board serving a web page that switches an LED. Watch it, run it, and decide what you need to find out next."
+  modules = ["led_green"]
+  outro = "You've seen a web server control an output. What do you need to find out to make it control a **bin**?"
+    [[item.project.steps]]
+    title = "A phone switches an LED"
+    support = "guided"
+    starter = '''
+{{snip:esp_led_1}}'''
+    demo = '''
+{{snip:esp_led_1}}'''
+    text = """
+This is finished code, to **study**, not to copy. Run it, press the buttons, and read how it works.
+
+**Write down** (your facilitator will ask): what did you notice? What do you still not understand? What will you find out next?
+"""
+    hints = ["Read `server.on(...)`: it links a page to a function."]
+    success = "Now you've seen it work. Time to plan your own."
+    sim_ms = 1000
+    sim_events = [ { at_ms = 300, http = { method = "GET", path = "/on", query = {} } }, { at_ms = 600, http = { method = "GET", path = "/off", query = {} } } ]
+      [[item.project.steps.checks]]
+      type = "pin_seen"
+      label = "ON turns the LED on"
+      pin = "LED_GREEN"
+      value = "HIGH"
+      [[item.project.steps.checks]]
+      type = "pin_seen"
+      label = "OFF turns it off"
+      pin = "LED_GREEN"
+      value = "LOW"
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "I wrote down what I need to find out next"
+
+# ---------------------------------------------------------------- PLAN AND TEST
+
+[[item]]
+id = "test-log"
+section = "plan"
+kind = "guide"
+title = "Your test log"
+summary = "What you tried, what happened, what you changed."
+  [item.guide]
+  [[item.guide.steps]]
+  title = "Start your log"
+  text = """
+On paper (or in a document), make a table with four columns:
+
+| What I tried | What I expected | What happened | What I changed |
+|---|---|---|---|
+
+Every time you test something, add a row. **Failed tests are the most useful rows.**
+"""
+  check = "My log is started"
+  [[item.guide.steps]]
+  title = "Log as you go"
+  text = """
+Keep adding rows through the day. When something doesn't work, write **what you think is wrong** before you change anything.
+
+Your facilitator may ask to see it at the **checkpoint**.
+"""
+  tip = "Change one thing at a time, so you know which change fixed it."
+  check = "I'm logging my tests"
+
+[[item]]
+id = "a-webserver"
+section = "plan"
+kind = "project"
+title = "a) LEDs and the web app"
+summary = "Plan, connect LEDs, and switch them from a phone."
+  [item.project]
+  title = "a) LEDs and the web app"
+  boards = ["esp"]
+  minutes = 55
+  concepts = ["WiFi", "web server", "HTML", "testing"]
+  intro = "Plan first. Then connect LEDs and make a web app that switches them from a phone or laptop."
+  modules = ["led_green", "led_red"]
+  outro = "You planned it, built it and tested it. Look at your test log: what did you change, and what did it teach you?"
+    [[item.project.steps]]
+    title = "One LED, from a phone"
+    support = "brief"
+    starter = '''
+{{pins}}
+// Goal: a phone joins your board's WiFi, opens a page, and switches the LED on and off.
+//
+// Plan first: what does the board need to do? What will the page contain?
+
+void setup() {
+}
+
+void loop() {
+}
+'''
+    demo = '''
+{{snip:esp_led_1}}'''
+    text = """
+**Goal:** a phone (or the phone panel) opens a page from your board and switches **one LED** on and off.
+
+Plan on paper first: what does the board need to do, step by step? Then build it a piece at a time and log each test.
+
+Your facilitators will ask you questions rather than give answers. Ask yours first.
+"""
+    hints = ["What does a phone need before it can open a page from your board?"]
+    success = "A phone controls a light. Log what you learned."
+    sim_ms = 1000
+    sim_events = [ { at_ms = 300, http = { method = "GET", path = "/on", query = {} } }, { at_ms = 600, http = { method = "GET", path = "/off", query = {} } } ]
+      [[item.project.steps.checks]]
+      type = "pin_seen"
+      label = "The LED turns on from the page"
+      pin = "LED_GREEN"
+      value = "HIGH"
+      [[item.project.steps.checks]]
+      type = "pin_seen"
+      label = "The LED turns off from the page"
+      pin = "LED_GREEN"
+      value = "LOW"
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "I tested it on a phone and logged what happened"
+
+    [[item.project.steps]]
+    title = "Your design: more than one LED"
+    support = "brief"
+    starter = '''
+{{pins}}
+// Goal: switch two LEDs from the page. You decide how the page looks and what the buttons say.
+//
+// Your plan comes first.
+
+void setup() {
+}
+
+void loop() {
+}
+'''
+    demo = '''
+{{snip:esp_led_2}}'''
+    text = """
+**Goal:** switch **two LEDs** from your page. You decide what the page looks like and what the buttons say.
+
+Before you start: how will you know each LED is wired right? What will you test first?
+"""
+    hints = ["Test one LED works before you add the second."]
+    success = "A page that is yours. What would you change if you built it again?"
+    sim_ms = 1500
+    sim_events = [ { at_ms = 300, http = { method = "GET", path = "/on", query = {} } }, { at_ms = 500, http = { method = "GET", path = "/on2", query = {} } }, { at_ms = 700, http = { method = "GET", path = "/off2", query = {} } } ]
+      [[item.project.steps.checks]]
+      type = "pin_seen"
+      label = "The second LED turns on from the page"
+      pin = "LED_RED"
+      value = "HIGH"
+      [[item.project.steps.checks]]
+      type = "pin_seen"
+      label = "The second LED turns off from the page"
+      pin = "LED_RED"
+      value = "LOW"
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "Both LEDs work from my phone"
+
+[[item]]
+id = "assemble"
+section = "build"
+kind = "guide"
+title = "Build the bin"
+summary = "Follow the assembly sheet: about 15 minutes."
+guide_ref = "assemble_e"
+
+[[item]]
+id = "reference"
+section = "build"
+kind = "guide"
+title = "Reference sheets (ask your facilitator first)"
+summary = "Help you can use when you've tried it yourself."
+  [item.guide]
+  [[item.guide.steps]]
+  title = "Try it yourself first"
+  text = """
+These sheets are here for when you've **already tried** something and you're stuck. Ask your facilitator to look at your test log first. They'll probably ask you a question.
+"""
+  check = "I tried it myself and checked my test log first"
+  [[item.guide.steps]]
+  title = "Web server reference"
+  text = """
+```
+#include <WiFi.h>
+#include <WebServer.h>
+WebServer server(80);
+
+WiFi.softAP(MY_WIFI_NAME, MY_WIFI_PASSWORD);   // your own WiFi
+server.on("/page", functionName);               // link a page to a function
+server.begin();                                 // start in setup()
+server.handleClient();                          // answer phones: in loop()
+server.send(200, "text/html", page);            // send the page
+```
+"""
+  [[item.guide.steps]]
+  title = "Servo and distance reference"
+  text = """
+```
+#include <Servo.h>
+Servo lid;
+lid.attach(SERVO_PIN);     // in setup()
+lid.write(90);             // an angle from 0 to 180
+```
+
+The ultrasonic sensor sends a pulse on `TRIG_PIN` and times the echo on `ECHO_PIN`:
+
+```
+long duration = pulseIn(ECHO_PIN, HIGH, 30000);
+long cm = duration / 58;
+```
+
+On an ESP board, the sensor's Echo pin needs the **two 10k resistors** (5V would hurt the pin).
+"""
+
+# ---------------------------------------------------------------- BUILD TOWARDS THE SMART BIN
+
+[[item]]
+id = "b-parts"
+section = "towards"
+kind = "project"
+title = "b) Test one part at a time"
+summary = "Connect the servo, then the sensor. Test each before adding the next."
+  [item.project]
+  title = "b) Test one part at a time"
+  boards = ["esp"]
+  minutes = 25
+  concepts = ["servo", "distance sensor", "testing"]
+  intro = "Connect each part and test it on its own before you add the next."
+  modules = ["servo", "sonar"]
+  outro = "Two parts, each tested. Every part you test on its own makes the whole system easier to fix."
+    [[item.project.steps]]
+    title = "The servo works"
+    support = "brief"
+    starter = '''
+{{pins}}
+// Goal: the lid opens and closes. Find the two angles that work for YOUR bin.
+
+void setup() {
+}
+
+void loop() {
+}
+'''
+    demo = '''
+{{snip:esp_servo_test}}'''
+    text = """
+**Goal:** the lid opens and closes under your code's control. Find the two angles that work for **your** bin and write them in your log.
+"""
+    hints = ["A servo takes an angle from 0 to 180."]
+    success = "One part tested."
+    sim_ms = 4500
+      [[item.project.steps.checks]]
+      type = "servo_angle"
+      label = "The lid opens"
+      pin = "SERVO_PIN"
+      angle = 0
+      tolerance = 3
+      [[item.project.steps.checks]]
+      type = "servo_angle"
+      label = "The lid closes"
+      pin = "SERVO_PIN"
+      angle = 90
+      tolerance = 3
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "The real lid opens and closes, and I logged the angles"
+
+    [[item.project.steps]]
+    title = "The sensor works"
+    support = "brief"
+    starter = '''
+{{pins}}
+// Goal: the Serial Monitor shows the distance in centimetres, and it changes when you move your hand.
+
+void setup() {
+}
+
+void loop() {
+}
+'''
+    demo = '''
+{{snip:esp_sonar_test}}'''
+    text = """
+**Goal:** the Serial Monitor shows the distance in **centimetres**, and the number changes as you move your hand.
+
+Log what numbers you get for a hand close up, a hand far away, and an empty room.
+"""
+    hints = ["The sensor times an echo. How do you turn time into distance?"]
+    success = "Two parts tested."
+    sim_ms = 3000
+    sim_events = [ { at_ms = 0, set = { pulse = { ECHO_PIN = 4640 } } }, { at_ms = 1000, set = { pulse = { ECHO_PIN = 1740 } } }, { at_ms = 2000, set = { pulse = { ECHO_PIN = 580 } } } ]
+      [[item.project.steps.checks]]
+      type = "serial_contains"
+      label = "It measures 80 cm"
+      text = "80 cm"
+      [[item.project.steps.checks]]
+      type = "serial_contains"
+      label = "It measures 10 cm"
+      text = "10 cm"
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "I logged what the sensor reads for near and far"
+
+[[item]]
+id = "b-integrate"
+section = "towards"
+kind = "project"
+title = "Bring the features together"
+summary = "Remote open and close, hand sensing, and the fill level in the app: one at a time."
+  [item.project]
+  title = "Bring the features together"
+  boards = ["esp"]
+  minutes = 35
+  concepts = ["integration", "web server", "testing"]
+  intro = "Slowly integrate the features into one system. Add one, test it, log it, then add the next."
+  modules = ["servo", "sonar"]
+  outro = "A smart bin with a phone as an input, a sensor, and a page that tells you what's happening. Which feature was hardest to add? What would you try next?"
+    [[item.project.steps]]
+    title = "Remote open and close"
+    support = "brief"
+    starter = '''
+{{pins}}
+// Goal: buttons on the web app open and close the lid.
+
+void setup() {
+}
+
+void loop() {
+}
+'''
+    demo = '''
+{{snip:esp_app_1}}'''
+    text = """
+**Goal:** buttons in your web app **open and close the lid**.
+
+Which of your earlier tests will you reuse? Test the lid on its own first.
+"""
+    hints = ["Two pages, two functions: one for each button."]
+    success = "A remote control for the bin."
+    sim_ms = 1500
+    sim_events = [ { at_ms = 400, http = { method = "GET", path = "/open", query = {} } }, { at_ms = 900, http = { method = "GET", path = "/close", query = {} } } ]
+      [[item.project.steps.checks]]
+      type = "servo_angle"
+      label = "A button opens the lid"
+      pin = "SERVO_PIN"
+      angle = 0
+      tolerance = 3
+      [[item.project.steps.checks]]
+      type = "servo_angle"
+      label = "A button closes the lid"
+      pin = "SERVO_PIN"
+      angle = 90
+      tolerance = 3
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "I tested it from a phone and logged it"
+
+    [[item.project.steps]]
+    title = "Hand sensing"
+    support = "brief"
+    starter = '''
+{{snip:esp_app_1}}'''
+    demo = '''
+{{snip:esp_app_2}}'''
+    text = """
+**Goal:** the bin opens when a hand comes near, **and the app still works**.
+
+What happens to the web app while your code waits (`delay`)? How could you find out?
+"""
+    hints = ["Does the app still answer while the lid is open?"]
+    success = "Two ways to open the bin, and you know how they interact."
+    sim_ms = 6000
+    sim_events = [ { at_ms = 0, set = { pulse = { ECHO_PIN = 4640 } } }, { at_ms = 500, http = { method = "GET", path = "/open", query = {} } }, { at_ms = 1500, http = { method = "GET", path = "/close", query = {} } }, { at_ms = 2500, set = { pulse = { ECHO_PIN = 580 } } }, { at_ms = 3000, set = { pulse = { ECHO_PIN = 4640 } } } ]
+      [[item.project.steps.checks]]
+      type = "servo_angle"
+      label = "The lid opens"
+      pin = "SERVO_PIN"
+      angle = 0
+      tolerance = 3
+      [[item.project.steps.checks]]
+      type = "code_contains"
+      label = "The loop still answers the phone"
+      text = "handleClient"
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "A hand opens the lid and the app still works"
+
+    [[item.project.steps]]
+    title = "Fill level in the app"
+    support = "brief"
+    starter = '''
+{{snip:esp_app_2}}'''
+    demo = '''
+{{snip:esp_app_3}}'''
+    text = """
+**Goal:** the web app shows **how full the bin is** (for example `50% full`). Print `Page sent: 50% full` (with your number) in the Serial Monitor so you can check.
+
+Where is your sensor pointing? What does that mean for hand sensing *and* fill level? Write down the decision you made, and why.
+"""
+    hints = ["How will the page get a fresh number each time it's opened?"]
+    success = "A bin you can check from across the room. What would you add next?"
+    sim_ms = 2000
+    sim_events = [ { at_ms = 0, set = { pulse = { ECHO_PIN = 1160 } } }, { at_ms = 600, http = { method = "GET", path = "/", query = {} } } ]
+      [[item.project.steps.checks]]
+      type = "serial_contains"
+      label = "The page says 50% full when there's 20 cm of space"
+      text = "Page sent: 50% full"
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "The app shows how full my bin is, and I wrote down where my sensor points and why"
+
+[[item]]
+id = "checkpoint"
+section = "towards"
+kind = "guide"
+title = "Checkpoint (about 30 minutes in)"
+summary = "Share your plan, what's working, and your next test."
+  [item.guide]
+  [[item.guide.steps]]
+  title = "Share with the group"
+  text = """
+Your facilitator will call a **checkpoint**. Tell the group:
+
+1. Your **plan**: what are you building, and in what order?
+2. What is **working** (and how do you know)?
+3. Your **next test**.
+
+Listen to the other groups. Do any of their ideas help you?
+"""
+  check = "I shared my plan, what's working, and my next test"
+
+# ---------------------------------------------------------------- WRAP UP
+
+[[item]]
+id = "present"
+section = "wrap-up"
+kind = "guide"
+title = "Present what you found out"
+summary = "What did you test, what didn't work first time, what next?"
+  [item.guide]
+  [[item.guide.steps]]
+  title = "Present your bin"
+  text = """
+Present your bin and **what your inquiry found out**.
+
+**Talk about:**
+- What did you test?
+- What **didn't work first time**? What did the test log show?
+- What would you try next?
+- How did a phone change the **inputs** and the **feedback** in your system?
+"""
+  check = "I presented my bin and my findings"
+  [[item.guide.steps]]
+  title = "The BNTS student survey"
+  text = """
+Your facilitator will show you the **BNTS student survey** (a QR code or a link). It takes a couple of minutes, and it helps make the next workshop better.
+"""
+  check = "I did the survey"
+
+[[item]]
+id = "pack-up"
+section = "wrap-up"
+kind = "guide"
+title = "Pack up"
+summary = "Save, photograph, put everything away."
+guide_ref = "pack_up"

@@ -1,0 +1,1108 @@
+{
+ "format": "circuitpathways-course",
+ "version": 1,
+ "id": "smart-bin-esp-guided",
+ "title": "Smart Bin: ESP WiFi (scaffolded)",
+ "subtitle": "Starter code with clear blanks",
+ "author": "Banyule Nillumbik Tech School",
+ "level": "moderate",
+ "hardware": [
+  "esp"
+ ],
+ "minutes": 270,
+ "summary": "Give your ESP board its own WiFi and control a smart bin from a phone: switch LEDs, open the lid, and see how full the bin is. You get starter code and test sketches to build on.",
+ "learning_intention": "To create a closed-loop system using a range of inputs to control the operation of a smart bin.",
+ "kit": [
+  "Your ESP WiFi board and a USB cable",
+  "LEDs, resistors, a breadboard and jumper wires",
+  "A phone or laptop to open the web app (your facilitator will say which)",
+  "The smart bin kit (parts A to F) and the assembly sheet",
+  "The servo in the top unit D, and the ultrasonic sensor (attachment E)"
+ ],
+ "sections": [
+  {
+   "id": "skill-up",
+   "title": "Skill up",
+   "minutes": 75,
+   "blurb": "What a WiFi board adds, how a web server works, and a walk through the starter code.",
+   "items": [
+    "wifi-intro",
+    "starter-code"
+   ]
+  },
+  {
+   "id": "leds",
+   "title": "LEDs and the web app",
+   "minutes": 55,
+   "blurb": "Wire LEDs, upload the starter code, and switch the LEDs on and off from your phone.",
+   "items": [
+    "a-leds"
+   ]
+  },
+  {
+   "id": "build",
+   "title": "Build the bin",
+   "minutes": 15,
+   "items": [
+    "assemble"
+   ]
+  },
+  {
+   "id": "smart-bin",
+   "title": "Build up the smart bin",
+   "minutes": 60,
+   "blurb": "Connect and test one part at a time, then bring them together in one web app.",
+   "items": [
+    "b-servo-test",
+    "b-sonar-test",
+    "b-integrate"
+   ]
+  },
+  {
+   "id": "wrap-up",
+   "title": "Pack up and reflect",
+   "minutes": 25,
+   "items": [
+    "pack-up",
+    "reflect"
+   ]
+  }
+ ],
+ "items": {
+  "wifi-intro": {
+   "kind": "guide",
+   "title": "What a WiFi board adds",
+   "summary": "Networks, web servers, and the closed loop.",
+   "guide": {
+    "steps": [
+     {
+      "title": "A board on a network",
+      "text": "An **ESP board** is a microcontroller with **WiFi** built in. That means it can join a network, or make its own.\n\nYour board will make its **own WiFi network** (a *hotspot*). Your phone joins it, just like joining a home WiFi. There's no internet involved: the phone talks straight to the board.\n"
+     },
+     {
+      "title": "How a web server on a board works",
+      "text": "When you open a web page, your phone sends a **request** (\"please send me the page called `/on`\"). The board runs a **web server**, so it can answer.\n\n1. The phone **requests** `/on`\n2. The board runs the code you linked to `/on`: it switches an LED on\n3. The board **responds** with a page that has the buttons\n\nSo every button on the page is a link: a request that makes the board *do* something.\n",
+      "tip": "The web address of your board's page is printed in the Serial Monitor."
+     },
+     {
+      "title": "The closed loop, with a phone",
+      "text": "Remember the closed loop: **input, process, output, feedback**.\n\nWith WiFi, the **phone is an input** (you press a button on the page), the board's code is the **process**, an LED or the servo is the **output**, and the page showing the result is the **feedback**.\n\n**Talk to a partner:** what else could a phone tell a smart bin to do? What could the bin tell the phone?\n"
+     }
+    ]
+   }
+  },
+  "starter-code": {
+   "kind": "guide",
+   "title": "Walk through the starter code",
+   "summary": "Where to change pin numbers, network details and button labels.",
+   "guide": {
+    "steps": [
+     {
+      "title": "Pins have names",
+      "text": "In the starter code you'll see names like `LED_GREEN` and `SERVO_PIN`, not numbers. The top of the code (made for your board) says which pin each name is:\n\n```\n#define LED_GREEN 25\n```\n\nTo use a different pin, change the number there. The **Wiring Wizard** always tells you which pin to plug into.\n"
+     },
+     {
+      "title": "Your board's own WiFi",
+      "text": "These two lines are the name and password of the WiFi your board makes:\n\n```\n#define MY_WIFI_NAME \"ArduinoPath-k3qx\"\n#define MY_WIFI_PASSWORD \"abcdefgh23\"\n```\n\nThey were made just for you. Your phone joins that network. You can change them, but the password needs at least **8 characters**.\n"
+     },
+     {
+      "title": "The page and its buttons",
+      "text": "The web page is HTML inside the code:\n\n```\n<button>ON</button>\n```\n\nThe text between the tags is the **button label**: change it to change what the button says. The `href=\"/on\"` part says which request the button sends.\n\nNext up: wire two LEDs and switch them from your phone.\n",
+      "check": "I know where to change a pin, the WiFi name and a button label"
+     }
+    ]
+   }
+  },
+  "a-leds": {
+   "kind": "project",
+   "title": "a) LEDs and the web app",
+   "summary": "Switch LEDs on and off from a phone.",
+   "project": {
+    "title": "a) LEDs and the web app",
+    "boards": [
+     "esp"
+    ],
+    "minutes": 55,
+    "concepts": [
+     "WiFi",
+     "web server",
+     "HTML",
+     "LED"
+    ],
+    "intro": "Wire two LEDs, upload the starter code, and switch them on and off from your phone or laptop.",
+    "outro": "Your board is a **web server**: your phone asks for a page, the board sends back **HTML**, and links like **/on** run your code. That's how smart lights and smart plugs work.",
+    "steps": [
+     {
+      "title": "Make a hotspot",
+      "support": "guided",
+      "starter": "{{pins}}\n#include <WiFi.h>\n\nvoid setup() {\n  Serial.begin(115200);\n  WiFi.___(MY_WIFI_NAME, MY_WIFI_PASSWORD);  // make your board's own WiFi\n  Serial.print(\"Join my WiFi, then open http://\");\n  Serial.println(WiFi.softAPIP());\n}\n\nvoid loop() {\n}\n",
+      "text": "`WiFi.softAP(name, password)` makes your board's **own WiFi network**. `softAPIP()` is its address.\n\n**Your task:** fill in the blank so the board makes a hotspot. Then Run, and join the WiFi from your phone (in the simulator, the phone panel does this for you).\n",
+      "hints": [
+       "The command starts with `soft` and ends with `AP`.",
+       "Type `softAP` in the blank."
+      ],
+      "success": "Your board has its own WiFi.",
+      "sim_ms": 500,
+      "checks": [
+       {
+        "type": "uses_function",
+        "label": "It starts a hotspot",
+        "name": "softAP"
+       },
+       {
+        "type": "serial_contains",
+        "label": "It shows the address",
+        "text": "192.168.4.1"
+       },
+       {
+        "type": "confirm",
+        "label": "I can see my board's WiFi on a phone"
+       }
+      ],
+      "starter_mode": "replace",
+      "demo": "{{pins}}\n#include <WiFi.h>\n\nvoid setup() {\n  Serial.begin(115200);\n  WiFi.softAP(MY_WIFI_NAME, MY_WIFI_PASSWORD);  // make your board's own WiFi\n  Serial.print(\"Join my WiFi, then open http://\");\n  Serial.println(WiFi.softAPIP());\n}\n\nvoid loop() {\n}\n"
+     },
+     {
+      "title": "ON and OFF buttons",
+      "support": "scaffolded",
+      "starter": "{{pins}}\n#include <WiFi.h>\n#include <WebServer.h>\n\nWebServer server(80);\n\nconst char PAGE[] = R\"(\n<!DOCTYPE html>\n<html>\n<head><meta name=\"viewport\" content=\"width=device-width\"></head>\n<body style=\"font-family: sans-serif; text-align: center\">\n  <h1>My lights</h1>\n  <p><a href=\"/on\"><button style=\"font-size: 2em\">ON</button></a></p>\n  <p><a href=\"/off\"><button style=\"font-size: 2em\">OFF</button></a></p>\n</body>\n</html>\n)\";\n\nvoid homePage() {\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid turnOn() {\n  digitalWrite(LED_GREEN, HIGH);\n  Serial.println(\"LED on\");\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid turnOff() {\n  digitalWrite(LED_GREEN, LOW);\n  Serial.println(\"LED off\");\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid setup() {\n  pinMode(LED_GREEN, OUTPUT);\n  Serial.begin(115200);\n  WiFi.softAP(MY_WIFI_NAME, MY_WIFI_PASSWORD);\n  server.on(\"/\", homePage);\n  server.on(\"/on\", ___);\n  server.on(\"___\", turnOff);\n  server.begin();\n  Serial.print(\"Open http://\");\n  Serial.println(WiFi.softAPIP());\n}\n\nvoid loop() {\n  server.handleClient();\n}\n",
+      "text": "`server.on(\"/on\", turnOn)` says: when a phone asks for `/on`, run the function `turnOn`.\n\n**Your task:** fill in the two blanks so `/on` runs `turnOn` and `/off` runs `turnOff`. Run it, then press the buttons on the phone.\n",
+      "hints": [
+       "The first blank is the name of the function that turns the LED on.",
+       "The second blank is the page the OFF button asks for.",
+       "Type `turnOn`, then `/off`."
+      ],
+      "success": "Your phone controls a light across the room.",
+      "sim_ms": 1000,
+      "sim_events": [
+       {
+        "at_ms": 300,
+        "http": {
+         "method": "GET",
+         "path": "/on",
+         "query": {}
+        }
+       },
+       {
+        "at_ms": 600,
+        "http": {
+         "method": "GET",
+         "path": "/off",
+         "query": {}
+        }
+       }
+      ],
+      "checks": [
+       {
+        "type": "pin_seen",
+        "label": "ON turns the LED on",
+        "pin": "LED_GREEN",
+        "value": "HIGH"
+       },
+       {
+        "type": "pin_seen",
+        "label": "OFF turns it off",
+        "pin": "LED_GREEN",
+        "value": "LOW"
+       },
+       {
+        "type": "serial_contains",
+        "label": "It says what happened",
+        "text": "LED off"
+       },
+       {
+        "type": "confirm",
+        "label": "My phone turns the LED on and off"
+       }
+      ],
+      "starter_mode": "replace",
+      "demo": "{{pins}}\n#include <WiFi.h>\n#include <WebServer.h>\n\nWebServer server(80);\n\nconst char PAGE[] = R\"(\n<!DOCTYPE html>\n<html>\n<head><meta name=\"viewport\" content=\"width=device-width\"></head>\n<body style=\"font-family: sans-serif; text-align: center\">\n  <h1>My lights</h1>\n  <p><a href=\"/on\"><button style=\"font-size: 2em\">ON</button></a></p>\n  <p><a href=\"/off\"><button style=\"font-size: 2em\">OFF</button></a></p>\n</body>\n</html>\n)\";\n\nvoid homePage() {\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid turnOn() {\n  digitalWrite(LED_GREEN, HIGH);\n  Serial.println(\"LED on\");\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid turnOff() {\n  digitalWrite(LED_GREEN, LOW);\n  Serial.println(\"LED off\");\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid setup() {\n  pinMode(LED_GREEN, OUTPUT);\n  Serial.begin(115200);\n  WiFi.softAP(MY_WIFI_NAME, MY_WIFI_PASSWORD);\n  server.on(\"/\", homePage);\n  server.on(\"/on\", turnOn);\n  server.on(\"/off\", turnOff);\n  server.begin();\n  Serial.print(\"Open http://\");\n  Serial.println(WiFi.softAPIP());\n}\n\nvoid loop() {\n  server.handleClient();\n}\n"
+     },
+     {
+      "title": "Rename the buttons",
+      "support": "scaffolded",
+      "starter": "{{pins}}\n#include <WiFi.h>\n#include <WebServer.h>\n\nWebServer server(80);\n\nconst char PAGE[] = R\"(\n<!DOCTYPE html>\n<html>\n<head><meta name=\"viewport\" content=\"width=device-width\"></head>\n<body style=\"font-family: sans-serif; text-align: center\">\n  <h1>My lights</h1>\n  <p><a href=\"/on\"><button style=\"font-size: 2em\">___</button></a></p>\n  <p><a href=\"/off\"><button style=\"font-size: 2em\">___</button></a></p>\n</body>\n</html>\n)\";\n\nvoid homePage() {\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid turnOn() {\n  digitalWrite(LED_GREEN, HIGH);\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid turnOff() {\n  digitalWrite(LED_GREEN, LOW);\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid setup() {\n  pinMode(LED_GREEN, OUTPUT);\n  Serial.begin(115200);\n  WiFi.softAP(MY_WIFI_NAME, MY_WIFI_PASSWORD);\n  server.on(\"/\", homePage);\n  server.on(\"/on\", turnOn);\n  server.on(\"/off\", turnOff);\n  server.begin();\n}\n\nvoid loop() {\n  server.handleClient();\n}\n",
+      "text": "Make the page your own. The words between `<button ...>` and `</button>` are what the button says.\n\n**Your task:** replace each `___` with a label you like (for example **Light on** and **Light off**). Change the heading too. Then Run, and look at your page.\n",
+      "hints": [
+       "Keep the label between the `>` and the `<`.",
+       "Don't touch the `href=\"/on\"` part: it tells the board what to do."
+      ],
+      "success": "A page that says what you want it to say.",
+      "sim_ms": 1000,
+      "sim_events": [
+       {
+        "at_ms": 300,
+        "http": {
+         "method": "GET",
+         "path": "/on",
+         "query": {}
+        }
+       },
+       {
+        "at_ms": 600,
+        "http": {
+         "method": "GET",
+         "path": "/off",
+         "query": {}
+        }
+       }
+      ],
+      "checks": [
+       {
+        "type": "code_regex",
+        "label": "Both buttons have a label",
+        "pattern": "<button[^>]*>[^<_]+</button>[\\s\\S]*<button[^>]*>[^<_]+</button>"
+       },
+       {
+        "type": "pin_seen",
+        "label": "The buttons still work",
+        "pin": "LED_GREEN",
+        "value": "HIGH"
+       },
+       {
+        "type": "confirm",
+        "label": "My buttons say what I chose"
+       }
+      ],
+      "starter_mode": "replace",
+      "demo": "{{pins}}\n#include <WiFi.h>\n#include <WebServer.h>\n\nWebServer server(80);\n\nconst char PAGE[] = R\"(\n<!DOCTYPE html>\n<html>\n<head><meta name=\"viewport\" content=\"width=device-width\"></head>\n<body style=\"font-family: sans-serif; text-align: center\">\n  <h1>My lights</h1>\n  <p><a href=\"/on\"><button style=\"font-size: 2em\">Light on</button></a></p>\n  <p><a href=\"/off\"><button style=\"font-size: 2em\">Light off</button></a></p>\n</body>\n</html>\n)\";\n\nvoid homePage() {\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid turnOn() {\n  digitalWrite(LED_GREEN, HIGH);\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid turnOff() {\n  digitalWrite(LED_GREEN, LOW);\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid setup() {\n  pinMode(LED_GREEN, OUTPUT);\n  Serial.begin(115200);\n  WiFi.softAP(MY_WIFI_NAME, MY_WIFI_PASSWORD);\n  server.on(\"/\", homePage);\n  server.on(\"/on\", turnOn);\n  server.on(\"/off\", turnOff);\n  server.begin();\n}\n\nvoid loop() {\n  server.handleClient();\n}\n"
+     },
+     {
+      "title": "Add a second LED",
+      "support": "brief",
+      "starter": "{{pins}}\n#include <WiFi.h>\n#include <WebServer.h>\n\nWebServer server(80);\n\nconst char PAGE[] = R\"(\n<!DOCTYPE html>\n<html>\n<head><meta name=\"viewport\" content=\"width=device-width\"></head>\n<body style=\"font-family: sans-serif; text-align: center\">\n  <h1>My lights</h1>\n  <p><a href=\"/on\"><button style=\"font-size: 2em\">Green on</button></a></p>\n  <p><a href=\"/off\"><button style=\"font-size: 2em\">Green off</button></a></p>\n  <!-- TODO: add two more buttons for the red LED: /on2 and /off2 -->\n</body>\n</html>\n)\";\n\nvoid homePage() {\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid turnOn() {\n  digitalWrite(LED_GREEN, HIGH);\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid turnOff() {\n  digitalWrite(LED_GREEN, LOW);\n  server.send(200, \"text/html\", PAGE);\n}\n\n// TODO: write turnOn2 and turnOff2 for LED_RED\n\nvoid setup() {\n  pinMode(LED_GREEN, OUTPUT);\n  pinMode(LED_RED, OUTPUT);\n  Serial.begin(115200);\n  WiFi.softAP(MY_WIFI_NAME, MY_WIFI_PASSWORD);\n  server.on(\"/\", homePage);\n  server.on(\"/on\", turnOn);\n  server.on(\"/off\", turnOff);\n  // TODO: link /on2 and /off2 to your new functions\n  server.begin();\n}\n\nvoid loop() {\n  server.handleClient();\n}\n",
+      "demo": "{{pins}}\n#include <WiFi.h>\n#include <WebServer.h>\n\nWebServer server(80);\n\nconst char PAGE[] = R\"(\n<!DOCTYPE html>\n<html>\n<head><meta name=\"viewport\" content=\"width=device-width\"></head>\n<body style=\"font-family: sans-serif; text-align: center\">\n  <h1>My lights</h1>\n  <p><a href=\"/on\"><button style=\"font-size: 2em\">Green on</button></a></p>\n  <p><a href=\"/off\"><button style=\"font-size: 2em\">Green off</button></a></p>\n  <p><a href=\"/on2\"><button style=\"font-size: 2em\">Red on</button></a></p>\n  <p><a href=\"/off2\"><button style=\"font-size: 2em\">Red off</button></a></p>\n</body>\n</html>\n)\";\n\nvoid homePage() {\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid turnOn() {\n  digitalWrite(LED_GREEN, HIGH);\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid turnOff() {\n  digitalWrite(LED_GREEN, LOW);\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid turnOn2() {\n  digitalWrite(LED_RED, HIGH);\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid turnOff2() {\n  digitalWrite(LED_RED, LOW);\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid setup() {\n  pinMode(LED_GREEN, OUTPUT);\n  pinMode(LED_RED, OUTPUT);\n  Serial.begin(115200);\n  WiFi.softAP(MY_WIFI_NAME, MY_WIFI_PASSWORD);\n  server.on(\"/\", homePage);\n  server.on(\"/on\", turnOn);\n  server.on(\"/off\", turnOff);\n  server.on(\"/on2\", turnOn2);\n  server.on(\"/off2\", turnOff2);\n  server.begin();\n}\n\nvoid loop() {\n  server.handleClient();\n}\n",
+      "text": "**Goal:** the page switches a **second LED** (the red one) on and off, with its own two buttons.\n\nCopy what you did for the first LED. Look for the `TODO` comments: there are three places to change.\n",
+      "hints": [
+       "Copy `turnOn` and `turnOff`, rename them, and use `LED_RED`.",
+       "Add two buttons to the page that ask for `/on2` and `/off2`.",
+       "Then `server.on(\"/on2\", turnOn2);` in `setup()`."
+      ],
+      "success": "Two LEDs, one phone. The same idea controls anything you can wire to a pin.",
+      "sim_ms": 1500,
+      "sim_events": [
+       {
+        "at_ms": 300,
+        "http": {
+         "method": "GET",
+         "path": "/on2",
+         "query": {}
+        }
+       },
+       {
+        "at_ms": 700,
+        "http": {
+         "method": "GET",
+         "path": "/off2",
+         "query": {}
+        }
+       }
+      ],
+      "checks": [
+       {
+        "type": "pin_seen",
+        "label": "The red LED turns on",
+        "pin": "LED_RED",
+        "value": "HIGH"
+       },
+       {
+        "type": "pin_seen",
+        "label": "The red LED turns off",
+        "pin": "LED_RED",
+        "value": "LOW"
+       },
+       {
+        "type": "confirm",
+        "label": "My phone controls both LEDs"
+       }
+      ],
+      "starter_mode": "replace"
+     }
+    ],
+    "id": "smart-bin-esp-guided-a-leds",
+    "tier": "challenge",
+    "circuit": {
+     "breadboard": "half",
+     "parts": [
+      {
+       "id": "green",
+       "type": "led",
+       "color": "green",
+       "label": "first LED",
+       "at": "H2",
+       "step": 1
+      },
+      {
+       "id": "r-green",
+       "type": "resistor-220",
+       "label": "220Ω",
+       "at": "E2",
+       "rotate": 270,
+       "step": 1
+      },
+      {
+       "id": "red",
+       "type": "led",
+       "color": "red",
+       "label": "second LED",
+       "at": "H10",
+       "step": 2
+      },
+      {
+       "id": "r-red",
+       "type": "resistor-220",
+       "label": "220Ω",
+       "at": "E10",
+       "rotate": 270,
+       "step": 2
+      }
+     ],
+     "wires": [
+      {
+       "from": "board:GND",
+       "to": "BN1",
+       "step": 1
+      },
+      {
+       "from": "board:VCC",
+       "to": "BP1",
+       "step": 1
+      },
+      {
+       "from": "pin:LED_GREEN",
+       "to": "J3",
+       "step": 1
+      },
+      {
+       "from": "A2",
+       "to": "BN2",
+       "step": 1
+      },
+      {
+       "from": "pin:LED_RED",
+       "to": "J11",
+       "step": 2
+      },
+      {
+       "from": "A10",
+       "to": "BN9",
+       "step": 2
+      }
+     ]
+    },
+    "wiring_steps": [
+     {
+      "title": "The first LED",
+      "text": "Unplug the USB cable before you change any wires. Plug it back in when you're done. Start with the power rails: a black wire from GND on your board to the blue (−) rail at the bottom of the breadboard, and a red wire from {{VCC}} to the red (+) rail. Push the green LED into holes H2 and H3, with the long leg (+) in H3. Put a 220Ω resistor from G2 across the gap to E2. Add a wire from {{pin:LED_GREEN}} to J3, and a black wire from A2 to the blue (−) rail at the bottom."
+     },
+     {
+      "title": "The second LED",
+      "text": "Push the red LED into holes H10 and H11, with the long leg (+) in H11. Put a 220Ω resistor from G10 across the gap to E10. Add a wire from {{pin:LED_RED}} to J11, and a black wire from A10 to the blue (−) rail at the bottom."
+     }
+    ],
+    "parts": [
+     {
+      "type": "led",
+      "count": 2
+     },
+     {
+      "type": "resistor-220",
+      "count": 2
+     }
+    ]
+   }
+  },
+  "assemble": {
+   "kind": "guide",
+   "title": "Build the bin",
+   "summary": "Follow the assembly sheet: about 15 minutes.",
+   "guide": {
+    "steps": [
+     {
+      "title": "Lay out the parts",
+      "text": "Open your smart bin kit and find the parts, A to F:\n\n- **A**: the base\n- **B**: the two long panels\n- **C**: the two short panels\n- **D**: the top unit, already put together, with the servo and lid\n- **E**: the ultrasonic sensor attachment\n- **F**: the camera attachment (not used today)\n\nHave the **assembly instruction sheet** (A4) in front of you.\n"
+     },
+     {
+      "title": "Build the box",
+      "text": "Follow the sheet:\n\n1. Stand the **long panels (B)** and **short panels (C)** up on the **base (A)**.\n2. Lower the pre-assembled **top unit (D)** on.\n3. Fit **attachment E** (the ultrasonic sensor).\n\nDon't force anything. If a piece won't fit, check you've got it the right way round, or ask a facilitator.\n",
+      "tip": "Think about which way the sensor points. It decides what the sensor can see."
+     },
+     {
+      "title": "Connect the servo and test it",
+      "text": "Plug the servo in the top unit D into your board. The wiring for each part is in the **Wiring Wizard** of each project, so you can do it a part at a time.\n\nThen run a servo test and check the real lid lifts and closes.\n",
+      "check": "The lid opens and closes"
+     }
+    ]
+   }
+  },
+  "b-servo-test": {
+   "kind": "project",
+   "title": "Test sketch: the servo (lid)",
+   "summary": "Connect the servo and check it works before adding anything else.",
+   "project": {
+    "title": "Test sketch: the servo (lid)",
+    "boards": [
+     "esp"
+    ],
+    "minutes": 10,
+    "concepts": [
+     "servo",
+     "testing"
+    ],
+    "intro": "Test one part at a time. First the servo: connect it, run this test sketch, and watch the lid.",
+    "outro": "A part that passes its own test is one less thing to worry about when you put everything together.",
+    "steps": [
+     {
+      "title": "Open and close the lid",
+      "support": "guided",
+      "starter": "{{pins}}\n#include <Servo.h>\n\nServo lid;\n\nvoid setup() {\n  lid.attach(SERVO_PIN);\n}\n\nvoid loop() {\n  lid.write(0);     // open\n  delay(2000);\n  lid.write(90);    // closed\n  delay(2000);\n}\n",
+      "text": "This **test sketch** is finished for you. **Your task:** Run it (or Upload it to your board) and check the lid opens and closes.\n\nIf the lid moves the wrong way or doesn't open fully, change the angles. Write down the angles that work for **your** bin: you'll need them later.\n",
+      "hints": [
+       "If nothing moves, check the servo's three wires.",
+       "On an ESP board the servo's red wire goes to the 5V pin."
+      ],
+      "success": "The servo works. One part tested.",
+      "sim_ms": 4500,
+      "checks": [
+       {
+        "type": "servo_angle",
+        "label": "The lid opens",
+        "pin": "SERVO_PIN",
+        "angle": 0,
+        "tolerance": 3
+       },
+       {
+        "type": "servo_angle",
+        "label": "The lid closes",
+        "pin": "SERVO_PIN",
+        "angle": 90,
+        "tolerance": 3
+       },
+       {
+        "type": "confirm",
+        "label": "The real lid opens and closes"
+       }
+      ],
+      "starter_mode": "replace",
+      "demo": "{{pins}}\n#include <Servo.h>\n\nServo lid;\n\nvoid setup() {\n  lid.attach(SERVO_PIN);\n}\n\nvoid loop() {\n  lid.write(0);     // open\n  delay(2000);\n  lid.write(90);    // closed\n  delay(2000);\n}\n"
+     }
+    ],
+    "id": "smart-bin-esp-guided-b-servo-test",
+    "tier": "challenge",
+    "circuit": {
+     "breadboard": "half",
+     "parts": [
+      {
+       "id": "servo",
+       "type": "servo",
+       "label": "lid servo",
+       "offboard": {
+        "x": 340,
+        "y": 70
+       },
+       "step": 1
+      }
+     ],
+     "wires": [
+      {
+       "from": "board:GND",
+       "to": "BN1",
+       "step": 1
+      },
+      {
+       "from": "board:VCC",
+       "to": "BP1",
+       "step": 1
+      },
+      {
+       "from": "part:servo:signal",
+       "to": "pin:SERVO_PIN",
+       "step": 1
+      },
+      {
+       "from": "part:servo:power",
+       "to": "BP15",
+       "when": "5v",
+       "step": 1
+      },
+      {
+       "from": "part:servo:power",
+       "to": "board:5V",
+       "when": "3v3",
+       "step": 1
+      },
+      {
+       "from": "part:servo:gnd",
+       "to": "BN18",
+       "step": 1
+      }
+     ]
+    },
+    "wiring_steps": [
+     {
+      "title": "The lid servo",
+      "text": "Unplug the USB cable before you change any wires. Plug it back in when you're done. Start with the power rails: a black wire from GND on your board to the blue (−) rail at the bottom of the breadboard, and a red wire from {{VCC}} to the red (+) rail. The servo is the motor that lifts the lid. In your bin it is already fitted in the top unit D: plug its three wires into your board. Brown (or black) goes to the blue (−) rail, orange (or yellow) goes to {{pin:SERVO_PIN}}, and red is power. This part needs 5V. On a 5V board (Uno, Nano, Mega) it uses the red (+) rail. On an ESP board the rail is only 3.3V, so its red wire goes straight to {{5V}} on the board."
+     }
+    ],
+    "parts": [
+     {
+      "type": "servo"
+     }
+    ]
+   }
+  },
+  "b-sonar-test": {
+   "kind": "project",
+   "title": "Test sketch: the ultrasonic sensor",
+   "summary": "Connect the sensor and check it measures distance.",
+   "project": {
+    "title": "Test sketch: the ultrasonic sensor",
+    "boards": [
+     "esp"
+    ],
+    "minutes": 10,
+    "concepts": [
+     "distance sensor",
+     "testing"
+    ],
+    "intro": "Next the ultrasonic sensor. Connect it, run this test sketch, and watch the numbers.",
+    "outro": "Now you know your sensor works, and what numbers it gives for near and far.",
+    "steps": [
+     {
+      "title": "Measure the distance",
+      "support": "guided",
+      "starter": "{{pins}}\nvoid setup() {\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n  Serial.begin(115200);\n}\n\nlong measureCm() {\n  // Send a 10 microsecond ping...\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n  // ...and time how long the echo takes to come back.\n  long duration = pulseIn(ECHO_PIN, HIGH, 30000);\n  return duration / 58;  // sound travels 1 cm there and back in about 58 microseconds\n}\n\nvoid loop() {\n  long cm = measureCm();\n  Serial.print(cm);\n  Serial.println(\" cm\");\n  delay(300);\n}\n",
+      "text": "This **test sketch** is finished for you. **Your task:** Run it (or Upload it) and move your hand towards the sensor. Watch the Serial Monitor.\n\n⚠ On an ESP board, the sensor's Echo wire goes through the two 10k resistors. Without them, 5V could hurt your board.\n",
+      "hints": [
+       "No numbers? Check the Trig and Echo wires aren't swapped.",
+       "A reading of 0 means the echo never came back."
+      ],
+      "success": "The sensor works. Two parts tested.",
+      "sim_ms": 3000,
+      "sim_events": [
+       {
+        "at_ms": 0,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 4640
+         }
+        }
+       },
+       {
+        "at_ms": 1000,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 1740
+         }
+        }
+       },
+       {
+        "at_ms": 2000,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 580
+         }
+        }
+       }
+      ],
+      "checks": [
+       {
+        "type": "serial_contains",
+        "label": "It measures 80 cm",
+        "text": "80 cm"
+       },
+       {
+        "type": "serial_contains",
+        "label": "It measures 10 cm",
+        "text": "10 cm"
+       },
+       {
+        "type": "confirm",
+        "label": "The numbers change when I move my hand"
+       }
+      ],
+      "starter_mode": "replace",
+      "demo": "{{pins}}\nvoid setup() {\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n  Serial.begin(115200);\n}\n\nlong measureCm() {\n  // Send a 10 microsecond ping...\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n  // ...and time how long the echo takes to come back.\n  long duration = pulseIn(ECHO_PIN, HIGH, 30000);\n  return duration / 58;  // sound travels 1 cm there and back in about 58 microseconds\n}\n\nvoid loop() {\n  long cm = measureCm();\n  Serial.print(cm);\n  Serial.println(\" cm\");\n  delay(300);\n}\n"
+     }
+    ],
+    "id": "smart-bin-esp-guided-b-sonar-test",
+    "tier": "challenge",
+    "circuit": {
+     "breadboard": "half",
+     "parts": [
+      {
+       "id": "sonar",
+       "type": "hc-sr04",
+       "label": "distance sensor",
+       "at": "J20",
+       "step": 1
+      },
+      {
+       "id": "div1",
+       "type": "resistor-10k",
+       "label": "10kΩ",
+       "at": "E22",
+       "rotate": 270,
+       "when": "3v3",
+       "step": 1
+      },
+      {
+       "id": "div2",
+       "type": "resistor-10k",
+       "label": "10kΩ",
+       "at": "D22",
+       "when": "3v3",
+       "step": 1
+      }
+     ],
+     "wires": [
+      {
+       "from": "board:GND",
+       "to": "BN1",
+       "step": 1
+      },
+      {
+       "from": "board:VCC",
+       "to": "BP1",
+       "step": 1
+      },
+      {
+       "from": "F20",
+       "to": "BP17",
+       "when": "5v",
+       "step": 1
+      },
+      {
+       "from": "F20",
+       "to": "board:5V",
+       "when": "3v3",
+       "step": 1
+      },
+      {
+       "from": "pin:TRIG_PIN",
+       "to": "G21",
+       "step": 1
+      },
+      {
+       "from": "pin:ECHO_PIN",
+       "to": "H22",
+       "when": "5v",
+       "step": 1
+      },
+      {
+       "from": "F23",
+       "to": "BN20",
+       "step": 1
+      },
+      {
+       "from": "pin:ECHO_PIN",
+       "to": "C22",
+       "when": "3v3",
+       "step": 1
+      },
+      {
+       "from": "A26",
+       "to": "BN22",
+       "when": "3v3",
+       "step": 1
+      }
+     ]
+    },
+    "wiring_steps": [
+     {
+      "title": "The ultrasonic distance sensor",
+      "text": "Unplug the USB cable before you change any wires. Plug it back in when you're done. Start with the power rails: a black wire from GND on your board to the blue (−) rail at the bottom of the breadboard, and a red wire from {{VCC}} to the red (+) rail. Push the distance sensor's four pins into J20 to J23, facing out from the breadboard. (In your bin it is attachment E: ask your facilitator which way it points.) Wire {{pin:TRIG_PIN}} to G21 (Trig) and a black wire from F23 (Gnd) to the blue (−) rail. The sensor needs 5V: on a 5V board a red wire goes from F20 to the red (+) rail, and Echo goes straight to {{pin:ECHO_PIN}} from H22. ⚠ On an ESP board, the red wire goes from F20 to {{5V}}, and Echo's 5V would hurt the pin, so it goes through two 10kΩ resistors that halve it: one from G22 across the gap to E22, one from D22 to D26, a black wire from A26 to the blue (−) rail, and a wire from C22 to {{pin:ECHO_PIN}}."
+     }
+    ],
+    "parts": [
+     {
+      "type": "hc-sr04"
+     },
+     {
+      "type": "resistor-10k",
+      "count": 2,
+      "note": "only for 3.3V boards"
+     }
+    ]
+   }
+  },
+  "b-integrate": {
+   "kind": "project",
+   "title": "Bring it together",
+   "summary": "Remote open and close, hand sensing, and the fill level in the app.",
+   "project": {
+    "title": "Bring it together",
+    "boards": [
+     "esp"
+    ],
+    "minutes": 40,
+    "concepts": [
+     "web server",
+     "servo",
+     "distance sensor",
+     "integration"
+    ],
+    "intro": "Add one feature at a time: open and close from the app, then hand sensing, then the fill level on the page.",
+    "outro": "You integrated **three** features: remote control, a sensor that reacts, and a page that tells you what the bin is doing. Adding WiFi changed the **input** (a phone as well as a hand) and the **feedback** (a page as well as a lid).",
+    "steps": [
+     {
+      "title": "Open and close from the app",
+      "support": "scaffolded",
+      "starter": "{{pins}}\n#include <WiFi.h>\n#include <WebServer.h>\n#include <Servo.h>\n\nWebServer server(80);\nServo lid;\n\nconst char PAGE[] = R\"(\n<!DOCTYPE html>\n<html>\n<head><meta name=\"viewport\" content=\"width=device-width\"></head>\n<body style=\"font-family: sans-serif; text-align: center\">\n  <h1>My smart bin</h1>\n  <p><a href=\"/open\"><button style=\"font-size: 2em\">Open lid</button></a></p>\n  <p><a href=\"/close\"><button style=\"font-size: 2em\">Close lid</button></a></p>\n</body>\n</html>\n)\";\n\nvoid homePage() {\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid openLid() {\n  lid.write(___);     // the angle for open\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid closeLid() {\n  lid.write(___);     // the angle for closed\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid setup() {\n  lid.attach(SERVO_PIN);\n  lid.write(90);\n  WiFi.softAP(MY_WIFI_NAME, MY_WIFI_PASSWORD);\n  server.on(\"/\", homePage);\n  server.on(\"/open\", openLid);\n  server.on(\"/close\", closeLid);\n  server.begin();\n}\n\nvoid loop() {\n  server.handleClient();\n}\n",
+      "text": "Add a button to the web app that opens and closes the lid. Use the angles you found in the servo test.\n\n**Your task:** fill in the two angles. Run it, then press **Open lid** and **Close lid** on the phone.\n",
+      "hints": [
+       "Open is usually 0 and closed is 90.",
+       "Use the angles from your servo test."
+      ],
+      "success": "Your phone is a remote control for the bin.",
+      "sim_ms": 1500,
+      "sim_events": [
+       {
+        "at_ms": 400,
+        "http": {
+         "method": "GET",
+         "path": "/open",
+         "query": {}
+        }
+       },
+       {
+        "at_ms": 900,
+        "http": {
+         "method": "GET",
+         "path": "/close",
+         "query": {}
+        }
+       }
+      ],
+      "checks": [
+       {
+        "type": "servo_angle",
+        "label": "Open lid opens it",
+        "pin": "SERVO_PIN",
+        "angle": 0,
+        "tolerance": 3
+       },
+       {
+        "type": "servo_angle",
+        "label": "Close lid closes it",
+        "pin": "SERVO_PIN",
+        "angle": 90,
+        "tolerance": 3
+       },
+       {
+        "type": "confirm",
+        "label": "My phone opens and closes the real lid"
+       }
+      ],
+      "starter_mode": "replace",
+      "demo": "{{pins}}\n#include <WiFi.h>\n#include <WebServer.h>\n#include <Servo.h>\n\nWebServer server(80);\nServo lid;\n\nconst char PAGE[] = R\"(\n<!DOCTYPE html>\n<html>\n<head><meta name=\"viewport\" content=\"width=device-width\"></head>\n<body style=\"font-family: sans-serif; text-align: center\">\n  <h1>My smart bin</h1>\n  <p><a href=\"/open\"><button style=\"font-size: 2em\">Open lid</button></a></p>\n  <p><a href=\"/close\"><button style=\"font-size: 2em\">Close lid</button></a></p>\n</body>\n</html>\n)\";\n\nvoid homePage() {\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid openLid() {\n  lid.write(0);     // the angle for open\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid closeLid() {\n  lid.write(90);     // the angle for closed\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid setup() {\n  lid.attach(SERVO_PIN);\n  lid.write(90);\n  WiFi.softAP(MY_WIFI_NAME, MY_WIFI_PASSWORD);\n  server.on(\"/\", homePage);\n  server.on(\"/open\", openLid);\n  server.on(\"/close\", closeLid);\n  server.begin();\n}\n\nvoid loop() {\n  server.handleClient();\n}\n"
+     },
+     {
+      "title": "Add hand sensing",
+      "support": "scaffolded",
+      "starter": "{{pins}}\n#include <WiFi.h>\n#include <WebServer.h>\n#include <Servo.h>\n\nWebServer server(80);\nServo lid;\nconst unsigned long OPEN_MS = 1000;\n\nconst char PAGE[] = R\"(\n<!DOCTYPE html>\n<html>\n<head><meta name=\"viewport\" content=\"width=device-width\"></head>\n<body style=\"font-family: sans-serif; text-align: center\">\n  <h1>My smart bin</h1>\n  <p><a href=\"/open\"><button style=\"font-size: 2em\">Open lid</button></a></p>\n  <p><a href=\"/close\"><button style=\"font-size: 2em\">Close lid</button></a></p>\n</body>\n</html>\n)\";\n\nvoid homePage() {\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid openLid() {\n  lid.write(0);\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid closeLid() {\n  lid.write(90);\n  server.send(200, \"text/html\", PAGE);\n}\n\nlong measureCm() {\n  // Send a 10 microsecond ping...\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n  // ...and time how long the echo takes to come back.\n  long duration = pulseIn(ECHO_PIN, HIGH, 30000);\n  return duration / 58;  // sound travels 1 cm there and back in about 58 microseconds\n}\n\nvoid setup() {\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n  lid.attach(SERVO_PIN);\n  lid.write(90);\n  WiFi.softAP(MY_WIFI_NAME, MY_WIFI_PASSWORD);\n  server.on(\"/\", homePage);\n  server.on(\"/open\", openLid);\n  server.on(\"/close\", closeLid);\n  server.begin();\n}\n\nvoid loop() {\n  server.handleClient();        // keep answering the phone\n  long cm = measureCm();\n  if (cm > 0 && cm < ___) {     // TODO: a hand is close\n    lid.write(0);\n    delay(OPEN_MS);\n    lid.write(90);\n  }\n  delay(100);\n}\n",
+      "text": "Now give the bin its own senses. The loop does **two jobs**: it answers the phone (`server.handleClient()`) *and* it checks for a hand.\n\n**Your task:** fill in the distance for a hand. Then test: the app buttons still work, **and** a hand opens the lid.\n",
+      "hints": [
+       "20 cm is about a hand's width.",
+       "Keep `server.handleClient()` at the top of `loop()`, or the phone stops working."
+      ],
+      "success": "The bin reacts to a hand and to a phone.",
+      "sim_ms": 6000,
+      "sim_events": [
+       {
+        "at_ms": 0,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 4640
+         }
+        }
+       },
+       {
+        "at_ms": 500,
+        "http": {
+         "method": "GET",
+         "path": "/open",
+         "query": {}
+        }
+       },
+       {
+        "at_ms": 1500,
+        "http": {
+         "method": "GET",
+         "path": "/close",
+         "query": {}
+        }
+       },
+       {
+        "at_ms": 2500,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 580
+         }
+        }
+       },
+       {
+        "at_ms": 3000,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 4640
+         }
+        }
+       }
+      ],
+      "checks": [
+       {
+        "type": "servo_angle",
+        "label": "The lid opens",
+        "pin": "SERVO_PIN",
+        "angle": 0,
+        "tolerance": 3
+       },
+       {
+        "type": "code_regex",
+        "label": "It opens for a hand closer than a set distance",
+        "pattern": "cm\\s*<\\s*\\d+"
+       },
+       {
+        "type": "code_contains",
+        "label": "It still answers the phone in the loop",
+        "text": "handleClient"
+       },
+       {
+        "type": "confirm",
+        "label": "A hand opens the lid, and the app still works"
+       }
+      ],
+      "starter_mode": "replace",
+      "demo": "{{pins}}\n#include <WiFi.h>\n#include <WebServer.h>\n#include <Servo.h>\n\nWebServer server(80);\nServo lid;\nconst unsigned long OPEN_MS = 1000;\n\nconst char PAGE[] = R\"(\n<!DOCTYPE html>\n<html>\n<head><meta name=\"viewport\" content=\"width=device-width\"></head>\n<body style=\"font-family: sans-serif; text-align: center\">\n  <h1>My smart bin</h1>\n  <p><a href=\"/open\"><button style=\"font-size: 2em\">Open lid</button></a></p>\n  <p><a href=\"/close\"><button style=\"font-size: 2em\">Close lid</button></a></p>\n</body>\n</html>\n)\";\n\nvoid homePage() {\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid openLid() {\n  lid.write(0);\n  server.send(200, \"text/html\", PAGE);\n}\n\nvoid closeLid() {\n  lid.write(90);\n  server.send(200, \"text/html\", PAGE);\n}\n\nlong measureCm() {\n  // Send a 10 microsecond ping...\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n  // ...and time how long the echo takes to come back.\n  long duration = pulseIn(ECHO_PIN, HIGH, 30000);\n  return duration / 58;  // sound travels 1 cm there and back in about 58 microseconds\n}\n\nvoid setup() {\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n  lid.attach(SERVO_PIN);\n  lid.write(90);\n  WiFi.softAP(MY_WIFI_NAME, MY_WIFI_PASSWORD);\n  server.on(\"/\", homePage);\n  server.on(\"/open\", openLid);\n  server.on(\"/close\", closeLid);\n  server.begin();\n}\n\nvoid loop() {\n  server.handleClient();        // keep answering the phone\n  long cm = measureCm();\n  if (cm > 0 && cm < 20) {     // TODO: a hand is close\n    lid.write(0);\n    delay(OPEN_MS);\n    lid.write(90);\n  }\n  delay(100);\n}\n"
+     },
+     {
+      "title": "Show the fill level in the app",
+      "support": "brief",
+      "starter": "{{pins}}\n#include <WiFi.h>\n#include <WebServer.h>\n#include <Servo.h>\n\nWebServer server(80);\nServo lid;\nconst int BIN_DEPTH_CM = 40;   // from the sensor to the bottom of an empty bin\n\nlong measureCm() {\n  // Send a 10 microsecond ping...\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n  // ...and time how long the echo takes to come back.\n  long duration = pulseIn(ECHO_PIN, HIGH, 30000);\n  return duration / 58;  // sound travels 1 cm there and back in about 58 microseconds\n}\n\nvoid homePage() {\n  // TODO: measure the distance and work out how full the bin is (a percentage)\n  // TODO: build the page as a String, and add a line that says \"NN% full\"\n  // TODO: print \"Page sent: NN% full\" in the Serial Monitor so you can check it\n  server.send(200, \"text/html\", \"<h1>My smart bin</h1>\");\n}\n\nvoid openLid() {\n  lid.write(0);\n  homePage();\n}\n\nvoid closeLid() {\n  lid.write(90);\n  homePage();\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n  lid.attach(SERVO_PIN);\n  lid.write(90);\n  WiFi.softAP(MY_WIFI_NAME, MY_WIFI_PASSWORD);\n  server.on(\"/\", homePage);\n  server.on(\"/open\", openLid);\n  server.on(\"/close\", closeLid);\n  server.begin();\n}\n\nvoid loop() {\n  server.handleClient();\n}\n",
+      "demo": "{{pins}}\n#include <WiFi.h>\n#include <WebServer.h>\n#include <Servo.h>\n\nWebServer server(80);\nServo lid;\nconst int BIN_DEPTH_CM = 40;   // from the sensor to the bottom of an empty bin\n\nlong measureCm() {\n  // Send a 10 microsecond ping...\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n  // ...and time how long the echo takes to come back.\n  long duration = pulseIn(ECHO_PIN, HIGH, 30000);\n  return duration / 58;  // sound travels 1 cm there and back in about 58 microseconds\n}\n\nvoid homePage() {\n  long cm = measureCm();\n  int percentFull = constrain((BIN_DEPTH_CM - cm) * 100 / BIN_DEPTH_CM, 0, 100);\n  String page = \"<!DOCTYPE html><html><head><meta name=\\\"viewport\\\" content=\\\"width=device-width\\\"></head>\";\n  page += \"<body style=\\\"font-family: sans-serif; text-align: center\\\"><h1>My smart bin</h1>\";\n  page += \"<p style=\\\"font-size: 2em\\\">\" + String(percentFull) + \"% full</p>\";\n  page += \"<p><a href=\\\"/open\\\"><button style=\\\"font-size: 2em\\\">Open lid</button></a></p>\";\n  page += \"<p><a href=\\\"/close\\\"><button style=\\\"font-size: 2em\\\">Close lid</button></a></p>\";\n  page += \"</body></html>\";\n  Serial.print(\"Page sent: \");\n  Serial.print(percentFull);\n  Serial.println(\"% full\");\n  server.send(200, \"text/html\", page);\n}\n\nvoid openLid() {\n  lid.write(0);\n  homePage();\n}\n\nvoid closeLid() {\n  lid.write(90);\n  homePage();\n}\n\nvoid setup() {\n  Serial.begin(115200);\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n  lid.attach(SERVO_PIN);\n  lid.write(90);\n  WiFi.softAP(MY_WIFI_NAME, MY_WIFI_PASSWORD);\n  server.on(\"/\", homePage);\n  server.on(\"/open\", openLid);\n  server.on(\"/close\", closeLid);\n  server.begin();\n}\n\nvoid loop() {\n  server.handleClient();\n}\n",
+      "text": "**Goal:** the web page shows **how full the bin is**, for example `50% full`, and keeps the Open and Close buttons.\n\nFollow the `TODO` comments. Use the maths from the fill-level challenge: `(BIN_DEPTH_CM - cm) * 100 / BIN_DEPTH_CM`. Build the page as a `String` and add the percentage with `+`.\n\nAlso print `Page sent: 50% full` (with your number) in the Serial Monitor, so you can check what the page said.\n",
+      "hints": [
+       "`String page = \"<h1>...\";` then `page += \"...\";` adds more.",
+       "`String(percentFull)` turns the number into text.",
+       "`constrain(x, 0, 100)` keeps it between 0 and 100."
+      ],
+      "success": "A bin you can check from across the room: lid control, hand sensing and fill level in one app.",
+      "sim_ms": 2000,
+      "sim_events": [
+       {
+        "at_ms": 0,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 1160
+         }
+        }
+       },
+       {
+        "at_ms": 600,
+        "http": {
+         "method": "GET",
+         "path": "/",
+         "query": {}
+        }
+       }
+      ],
+      "checks": [
+       {
+        "type": "serial_contains",
+        "label": "The page says 50% full when there's 20 cm of space",
+        "text": "Page sent: 50% full"
+       },
+       {
+        "type": "code_contains",
+        "label": "The page is built as a String",
+        "text": "String page"
+       },
+       {
+        "type": "confirm",
+        "label": "My phone shows how full the bin is"
+       }
+      ],
+      "starter_mode": "replace"
+     }
+    ],
+    "id": "smart-bin-esp-guided-b-integrate",
+    "tier": "challenge",
+    "circuit": {
+     "breadboard": "half",
+     "parts": [
+      {
+       "id": "servo",
+       "type": "servo",
+       "label": "lid servo",
+       "offboard": {
+        "x": 340,
+        "y": 70
+       },
+       "step": 1
+      },
+      {
+       "id": "sonar",
+       "type": "hc-sr04",
+       "label": "distance sensor",
+       "at": "J20",
+       "step": 2
+      },
+      {
+       "id": "div1",
+       "type": "resistor-10k",
+       "label": "10kΩ",
+       "at": "E22",
+       "rotate": 270,
+       "when": "3v3",
+       "step": 2
+      },
+      {
+       "id": "div2",
+       "type": "resistor-10k",
+       "label": "10kΩ",
+       "at": "D22",
+       "when": "3v3",
+       "step": 2
+      }
+     ],
+     "wires": [
+      {
+       "from": "board:GND",
+       "to": "BN1",
+       "step": 1
+      },
+      {
+       "from": "board:VCC",
+       "to": "BP1",
+       "step": 1
+      },
+      {
+       "from": "part:servo:signal",
+       "to": "pin:SERVO_PIN",
+       "step": 1
+      },
+      {
+       "from": "part:servo:power",
+       "to": "BP15",
+       "when": "5v",
+       "step": 1
+      },
+      {
+       "from": "part:servo:power",
+       "to": "board:5V",
+       "when": "3v3",
+       "step": 1
+      },
+      {
+       "from": "part:servo:gnd",
+       "to": "BN18",
+       "step": 1
+      },
+      {
+       "from": "F20",
+       "to": "BP17",
+       "when": "5v",
+       "step": 2
+      },
+      {
+       "from": "F20",
+       "to": "board:5V",
+       "when": "3v3",
+       "step": 2
+      },
+      {
+       "from": "pin:TRIG_PIN",
+       "to": "G21",
+       "step": 2
+      },
+      {
+       "from": "pin:ECHO_PIN",
+       "to": "H22",
+       "when": "5v",
+       "step": 2
+      },
+      {
+       "from": "F23",
+       "to": "BN20",
+       "step": 2
+      },
+      {
+       "from": "pin:ECHO_PIN",
+       "to": "C22",
+       "when": "3v3",
+       "step": 2
+      },
+      {
+       "from": "A26",
+       "to": "BN22",
+       "when": "3v3",
+       "step": 2
+      }
+     ]
+    },
+    "wiring_steps": [
+     {
+      "title": "The lid servo",
+      "text": "Unplug the USB cable before you change any wires. Plug it back in when you're done. Start with the power rails: a black wire from GND on your board to the blue (−) rail at the bottom of the breadboard, and a red wire from {{VCC}} to the red (+) rail. The servo is the motor that lifts the lid. In your bin it is already fitted in the top unit D: plug its three wires into your board. Brown (or black) goes to the blue (−) rail, orange (or yellow) goes to {{pin:SERVO_PIN}}, and red is power. This part needs 5V. On a 5V board (Uno, Nano, Mega) it uses the red (+) rail. On an ESP board the rail is only 3.3V, so its red wire goes straight to {{5V}} on the board."
+     },
+     {
+      "title": "The ultrasonic distance sensor",
+      "text": "Push the distance sensor's four pins into J20 to J23, facing out from the breadboard. (In your bin it is attachment E: ask your facilitator which way it points.) Wire {{pin:TRIG_PIN}} to G21 (Trig) and a black wire from F23 (Gnd) to the blue (−) rail. The sensor needs 5V: on a 5V board a red wire goes from F20 to the red (+) rail, and Echo goes straight to {{pin:ECHO_PIN}} from H22. ⚠ On an ESP board, the red wire goes from F20 to {{5V}}, and Echo's 5V would hurt the pin, so it goes through two 10kΩ resistors that halve it: one from G22 across the gap to E22, one from D22 to D26, a black wire from A26 to the blue (−) rail, and a wire from C22 to {{pin:ECHO_PIN}}."
+     }
+    ],
+    "parts": [
+     {
+      "type": "servo"
+     },
+     {
+      "type": "hc-sr04"
+     },
+     {
+      "type": "resistor-10k",
+      "count": 2,
+      "note": "only for 3.3V boards"
+     }
+    ]
+   }
+  },
+  "pack-up": {
+   "kind": "guide",
+   "title": "Pack up",
+   "summary": "Save, photograph, put everything away.",
+   "guide": {
+    "steps": [
+     {
+      "title": "Save and photograph",
+      "text": "- Your work is saved on this Pi as you go. Press **Menu > Save my work to a file** on the start screen if you want a copy on a USB stick.\n- Take a **photo** of your finished bin.\n",
+      "check": "I saved my work and took a photo"
+     },
+     {
+      "title": "Put everything away",
+      "text": "1. **Unplug** the power and the USB cable.\n2. Return all the electronics and tools to the kits and trays.\n3. Tidy your workstation.\n4. Leave your bin where your facilitator tells you.\n",
+      "check": "Everything is back in the kit"
+     }
+    ]
+   }
+  },
+  "reflect": {
+   "kind": "guide",
+   "title": "Reflect and survey",
+   "summary": "Show your bin, controlled from a phone.",
+   "guide": {
+    "steps": [
+     {
+      "title": "Demo your bin",
+      "text": "Show your bin to a partner or your group, **controlling it from a phone**.\n\n**Talk about:** how did adding WiFi change the **input** and the **feedback** in your system?\n",
+      "check": "I showed my bin and talked about it"
+     },
+     {
+      "title": "The BNTS student survey",
+      "text": "Your facilitator will show you the **BNTS student survey** (a QR code or a link). It takes a couple of minutes, and it helps make the next workshop better.\n",
+      "check": "I did the survey"
+     }
+    ]
+   }
+  }
+ }
+}

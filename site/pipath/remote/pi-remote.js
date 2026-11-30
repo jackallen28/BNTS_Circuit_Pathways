@@ -5,7 +5,6 @@
 // PiPath's "Run on my Pi" uses run() / stdin() / stop(): the student's program is sent to the Pi,
 // which runs it for real and sends back what it prints. Nothing is stored on the way.
 
-import { getAccess } from "/shared/access.js";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -49,15 +48,13 @@ export class PiRemote extends EventTarget {
   async connect(code, { resume = false } = {}) {
     if (resume) this.abort?.abort(); // the same link coming back after a blip: a running program carries on
     else this.disconnect();
-    const access = getAccess();
-    if (!access) throw Object.assign(new Error("Join a class with your class code first."), { code: "no_class" });
     this.code = code.trim();
     this.abort = new AbortController();
     this._setState("connecting");
-    if ((await relay()) === "ws") return this._connectWS(access.value);
+    if ((await relay()) === "ws") return this._connectWS("");
     const res = await fetch(`/api/pi/events?code=${encodeURIComponent(this.code)}`, {
-      headers: { "X-Access": access.value }, signal: this.abort.signal, credentials: "omit",
-    }).catch(() => { throw new Error("The Circuit Pathways server can't be reached. Check this computer is on the school network."); });
+      signal: this.abort.signal, credentials: "omit",
+    }).catch(() => { throw new Error("Circuit Pathways on this Pi isn't answering. Try again in a moment."); });
     if (!res.ok) {
       this._setState("idle");
       const body = await res.json().catch(() => ({}));
@@ -233,10 +230,9 @@ export class PiRemote extends EventTarget {
   }
 
   async command(cmd) {
-    const access = getAccess();
     const res = await fetch("/api/pi/command", {
       method: "POST", credentials: "omit",
-      headers: { "Content-Type": "application/json", "X-Circuit-Pathways": "1", "X-Access": access?.value ?? "" },
+      headers: { "Content-Type": "application/json", "X-Circuit-Pathways": "1" },
       body: JSON.stringify({ code: this.code, cmd }),
     });
     if (!res.ok) {

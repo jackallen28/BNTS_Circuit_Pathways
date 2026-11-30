@@ -1,0 +1,302 @@
+{
+ "format": "circuitpathways-course",
+ "version": 1,
+ "id": "smart-bin-microbit",
+ "title": "Smart Bin: micro:bit",
+ "subtitle": "Block code in MakeCode",
+ "author": "Banyule Nillumbik Tech School",
+ "level": "beginner",
+ "hardware": [
+  "microbit"
+ ],
+ "minutes": 270,
+ "summary": "Build a smart bin and program it with blocks. Meet the micro:bit, move a servo to open the lid, then add a button, a hand sensor and a fill-level display.",
+ "learning_intention": "To create a closed-loop system using a range of inputs to control the operation of a smart bin.",
+ "kit": [
+  "A micro:bit, a USB cable and a battery pack",
+  "The smart bin kit (parts A to F) and the assembly sheet",
+  "The servo in the top unit D",
+  "A push-button (or use the micro:bit's own buttons A and B)",
+  "The ultrasonic distance sensor (attachment E)",
+  "A second micro:bit (for the radio extension)",
+  "Challenge cards",
+  "This Pi on the internet, to use MakeCode"
+ ],
+ "sections": [
+  {
+   "id": "skill-up",
+   "title": "Skill up",
+   "minutes": 75,
+   "blurb": "Meet the micro:bit and MakeCode, then move a servo.",
+   "items": [
+    "microcontrollers",
+    "meet-microbit",
+    "servo-bench"
+   ]
+  },
+  {
+   "id": "build",
+   "title": "Build the bin",
+   "minutes": 15,
+   "blurb": "Follow the assembly sheet.",
+   "items": [
+    "assemble"
+   ]
+  },
+  {
+   "id": "challenges",
+   "title": "Prototyping: challenges A to D",
+   "minutes": 130,
+   "blurb": "A: a push-button. B: hand sensing. C: fill level. D: combine them, or add your own ideas.",
+   "items": [
+    "a-button",
+    "b-hand",
+    "c-fill",
+    "d-extend"
+   ]
+  },
+  {
+   "id": "wrap-up",
+   "title": "Pack up and reflect",
+   "minutes": 25,
+   "items": [
+    "pack-up",
+    "reflect"
+   ]
+  }
+ ],
+ "items": {
+  "microcontrollers": {
+   "kind": "guide",
+   "title": "Microcontrollers and the closed loop",
+   "summary": "What a microcontroller is, and how a smart bin thinks.",
+   "guide": {
+    "steps": [
+     {
+      "title": "What is a microcontroller?",
+      "text": "A **microcontroller** is a tiny computer on one chip. You'll find them inside automatic doors, washing machines, car dashboards and sensor bins.\n\nWhere else have you seen something that seems to **think for itself**? Make a list with a partner.\n"
+     },
+     {
+      "title": "The closed loop",
+      "text": "A smart bin is a **closed-loop system**. It goes round and round:\n\n1. **Input**: a sensor notices something (a hand, a button press)\n2. **Process**: the code decides what to do\n3. **Output**: something happens (a servo lifts the lid)\n4. **Feedback**: the result changes what the sensor notices next (the hand moves away, the lid closes)\n\n**Talk to a partner:** what is the input, process, output and feedback of an automatic door?\n",
+      "check": "I can say the four parts of a closed loop"
+     }
+    ]
+   }
+  },
+  "meet-microbit": {
+   "kind": "guide",
+   "title": "Meet the micro:bit and MakeCode",
+   "summary": "The display, buttons A and B, and the pins. Run your first block program.",
+   "guide": {
+    "links": [
+     {
+      "label": "Open MakeCode",
+      "url": "https://makecode.microbit.org/"
+     }
+    ],
+    "steps": [
+     {
+      "title": "Meet the micro:bit",
+      "text": "Look at your micro:bit:\n\n- The **LED display**: 25 little lights you can program\n- **Buttons A and B**: inputs you can press\n- The **pins** along the bottom edge: the big ones are called **P0, P1 and P2** (and **3V** and **GND**). That's where the servo and sensor plug in.\n\nPress the **Open MakeCode** button below. MakeCode is where you drag blocks together. *(It needs the internet. It's the only part of Circuit Pathways that does.)*\n",
+      "tip": "In MakeCode, press New Project and give it a name you'll remember, like SmartBin.",
+      "check": "I opened MakeCode and started a new project"
+     },
+     {
+      "title": "Your first program",
+      "text": "Build this:\n\n- Take **on start** (already there) and put **Basic > show icon** (a heart) inside it.\n- From **Input**, drag out **on button A pressed**. Put **Basic > show string \"A\"** inside.\n- Do the same for **on button B pressed**, showing \"B\".\n\nTry it in the **simulator** on the left of MakeCode first. Press A and B on the pretend micro:bit.\n",
+      "check": "The simulator shows a heart, then A or B when I press the buttons"
+     },
+     {
+      "title": "Download it to your micro:bit",
+      "text": "1. Plug your micro:bit into the Pi with the USB cable.\n2. Press **Download** in MakeCode (at the bottom). If it asks to **connect** to your micro:bit, pick it from the list; then it goes straight onto the micro:bit.\n3. If MakeCode just saves a file instead, find it in **Downloads** and **drag it onto the MICROBIT drive** in the file manager.\n4. The yellow light on the back of the micro:bit flashes while it copies. Then your program runs: press A and B.\n",
+      "tip": "If nothing happens, unplug the micro:bit and plug it in again.",
+      "check": "My program runs on the real micro:bit"
+     }
+    ]
+   }
+  },
+  "servo-bench": {
+   "kind": "guide",
+   "title": "Move a servo",
+   "summary": "Open and close the lid. Test the angles on the bench first.",
+   "guide": {
+    "steps": [
+     {
+      "title": "Meet the servo",
+      "text": "A **servo** is a motor that turns to an angle you ask for, from **0** to **180** degrees. In the bin, it lifts and lowers the lid.\n\nA servo has three wires:\n- **brown** (or black): GND\n- **red**: power\n- **orange** (or yellow): the signal wire, to **P0**\n\nConnect it using your kit's **wiring card**. Ask a facilitator to check it before you plug in the battery pack.\n",
+      "tip": "If the micro:bit restarts every time the servo moves, the servo needs more power than the USB cable gives. Your facilitator will show you the battery pack.",
+      "check": "My servo is connected and checked"
+     },
+     {
+      "title": "Move it with blocks",
+      "text": "Build this:\n\n- **on button A pressed**: **Pins > servo write pin P0 to 0** (the lid opens)\n- **on button B pressed**: **Pins > servo write pin P0 to 90** (the lid closes)\n\n*(In MakeCode, the Pins blocks are under **Advanced**.)*\n\n**Test the angles on the bench first, with the lid free to move.** Press A, then B.\n",
+      "tip": "Try different numbers until the lid opens fully and closes tightly. Write down the angles that work for your bin.",
+      "check": "A opens the lid, B closes it, and I know my two angles"
+     }
+    ]
+   }
+  },
+  "assemble": {
+   "kind": "guide",
+   "title": "Build the bin",
+   "summary": "Follow the assembly sheet: about 15 minutes.",
+   "guide": {
+    "steps": [
+     {
+      "title": "Lay out the parts",
+      "text": "Open your smart bin kit and find the parts, A to F:\n\n- **A**: the base\n- **B**: the two long panels\n- **C**: the two short panels\n- **D**: the top unit, already put together, with the servo and lid\n- **E**: the ultrasonic sensor attachment\n- **F**: the camera attachment (not used today)\n\nHave the **assembly instruction sheet** (A4) in front of you.\n"
+     },
+     {
+      "title": "Build the box",
+      "text": "Follow the sheet:\n\n1. Stand the **long panels (B)** and **short panels (C)** up on the **base (A)**.\n2. Lower the pre-assembled **top unit (D)** on.\n3. Fit **attachment E** (the ultrasonic sensor).\n\nDon't force anything. If a piece won't fit, check you've got it the right way round, or ask a facilitator.\n"
+     },
+     {
+      "title": "Connect the servo and check the lid",
+      "text": "Connect the servo in unit D to your micro:bit, the same way you did on the bench. Then run your **button A / button B** servo program.\n\nThe real lid should open and close.\n",
+      "tip": "Your kit's wiring card shows the pins. This course uses P0 for the servo, P1 and P2 for the sensor, and P8 for a push-button. If your card says different, use your card.",
+      "check": "The lid opens and closes"
+     }
+    ]
+   }
+  },
+  "a-button": {
+   "kind": "guide",
+   "title": "Challenge A: push-button",
+   "summary": "A button opens and closes the bin.",
+   "guide": {
+    "steps": [
+     {
+      "title": "Choose your button",
+      "text": "Use the micro:bit's own **button A**, or an external **push-button** wired between **P8** and **GND**.\n\nFor an external button, start with **on start: set pull pin P8 to up** (Pins). Then **digital read pin P8** reads **1** when the button is up, and **0** when it is pressed.\n",
+      "check": "I chose my button"
+     },
+     {
+      "title": "Press to open and close",
+      "text": "Make **one press open the lid and the next press close it.** The bin has to **remember** whether it is open.\n\n1. **Variables**: make a variable called `lidOpen` and in **on start** set it to `0` and write the servo to the closed angle.\n2. **on button A pressed**:\n   - **if** `lidOpen` = 0 **then**: servo write pin P0 to the open angle, set `lidOpen` to 1\n   - **else**: servo write pin P0 to the closed angle, set `lidOpen` to 0\n\nRun it in the simulator, then download it.\n",
+      "tip": "Use the angles you wrote down on the bench.",
+      "check": "One press opens the lid and the next press closes it"
+     },
+     {
+      "title": "Show what's happening",
+      "text": "Give the bin **feedback** you can see: in the same blocks, add **Basic > show icon** to show a tick when the lid opens, and clear the screen (**Basic > clear screen**) when it closes.\n",
+      "check": "The display shows whether the lid is open"
+     }
+    ]
+   }
+  },
+  "b-hand": {
+   "kind": "guide",
+   "title": "Challenge B: hand sensing",
+   "summary": "The bin opens when a hand comes close, then closes after a short delay.",
+   "guide": {
+    "steps": [
+     {
+      "title": "Add the distance sensor",
+      "text": "The ultrasonic sensor measures **distance**. It sends out a sound too high to hear and times the echo.\n\n1. In MakeCode, press **Extensions** (under Advanced), search for **sonar**, and add it.\n2. Connect the sensor (attachment E) the way the assembly sheet and wiring card say: **Trig to P1** and **Echo to P2**.\n\n⚠ The sensor needs 5V power. Follow the wiring card for power. Don't join its power to the micro:bit's 3V pin unless your card says to.\n",
+      "check": "The sensor is added and connected"
+     },
+     {
+      "title": "Read the distance",
+      "text": "Build this to see the distance:\n\n- **forever**:\n  - **show number** (**sonar: ping trig pin P1 echo pin P2 unit cm**)\n  - **pause (ms)** 300\n\nMove your hand towards the sensor. The number on the display should get smaller.\n",
+      "check": "The number gets smaller when my hand comes close"
+     },
+     {
+      "title": "Open for a hand",
+      "text": "Now make the decision:\n\n- **forever**:\n  - set `distance` to **sonar: ping trig pin P1 echo pin P2 unit cm**\n  - **if** `distance` > 0 **and** `distance` < 20 **then**:\n    - **servo write pin P0 to** the open angle\n    - **pause (ms)** 3000\n    - **servo write pin P0 to** the closed angle\n  - **pause (ms)** 100\n\n`distance > 0` stops a failed reading (0) from being mistaken for a hand.\n\n**Hand sensing:** the lid opens when a hand is closer than 20 cm, stays open for 3 seconds, then closes.\n",
+      "tip": "Try changing 20 and 3000. What is the best distance and time for your bin?",
+      "check": "The lid opens for my hand and closes after a short delay"
+     }
+    ]
+   }
+  },
+  "c-fill": {
+   "kind": "guide",
+   "title": "Challenge C: fill level",
+   "summary": "Show on the display whether the bin is full.",
+   "guide": {
+    "steps": [
+     {
+      "title": "Aim the sensor into the bin",
+      "text": "To measure how full the bin is, the sensor needs to **face into the bin**, looking down at the rubbish.\n\n- An **empty** bin gives a **long** distance.\n- A **full** bin gives a **short** one.\n\nAim the sensor, then run your **read the distance** program from challenge B. Hold something at different heights and write down the numbers.\n",
+      "check": "I know what number means empty, and what number means full"
+     },
+     {
+      "title": "Is it full?",
+      "text": "Use your numbers to decide. Build this (use your own full number instead of 8):\n\n- **forever**:\n  - set `distance` to **sonar: ping ...**\n  - **if** `distance` < 8 **then**: **show icon** (a sad face) *(full!)*\n  - **else**: **show icon** (a happy face) *(room left)*\n  - **pause (ms)** 500\n\nTest it: hold something close to the sensor, then take it away.\n",
+      "check": "The display changes when the bin is full"
+     },
+     {
+      "title": "Show how full (a bar)",
+      "text": "For more than yes or no, show **how full** with a bar on the display:\n\n- set `level` to **Math > map** `distance` **from low** 40 **high** 0 **to low** 0 **high** 5\n- **LED > plot bar graph of** `level` **up to** 5\n\nAn empty bin (40 cm) gives 0 lights. A full bin (0 cm) gives 5.\n",
+      "tip": "Change 40 to the depth of your bin.",
+      "check": "The bar grows as the bin fills"
+     }
+    ]
+   }
+  },
+  "d-extend": {
+   "kind": "guide",
+   "title": "Extension D: combine and extend",
+   "summary": "Combine your systems, or add your own ideas.",
+   "guide": {
+    "steps": [
+     {
+      "title": "Put it together",
+      "text": "Combine your systems. One idea: **the lid will not open when the bin is full.**\n\n- Use your **fill-level** blocks to set a variable `full` to 1 when the bin is full (and 0 when it isn't).\n- In your **hand sensing** blocks, only open the lid **if** `full` = 0.\n- When it's full, **show icon** (a sad face) so people know why the lid won't open.\n\nRemember one sensor can only look one way. If you only have one, decide where to aim it, and why.\n",
+      "check": "A full bin won't open"
+     },
+     {
+      "title": "Radio control with a second micro:bit",
+      "text": "Use a second micro:bit as a **remote control**:\n\n**On the remote:**\n- **on start**: **Radio > radio set group** 1\n- **on button A pressed**: **radio send number** 1 *(open)*\n- **on button B pressed**: **radio send number** 0 *(close)*\n\n**On the bin:**\n- **on start**: **Radio > radio set group** 1\n- **on radio received** `receivedNumber`: **if** `receivedNumber` = 1 **then** open the lid, **else** close it\n\nBoth micro:bits must use the **same group number**.\n",
+      "tip": "If two groups next to you use the same group number, your bin might hear the wrong remote. Pick your own number.",
+      "check": "The remote opens and closes my bin"
+     },
+     {
+      "title": "Make it yours",
+      "text": "Add an idea of your own. What would make your bin **better**, or **fairer**, or more **fun**?\n\nFor example: a sound when the lid opens, a counter of how many times it has opened, a light that blinks when it is full.\n\nWrite your idea down, test it a little at a time, and note what you changed.\n",
+      "check": "I added an idea of my own"
+     }
+    ]
+   }
+  },
+  "pack-up": {
+   "kind": "guide",
+   "title": "Pack up",
+   "summary": "Save, photograph, put everything away.",
+   "guide": {
+    "steps": [
+     {
+      "title": "Save and photograph",
+      "text": "- In MakeCode, **rename** your project and make sure it is saved (the **save** icon). Download the file too if you want a copy.\n- Take a **photo** of your finished bin.\n",
+      "check": "I saved and renamed my program, and took a photo"
+     },
+     {
+      "title": "Put everything away",
+      "text": "1. **Disconnect the power** (battery pack and USB).\n2. Return all the electronics and tools to the kits and trays.\n3. Tidy your workstation.\n4. Leave your bin where your facilitator tells you.\n",
+      "check": "Everything is back in the kit"
+     }
+    ]
+   }
+  },
+  "reflect": {
+   "kind": "guide",
+   "title": "Reflect and survey",
+   "summary": "Show a partner, and tell BNTS what you thought.",
+   "guide": {
+    "steps": [
+     {
+      "title": "Demo to a partner",
+      "text": "Show your bin to a partner or a small group.\n\n**Talk about:** where is the **input**, the **process** and the **output** in your bin? Where is the **feedback**?\n",
+      "check": "I showed my bin and talked about it"
+     },
+     {
+      "title": "The BNTS student survey",
+      "text": "Your facilitator will show you the **BNTS student survey** (a QR code or a link). It takes a couple of minutes, and it helps make the next workshop better.\n",
+      "check": "I did the survey"
+     }
+    ]
+   }
+  }
+ }
+}

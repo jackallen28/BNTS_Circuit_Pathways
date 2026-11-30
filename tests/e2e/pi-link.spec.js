@@ -31,7 +31,6 @@ test("a browser pairs with a Pi and controls its pins", async ({ page }) => {
 
   const code = await pairingCode();
   await page.goto("/pipath/remote/");
-  await expect(page.locator("#cmd")).toContainText("/install/student-pi.sh | sudo bash");
 
   // a wrong code is explained, a right one connects
   await page.fill("#code", "ZZZZ-ZZZZ");
@@ -93,8 +92,8 @@ test("the page says so when the Pi app stops, and a second browser takes over", 
   await page.getByRole("button", { name: /Link to my Pi/ }).click();
   await expect(page.locator("#panel")).toBeVisible();
 
-  // a second browser (another student with the same class code) connects: the first is told
-  const other = await browser.newContext({ storageState: "test-results/student.json" });
+  // a second browser connects to the same Pi: the first is told
+  const other = await browser.newContext();
   const page2 = await other.newPage();
   await page2.goto("/pipath/remote/");
   await page2.fill("#code", code);
@@ -133,14 +132,12 @@ test("the Pi app can be downloaded with this website's address filled in", async
   expect(res.headers()["content-disposition"]).toContain("circuitpathways_pi.py");
 });
 
-test("the Pi page opens with no class, but a made-up token is turned away", async ({ browser }) => {
-  const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+test("the Pi page opens with nothing to sign in to, and a Pi that isn't connected is not found", async ({ browser }) => {
+  const ctx = await browser.newContext();
   const page = await ctx.newPage();
   await page.goto("/pipath/remote/");
   await expect(page).toHaveURL(/\/pipath\/remote\/$/);
-  const res = await ctx.request.post("/api/pi/command", { headers: { "X-Circuit-Pathways": "1", "X-Access": "s2.made-up" }, data: { code: "ABC-123", cmd: { op: "all_off" } } });
-  expect(res.status()).toBe(401);
   const none = await ctx.request.post("/api/pi/command", { headers: { "X-Circuit-Pathways": "1" }, data: { code: "ABC-123", cmd: { op: "all_off" } } });
-  expect(none.status()).toBe(404); // (no class is fine; that Pi just isn't connected)
+  expect(none.status()).toBe(404); // (that Pi just isn't connected)
   await ctx.close();
 });

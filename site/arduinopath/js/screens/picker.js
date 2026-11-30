@@ -1,6 +1,5 @@
-// The project picker. Free Play is the first box; every project is open
-// from day one. Tiers are only a guide: a colour badge, a filter and
-// "Good to try first" tips.
+// Getting started projects. Every project is open from day one. Tiers are only a guide: a colour badge,
+// a filter and "Good to try first" tips.
 
 import { api } from "../api.js";
 import { h, icon, clear, fill, joinNames } from "../dom.js";
@@ -10,7 +9,7 @@ import { state, board, tier, projectSuits, missingFromKit, partsSummary, partNam
 
 const FILTER_KEY = "arduinopath.picker.filter";
 
-export function pickerScreen(root, { openSettings, logOut, openProject }) {
+export function pickerScreen(root, { openSettings, goHome, openProject }) {
   let filter = loadFilter();
   let progress = new Map();
 
@@ -21,8 +20,10 @@ export function pickerScreen(root, { openSettings, logOut, openProject }) {
   const statusHelp = h("span", { class: "cell" });
 
   const win = appWindow({
-    title: "Projects",
+    title: "Getting started projects",
     toolbar: [
+      tool("back", "Home", goHome, { id: "home-btn" }),
+      separator(),
       tool("settings", "Settings", () => openSettings({ onSaved: render })),
       separator(),
       tool("save", "Save my work", saveMyWork),
@@ -30,11 +31,10 @@ export function pickerScreen(root, { openSettings, logOut, openProject }) {
       separator(),
       tool("about", "About", () => openSettings({ tab: "about" })),
       spacer(),
-      h("span", { class: "toolbar-user" }, icon("user"), h("span", { text: joinNames(state.me.student.names) })),
-      tool("logout", "Log out", logOut),
+      h("span", { class: "toolbar-user" }, icon("user"), h("span", { text: `${joinNames(state.me.student.names)} · ${state.me.student.school}` })),
     ],
     body: h("div", { class: "split" }, nav, h("main", { class: "content", id: "main" }, greeting, grid)),
-    status: [statusBoard, statusHelp, h("span", { class: "cell grow" }), h("span", { class: "cell", text: state.info?.school ?? "" })],
+    status: [statusBoard, statusHelp, h("span", { class: "cell grow" })],
   });
   clear(root).append(win);
 
@@ -73,7 +73,7 @@ export function pickerScreen(root, { openSettings, logOut, openProject }) {
         h("span", { text: `Only ones that work with my ${b?.short ?? "board"}` })));
 
     fill(greeting,
-      h("h1", { text: `Hi ${joinNames(state.me.student.names)}! What would you like to make?` }),
+      h("h1", { text: "Getting started projects" }),
       h("p", { class: "muted" },
         "Every project is open, in any order. Each one starts with the Wiring Wizard, then you code it one part at a time. ",
         b ? h("span", { class: "board-chip" }, icon("board"), ` Your board: ${b.name}`) : null));
@@ -82,24 +82,12 @@ export function pickerScreen(root, { openSettings, logOut, openProject }) {
     const projects = state.catalogue.projects.filter((p) =>
       (filter.tier === "all" || p.tier === filter.tier) && (!filter.mine || projectSuits(p, b)));
     const cards = [];
-    if (filter.tier === "all") cards.push(freePlayCard());
     for (const p of projects) cards.push(projectCard(p, b, anyDone));
     if (projects.length === 0) cards.push(h("p", { class: "muted", text: "No projects here work with your board. Untick the box to see them all." }));
     fill(grid, cards);
 
     statusBoard.replaceChildren(icon("board"), `Board: ${b?.name ?? "none"}`);
     statusHelp.textContent = `Help: ${({ beginner: "Beginner", moderate: "Moderate", advanced: "Advanced" })[state.me.settings.help_level] ?? "not set"}`;
-  }
-
-  function freePlayCard() {
-    const started = progress.has("freeplay");
-    return h("button", { class: "card freeplay-card", type: "button", onclick: () => openProject("freeplay") },
-      icon("freeplay", "icon-48"),
-      h("span", { class: "card-body" },
-        h("span", { class: "card-title", text: "Free Play" }),
-        h("span", { class: "card-intro", text: "Build anything you like! Add parts, write code, and try your own ideas." }),
-        h("span", { class: "card-intro muted", text: "...or pick one of the projects below for step-by-step help." })),
-      h("span", { class: "card-go pill" }, started ? "Keep going" : "Start"));
   }
 
   // "an ESP32 board", "an Arduino (Uno, Nano or Mega)", "a NodeMCU"...

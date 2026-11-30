@@ -29,12 +29,12 @@ func etags(site fs.FS) map[string]string {
 }
 
 // staticHandler serves the website. Folders open their index.html, and
-// /arduinopath, /pipath and /teacher get a trailing slash so relative links work.
+// /arduinopath and /pipath get a trailing slash so relative links work.
 func (s *Server) staticHandler() http.Handler {
 	tags := etags(s.Site)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p := r.URL.Path
-		if p == "/arduinopath" || p == "/pipath" || p == "/teacher" || p == "/trust" {
+		if p == "/arduinopath" || p == "/pipath" {
 			http.Redirect(w, r, p+"/", http.StatusMovedPermanently)
 			return
 		}

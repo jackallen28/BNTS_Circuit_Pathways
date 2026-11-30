@@ -1,6 +1,5 @@
 // The Pi Link page: pair with a Pi, see its 40-pin header, and control the pins.
 
-import { getAccess } from "/shared/access.js";
 import { info } from "/shared/edition.js";
 import { PiRemote, HEADER, USABLE } from "./pi-remote.js";
 
@@ -9,20 +8,8 @@ const $ = (s) => document.querySelector(s);
 const remote = new PiRemote();
 window.piRemote = remote; // handy for trying things in the browser's console, and for the tests
 
-// ---- the drifting squares, as on the other pages
-{
-  const cols = ["#19c1ca", "#704988", "#cfc2e0", "#04bbc1", "#815a99"];
-  for (let i = 0; i < 8; i++) {
-    const s = 14 + Math.random() * 30;
-    const sq = document.createElement("i");
-    sq.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 100}%;width:${s}px;height:${s}px;background:${cols[i % 5]};animation-delay:${-Math.random() * 20}s;animation-duration:${16 + Math.random() * 18}s`;
-    $(".sky").append(sq);
-  }
-}
-
-// a student Pi is set up from the school server (this page may be on the Pi itself, or on the school server)
-const school = info.school_server || location.hostname;
-$("#cmd").textContent = `curl -fsSL http://${school}/install/student-pi.sh | sudo bash`;
+// this Pi's own ID, when the installer set it up (the page is on the Pi itself)
+if (info.pi_id) $("#code").value = info.pi_id;
 
 function say(text, kind = "") {
   const s = $("#status");
@@ -50,7 +37,6 @@ $("#pair").addEventListener("submit", async (e) => {
     await remote.connect($("#code").value);
   } catch (err) {
     say(err.message, "bad");
-    if (err.code === "no_class") location.replace("/");
   } finally {
     btn.disabled = false;
   }

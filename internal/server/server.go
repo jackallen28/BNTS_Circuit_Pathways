@@ -1,15 +1,9 @@
-// Package server is Circuit Pathways: PiPath and ArduinoPath in the browser, served by the school's own
-// Raspberry Pi on the school network. It does what a browser can't do alone: it keeps classes (teachers'
-// classes, the work they set, and students' first names, school and work, until the class ends), it
-// compiles Arduino code for real boards, and it relays a Raspberry Pi's pins to the browser.
+// Package server is Circuit Pathways on a student's own Raspberry Pi: it serves PiPath and ArduinoPath to the
+// Pi's own browser (so it works with no network at all), keeps the courses a student has added, compiles
+// Arduino code for real boards, and relays the Pi's pins (Pi Link) to PiPath. A student's name, class and work
+// stay in the Pi's own browser: this program never keeps them, and nothing goes to the internet.
 //
-// The same program runs in two ways:
-//
-//   - the school server (the main Pi): the site, the classes and the compiler, for every computer on the network;
-//   - a student Pi: the site on the Pi itself (so it works with no network), its own Pi Link, and classes and
-//     compiling passed on to the school server whenever it can be reached.
-//
-// Nothing it logs includes a request body, a name or an address.
+// Nothing it logs includes a request body or an address.
 package server
 
 import (
@@ -24,11 +18,10 @@ import (
 	"time"
 
 	"circuitpathways/internal/arduino"
-	"circuitpathways/internal/auth"
 	"circuitpathways/internal/content"
+	"circuitpathways/internal/courses"
 	"circuitpathways/internal/pilink"
 	"circuitpathways/internal/pirelay"
-	"circuitpathways/internal/store"
 )
 
 // Compiler compiles a sketch (arduino.Tools; tests use a fake).
@@ -36,27 +29,13 @@ type Compiler interface {
 	Compile(ctx context.Context, code, fqbn string, props []string) (arduino.CompileResult, []arduino.Artifact, error)
 }
 
-// The two ways the server runs.
-const (
-	ModeSchool    = "school"     // the main Pi: classes, the compiler, the site for the whole network
-	ModeStudentPi = "student-pi" // a student's Pi: the site and Pi Link for this Pi, the rest from the school server
-)
-
 // Config is everything the server needs.
 type Config struct {
 	Site      fs.FS
 	Catalogue *content.Catalogue
-	// Mode is ModeSchool (the default) or ModeStudentPi.
-	Mode string
-	// Store keeps the classes (the school server). Nil on a student Pi.
-	Store *store.Store
-	// Auth signs teacher and student tokens (the school server).
-	Auth *auth.Signer
-	// Teachers are the school's teacher codes (the school server).
-	Teachers *auth.Teachers
-	// School is the school's name, filled in for new classes.
-	School   string
-	Compiler Compiler // nil: compiling is off (a student Pi then passes compiles on to the school server)
+	// Courses keeps the built-in and added courses (nil: no courses).
+	Courses  *courses.Manager
+	Compiler Compiler // nil: compiling is off (uploading to a board needs the board tools)
 	Version  string
 	Commit   string
 	Log      *slog.Logger
@@ -67,31 +46,27 @@ type Config struct {
 	Relay *pirelay.Relay
 	// PiKeys checks Raspberry Pi keys (nil: Pi Link is off).
 	PiKeys *pilink.Keys
-	// Upstream is the school server, for a student Pi (nil on the school server).
-	Upstream *Upstream
-	// Name is what the server calls itself (its address on the network, for the pages).
+	// PiID is this Pi's own Pi Link ID (XXXX-XXXX), told to the page so nobody types it.
+	PiID string
+	// Name is what the Pi calls itself (for the pages).
 	Name string
-	// Install serves the student-Pi installer and this program for it (the school server).
-	Install *Installer
-	// TLS says the school server also answers on https (for the start page's advice).
-	TLS bool
 }
 
 // Server is the http.Handler.
 type Server struct {
 	Config
-	static  http.Handler
+	static  http.Handler // the raw file server
+	site    http.Handler // the website, with etags
 	handler http.Handler
 	slots   chan struct{}
-	limits  struct{ signin, join, class, compile, piCommand, work *limiter }
+	limits  struct{ compile, pair, piCommand, courses *limiter }
 }
 
 const (
-	maxBody       = 640 << 10 // a sketch is limited to 100 KB; 25 pieces of work at a time
-	teacherTTL    = 12 * time.Hour
+	maxBody       = 640 << 10 // a sketch is limited to 100 KB
+	maxCourseBody = courses.MaxSize + 4096
 	compileWait   = 90 * time.Second
 	headerName    = "X-Circuit-Pathways"
-	accessHeader  = "X-Access"
 	defaultSlots  = 2
 	maxSketchSize = 100 << 10
 )
@@ -104,25 +79,14 @@ func New(cfg Config) *Server {
 	if cfg.Now == nil {
 		cfg.Now = time.Now
 	}
-	if cfg.Mode == "" {
-		cfg.Mode = ModeSchool
-	}
-	if cfg.School == "" {
-		cfg.School = defaultSchool
-	}
-	if cfg.Teachers == nil {
-		cfg.Teachers = auth.NewTeachers("", "")
-	}
 	if cfg.MaxCompiles < 1 {
 		cfg.MaxCompiles = defaultSlots
 	}
 	s := &Server{Config: cfg, static: http.FileServerFS(cfg.Site), slots: make(chan struct{}, cfg.MaxCompiles)}
-	s.limits.signin = newLimiter(5, time.Minute)
-	s.limits.join = newLimiter(20, time.Minute)
-	s.limits.class = newLimiter(30, time.Minute)
 	s.limits.compile = newLimiter(15, time.Minute)
+	s.limits.pair = newLimiter(20, time.Minute)
 	s.limits.piCommand = newLimiter(900, time.Minute)
-	s.limits.work = newLimiter(240, time.Minute)
+	s.limits.courses = newLimiter(60, time.Minute)
 	if s.Relay == nil {
 		s.Relay = pirelay.New(cfg.Now)
 	}
@@ -135,37 +99,16 @@ func New(cfg Config) *Server {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { w.Write([]byte("ok\n")) })
 	mux.HandleFunc("GET /api/info", s.handleInfo)
-	if s.Upstream != nil {
-		// a student Pi: classes (and compiling, without tools of its own) are the school server's
-		for _, p := range []string{"/api/teacher/", "/api/class/", "/api/student/"} {
-			mux.Handle(p, s.Upstream)
-		}
-		if s.Compiler == nil {
-			mux.Handle("POST /api/compile", s.Upstream)
-		} else {
-			mux.HandleFunc("POST /api/compile", s.handleCompile)
-		}
-	} else {
-		mux.HandleFunc("POST /api/teacher/signin", s.handleSignIn)
-		mux.HandleFunc("GET /api/teacher/classes", s.handleTeacherClasses)
-		mux.HandleFunc("POST /api/teacher/class", s.handleNewClass)
-		mux.HandleFunc("/api/teacher/class/", s.handleTeacherClass)
-		mux.HandleFunc("/api/teacher/boards", s.handleTeacherBoards)
-		mux.HandleFunc("/api/teacher/boards/", s.handleTeacherBoard)
-		mux.HandleFunc("POST /api/class/join", s.handleJoin)
-		mux.HandleFunc("/api/student/", s.handleStudent)
-		mux.HandleFunc("POST /api/compile", s.handleCompile)
-	}
+	mux.HandleFunc("POST /api/compile", s.handleCompile)
+	s.courseRoutes(mux)
 	s.piRoutes(mux)
-	if s.Install != nil {
-		s.Install.routes(mux)
-	}
 	mux.HandleFunc("GET /arduinopath/data/catalogue.json", s.handleCatalogue)
 	mux.HandleFunc("GET /arduinopath/data/projects/{id}", s.handleProject)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "not_found", "There's nothing here.")
 	})
-	mux.Handle("/", s.staticHandler())
+	s.site = s.staticHandler()
+	mux.Handle("/", s.site)
 	s.handler = s.guard(mux)
 	return s
 }
@@ -199,7 +142,11 @@ func (s *Server) guard(next http.Handler) http.Handler {
 					writeError(w, http.StatusForbidden, "bad_request", "That request didn't come from the Circuit Pathways page.")
 					return
 				}
-				r.Body = http.MaxBytesReader(w, r.Body, maxBody)
+				limit := int64(maxBody)
+				if r.URL.Path == "/api/courses" {
+					limit = maxCourseBody
+				}
+				r.Body = http.MaxBytesReader(w, r.Body, limit)
 			}
 		}
 		if host := hostOnly(r.Host); !allowedHost(host) {
@@ -216,18 +163,12 @@ func (s *Server) guard(next http.Handler) http.Handler {
 }
 
 // The apps run under a strict policy: everything from our own address, no
-// inline styles or scripts, nothing from anywhere else. Only the home page
-// and teacher page need inline styles (the spinning logo is drawn with them).
+// inline styles or scripts, nothing from anywhere else.
 const cspBase = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data: blob:; media-src 'self' blob:; " +
 	"font-src 'self'; connect-src 'self'; worker-src 'self' blob:; frame-src 'self'; frame-ancestors 'self'; " +
 	"object-src 'none'; base-uri 'none'; form-action 'self'"
 
-func cspFor(path string) string {
-	if strings.HasPrefix(path, "/arduinopath/") || strings.HasPrefix(path, "/pipath/") {
-		return cspBase + "; style-src 'self'"
-	}
-	return cspBase + "; style-src 'self' 'unsafe-inline'"
-}
+func cspFor(string) string { return cspBase + "; style-src 'self'" }
 
 func hostOnly(h string) string {
 	if i := strings.LastIndex(h, ":"); i > 0 && !strings.Contains(h[i:], "]") {
@@ -236,8 +177,8 @@ func hostOnly(h string) string {
 	return strings.ToLower(h)
 }
 
-// allowedHost: on the school's network the server is reached by its name (pathways.local), its address,
-// or (on a student Pi) localhost. Any of them is fine; a request with no host isn't.
+// allowedHost: the Pi is reached as localhost (or, in a classroom test, by its name or address). A request with
+// no host isn't allowed.
 func allowedHost(h string) bool { return h != "" }
 
 type statusRecorder struct {
@@ -283,20 +224,11 @@ func (s *Server) handleInfo(w http.ResponseWriter, r *http.Request) {
 		relay = "sse"
 	}
 	info := map[string]any{
-		"app": "Circuit Pathways", "version": s.Version, "commit": s.Commit, "host": "pi", "edition": s.Mode,
-		"compile": s.Compiler != nil, "classes": true, "class_optional": true, "teacher_mode": false, "relay": relay,
-		"name": s.Name, "secure": r.TLS != nil, "tls": s.TLS,
+		"app": "Circuit Pathways", "version": s.Version, "commit": s.Commit, "host": "pi", "edition": "pi",
+		"compile": s.Compiler != nil, "relay": relay, "name": s.Name, "secure": r.TLS != nil,
 	}
-	if s.Install != nil && len(s.Install.CAPEM) > 0 {
-		info["ca_fingerprint"] = s.Install.Fingerprint()
-	}
-	if s.Upstream != nil {
-		up := s.Upstream.Status()
-		info["online"] = up.Online
-		info["school_server"] = up.Name
-		info["compile"] = s.Compiler != nil || up.Compile
-	} else {
-		info["online"] = true
+	if s.PiID != "" && s.PiKeys != nil {
+		info["pi_id"] = s.PiID
 	}
 	writeJSON(w, http.StatusOK, info)
 }
@@ -314,12 +246,33 @@ func (s *Server) handleCatalogue(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) handleProject(w http.ResponseWriter, r *http.Request) {
 	id := strings.TrimSuffix(r.PathValue("id"), ".json")
-	p, ok := s.Catalogue.Project(id)
-	if !ok {
+	var raw json.RawMessage
+	if p, ok := s.Catalogue.Project(id); ok {
+		raw = p.Raw
+	} else if s.Courses != nil {
+		raw, _ = s.Courses.Project(id)
+	}
+	if raw == nil {
 		writeError(w, http.StatusNotFound, "not_found", "That project isn't here.")
 		return
 	}
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.Header().Set("Cache-Control", "public, max-age=300")
-	w.Write(p.Raw)
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Write(raw)
+}
+
+// readJSONLoose reads a JSON body of any shape (a course file), keeping it as it is.
+func readJSONLoose(w http.ResponseWriter, r *http.Request, v *json.RawMessage) bool {
+	b, err := io.ReadAll(r.Body)
+	if err != nil {
+		var tooBig *http.MaxBytesError
+		if errors.As(err, &tooBig) {
+			writeError(w, http.StatusRequestEntityTooLarge, "too_big", "That file is too big to be a course (the limit is 4 MB).")
+			return false
+		}
+		writeError(w, http.StatusBadRequest, "bad_json", "That request wasn't understood.")
+		return false
+	}
+	*v = b
+	return true
 }

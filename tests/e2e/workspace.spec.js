@@ -4,21 +4,17 @@
 // on; Watch the goal plays the model answer.
 import { test, expect } from "@playwright/test";
 import { installFakeBoard } from "./fake-serial.js";
+import { openArduinoPath } from "./helpers.js";
 
-async function newStudent(page, name) {
-  await page.goto("/arduinopath/");
-  const logOut = page.getByRole("button", { name: "Log out" });
-  if (await logOut.isVisible({ timeout: 2000 }).catch(() => false)) await logOut.click();
-  const newTile = page.locator(".new-tile");
-  await expect(newTile.or(page.getByLabel("First name", { exact: true }))).toBeVisible();
-  if (await newTile.isVisible().catch(() => false)) await newTile.click();
-  await page.getByLabel("First name", { exact: true }).fill(name);
-  await page.getByLabel("Your school").fill("Test School");
-  await page.getByRole("button", { name: "Next" }).click();
-  await page.getByText("Beginner", { exact: true }).click();
-  await page.getByText("Arduino Uno R3").click();
-  await page.getByRole("button", { name: "Let's go!" }).click();
-  await expect(page.getByRole("heading", { name: new RegExp(`Hi ${name}!`) })).toBeVisible();
+async function newStudent(page, name, opts) {
+  await openArduinoPath(page, name, opts);
+  await expect(page.getByRole("heading", { name: "Getting started projects" })).toBeVisible();
+}
+
+// Free Play is on the start screen; from there ArduinoPath opens it at #/freeplay.
+async function openFreePlay(page) {
+  await page.goto("/arduinopath/#/freeplay");
+  await expect(page.locator(".editor-text")).toBeVisible({ timeout: 20_000 });
 }
 
 // A project with parts opens the Wiring Wizard first (its own test goes through it).
@@ -79,7 +75,7 @@ test("a project, one step at a time", async ({ page }) => {
   await expect(page.locator(".rp-banner")).toContainText("Watching the goal");
 
   // Progress is saved: reopening the project comes back to step 2.
-  await page.getByRole("button", { name: "Projects" }).click();
+  await page.locator("#back-btn").click();
   await page.locator(".project-card", { hasText: "Blink & Traffic Lights" }).click();
   await closeWizard(page);
   await expect(guide.getByRole("heading", { name: /Step 2 of 4/ })).toBeVisible();
@@ -204,21 +200,17 @@ test("a compile error from the real compiler is explained by the Coach", async (
   await expect(page.locator(".side-panel.guide .clue")).toContainText("semicolon", { timeout: 10_000 });
 });
 
-test("Upload is for everyone on the school network, but a made-up class token is refused", async ({ request }) => {
-  const res = await request.post("/api/compile", {
-    headers: { "X-Circuit-Pathways": "1", "X-Access": "s2.made-up" },
-    data: { code: "void setup(){}\nvoid loop(){}", board: "uno" },
-  });
-  expect(res.status()).toBe(401);
+test("Upload asks this Pi's compiler, which says so plainly when the board tools aren't installed", async ({ request }) => {
   const none = await request.post("/api/compile", { headers: { "X-Circuit-Pathways": "1" }, data: { code: "void setup(){}\nvoid loop(){}", board: "uno" } });
   expect(none.status()).toBe(503); // (the dev server has no board tools)
+  expect((await none.json()).message).toContain("board tools");
 });
 
 test("Free Play with a Grove kit: add a module, its code goes in, it's in the simulator, and it comes back next time", async ({ page }) => {
   const problems = [];
   page.on("pageerror", (e) => problems.push(e.message));
   await newStudent(page, "Gus");
-  await page.locator(".freeplay-card").click();
+  await openFreePlay(page);
   const box = page.locator(".grove-box");
   await expect(box).toContainText("Grove Base Shield V2");
   await box.getByLabel("Grove module").selectOption("grove-led");
@@ -254,17 +246,8 @@ test("the Web Page Designer on a NodeMCU: ideas, a pin clash warning, and a colo
   const problems = [];
   page.on("pageerror", (e) => problems.push(e.message));
   await page.setViewportSize({ width: 1366, height: 900 });
-  await page.goto("/arduinopath/");
-  const newTile = page.locator(".new-tile");
-  await expect(newTile.or(page.getByLabel("First name", { exact: true }))).toBeVisible();
-  if (await newTile.isVisible().catch(() => false)) await newTile.click();
-  await page.getByLabel("First name", { exact: true }).fill("Kai");
-  await page.getByLabel("Your school").fill("Test School");
-  await page.getByRole("button", { name: "Next" }).click();
-  await page.getByText("Beginner", { exact: true }).click();
-  await page.getByText("NodeMCU", { exact: false }).first().click();
-  await page.getByRole("button", { name: "Let's go!" }).click();
-  await page.locator(".freeplay-card").click();
+  await openArduinoPath(page, "Kai", { board: "nodemcu" });
+  await openFreePlay(page);
   await page.getByRole("button", { name: "Web page", exact: true }).click();
   const dlg = page.getByRole("dialog", { name: "Web Page Designer" });
 
@@ -303,19 +286,8 @@ test("the Web Page Designer on an ESP: drag, drop, wire, try it, then the phone 
   // whenever the test looks inside it, which isn't a fault in the page.
   page.on("console", (m) => { if (m.type() === "error" && !/Blocked script execution in 'about:srcdoc'/.test(m.text())) problems.push(m.text()); });
   await page.setViewportSize({ width: 1366, height: 900 });
-  await page.goto("/arduinopath/");
-  const newTile = page.locator(".new-tile");
-  await expect(newTile.or(page.getByLabel("First name", { exact: true }))).toBeVisible();
-  if (await newTile.isVisible().catch(() => false)) await newTile.click();
-  await page.getByLabel("First name", { exact: true }).fill("Wren");
-  await page.getByLabel("Your school").fill("Test School");
-  await page.getByRole("button", { name: "Next" }).click();
-  await page.getByText("Beginner", { exact: true }).click();
-  await page.getByText("ESP32 DevKit", { exact: false }).first().click();
-  await page.getByRole("button", { name: "Let's go!" }).click();
-  await expect(page.getByRole("heading", { name: /Hi Wren!/ })).toBeVisible();
-  await page.locator(".freeplay-card").click();
-  await page.waitForURL(/#\/freeplay/);
+  await openArduinoPath(page, "Wren", { board: "esp32" });
+  await openFreePlay(page);
   await expect(page.getByRole("button", { name: "Web page", exact: true })).toBeVisible({ timeout: 15_000 });
   await page.getByRole("button", { name: "Web page", exact: true }).click();
   const dlg = page.getByRole("dialog", { name: "Web Page Designer" });

@@ -43,3 +43,20 @@ export function takePiFromUrl(loc = globalThis.location, store = globalThis.loca
 export function thisPi(store = globalThis.localStorage) {
   try { return normalisePiId(store.getItem(THIS_KEY)); } catch { return ""; }
 }
+
+/**
+ * On a Pi set up by the installer, the program tells the page which Pi it is on (/api/info), so PiPath links to it
+ * by itself: there is no ID to type. Returns the ID, or "" (a laptop in development, or an older install).
+ */
+export async function adoptPiId(fetchImpl = globalThis.fetch, store = globalThis.localStorage) {
+  try {
+    const res = await fetchImpl("/api/info", { credentials: "omit", cache: "no-store" });
+    const id = normalisePiId((await res.json()).pi_id);
+    if (!id) return "";
+    store.setItem(THIS_KEY, id);
+    store.setItem(PI_KEY, id);
+    return id;
+  } catch {
+    return "";
+  }
+}

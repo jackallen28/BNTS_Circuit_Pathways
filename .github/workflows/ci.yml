@@ -1,4 +1,4 @@
-name: CI (the school server, student Pis, the website)
+name: CI (the Pi program, the courses, the website)
 
 on:
   push:
@@ -27,19 +27,21 @@ jobs:
       - name: Go formatting
         run: test -z "$(gofmt -l . | tee /dev/stderr)"
       - run: go vet ./...
-      - name: Go tests (server, classes, set work, student Pis, certificates, Pi relay, content)
+      - name: Go tests (server, courses, content, circuits, Pi relay, installer pieces)
         run: go test -race ./...
+      - name: The courses are built from their TOML
+        run: python3 tools/build_courses.py --check
       - name: PiPath's lesson data is up to date with its TOML
         run: python3 tools/build_pipath_data.py --check
       - name: Pi Link app tests (no Pi needed)
         run: PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover raspberry-pi
       - run: npm ci
-      - name: JavaScript tests (ArduinoPath simulator, wizard, saves, upload; PiPath in real Pyodide)
+      - name: JavaScript tests (ArduinoPath simulator, wizard, saves, upload, every course step; PiPath in real Pyodide)
         run: npm test
-      - name: The school server and a student Pi, for real (https, the student Pi installer, Pi Link, offline)
+      - name: The installer and the program, for real (a Pi in a folder: courses, Reset, Pi Link, the preflight)
         run: bash tests/pi-server/smoke.sh
       - run: npx playwright install --with-deps chromium
-      - name: Browser tests (the whole site, classes and set work, a student Pi, pretend boards and a pretend Pi)
+      - name: Browser tests (the start screen, both apps, courses, Reset, pretend boards and a pretend Pi)
         run: npm run e2e
       - uses: actions/upload-artifact@v4
         if: always()
@@ -68,10 +70,10 @@ jobs:
       - run: go test -count=1 -timeout 60m -run TestCompileEveryBoardForReal -v ./internal/arduino
         env:
           CIRCUITPATHWAYS_TOOLS: /home/runner/circuitpathways-tools
-      - name: A real compile through the school server (https) and through a student Pi
+      - name: A real compile through the program, from the installed Pi
         run: TOOLS="$HOME/circuitpathways-tools" bash tests/pi-server/smoke.sh
 
-  # The download for Raspberry Pi: the program for 64-bit Raspberry Pi OS (and a PC copy), and the installer.
+  # The download for Raspberry Pi: the program for 64-bit Raspberry Pi OS (and a PC copy), the installer and the courses.
   pi-bundle:
     runs-on: ubuntu-24.04
     steps:
@@ -84,6 +86,6 @@ jobs:
       - name: The Pi program is a 64-bit ARM program, and the installers are valid bash
         run: |
           file dist/circuitpathways-pi/circuitpathways-linux-arm64 | grep -q "ARM aarch64"
-          bash -n dist/circuitpathways-pi/install-server.sh
+          bash -n dist/circuitpathways-pi/install.sh
       - name: The PC copy from the download runs the whole smoke test
         run: bash tests/pi-server/smoke.sh dist/circuitpathways-pi/circuitpathways-linux-amd64

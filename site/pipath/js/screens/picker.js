@@ -1,11 +1,11 @@
-// The activity picker: Free Play first, then every activity. Nothing is locked.
+// Getting started projects: every activity is open from day one. Nothing is locked.
 import { h, fill } from "../dom.js";
 import { piLink } from "../../../shared/edition.js";
 import { state } from "../state.js";
 import { api } from "../api.js";
 import { LEVELS, LEVEL_INFO, shown, starsFor, NOT_IN_BROWSER, normaliseLevel } from "../progress.js";
 
-export function pickerScreen(root, { openActivity, openFree, openSettings, logOut }) {
+export function pickerScreen(root, { openActivity, openSettings, goHome }) {
   const settings = () => state.me.settings;
   const chips = h("div", { class: "chips", role: "group", "aria-label": "Show" });
   const grid = h("div", { class: "grid" });
@@ -24,8 +24,7 @@ export function pickerScreen(root, { openActivity, openFree, openSettings, logOu
       draw();
     } })));
     const done = new Set(Object.entries(state.progress).filter(([, p]) => p.status === "complete").map(([id]) => id));
-    const cards = [h("button", { class: "card win free", type: "button", id: "free-play", onclick: openFree },
-      h("div", { class: "stripe" }), h("div", { class: "inner" }, h("h3", { text: state.config.free_play_name ?? "Free Play" }), h("div", { text: "Build anything you like! Or pick one of these activities for step-by-step help." }), h("div", { class: "small muted", text: "Always open." })))];
+    const cards = [];
     for (const p of state.catalog.projects) {
       if (!shown(p, show)) continue;
       const lp = state.progress[p.id];
@@ -47,9 +46,9 @@ export function pickerScreen(root, { openActivity, openFree, openSettings, logOu
   }
   draw();
   fill(root, h("div", { class: "win", style: { flex: "1", margin: "0" } },
-    h("div", { class: "bar" }, h("img", { src: "../img/bnts-mark.svg", alt: "", width: 24, height: 24 }), h("b", { text: `PiPath: hi ${state.me.student.names.join(" and ")}!` }), h("span", { class: "spacer" }),
+    h("div", { class: "bar" }, h("button", { class: "btn", type: "button", id: "home-btn", onclick: goHome, text: "◂ Home" }), h("img", { src: "../img/bnts-mark.svg", alt: "", width: 24, height: 24 }), h("b", { text: "Getting started projects" }), h("span", { class: "spacer" }),
       h("label", { class: "small" }, "Help: ", levelSel),
-      h("button", { class: "btn", type: "button", text: "Settings", onclick: openSettings }), h("button", { class: "btn", type: "button", id: "logout", text: "Log out", onclick: logOut })),
+      h("button", { class: "btn", type: "button", text: "Settings", onclick: openSettings }), h("span", { class: "small", text: `${state.me.student.names.join(" and ")} · ${state.me.student.school}` })),
     chips,
     h("main", { class: "picker", id: "main" }, h("div", { class: "picker-win" }, grid)),
     h("div", { class: "statusbar" }, h("span", { text: `Help: ${LEVEL_INFO[normaliseLevel(settings().help_level)][0]}` }), h("span", { style: { flex: "1" } }), piLink ? h("a", { href: "remote/", text: "Pi Link: this Pi's pins" }) : null)));

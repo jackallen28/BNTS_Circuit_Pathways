@@ -1,16 +1,14 @@
-// ArduinoPath's web app: starts up, then shows the right screen for the
-// address (#/projects, #/project/<id>, #/freeplay, #/wipe...).
+// ArduinoPath's web app: starts up, signs in the student from the start screen (no login), then shows the right
+// screen for the address (#/projects, #/project/<id>, #/freeplay).
 
-import { api, onLoggedOut, storageIsTemporary } from "./api.js";
-import { takePiFromUrl } from "/shared/thispi.js";
+import { api, storageIsTemporary } from "./api.js";
+import { takePiFromUrl, adoptPiId } from "/shared/thispi.js";
+import { readDevice, takePendingHelp, signInDevice, getReturn, boardById } from "/shared/device.js";
 
 takePiFromUrl(); // opened from a Raspberry Pi's own shortcut
 import { h, clear, loadSprites } from "./dom.js";
 import { state } from "./state.js";
 import { messageBox } from "./widgets/window.js";
-import { loginScreen } from "./screens/login.js";
-import { wipeScreen } from "./screens/wipe.js";
-import { setupScreen } from "./screens/setup.js";
 import { pickerScreen } from "./screens/picker.js";
 import { workspaceScreen } from "./screens/workspace.js";
 import { openSettings } from "./dialogs/settings.js";
@@ -18,6 +16,9 @@ import { openSettings } from "./dialogs/settings.js";
 const root = document.getElementById("app");
 let cleanup = null;
 let routing = Promise.resolve();
+const dev = readDevice();
+
+const goStart = () => { location.href = getReturn() || "/"; };
 
 function go(hash) {
   if (location.hash === hash) route();
@@ -40,43 +41,26 @@ function route() {
   routing = routing.then(async () => {
     await leaveScreen();
     const hash = location.hash || "#/";
-    if (hash === "#/wipe") {
-      wipeScreen(root, {
-        onDone: () => { state.me = null; go("#/"); },
-        onCancel: () => history.back(),
-      });
-      return;
-    }
-    if (!state.me) {
-      // (a link to a project, such as work the teacher set: open it once the student has picked their name)
-      if (hash !== "#/") { try { sessionStorage.setItem("circuitpathways.after", hash); } catch { /* fine */ } }
-      if (hash !== "#/") history.replaceState(null, "", "#/");
-      loginScreen(root, { onLoggedIn, openWipe: () => go("#/wipe") });
-      return;
-    }
-    if (!state.me.settings.help_level && hash !== "#/setup") {
-      go("#/setup");
-      return;
-    }
     const [, page, id] = hash.split("/");
     switch (page) {
-      case "setup":
-        setupScreen(root, { onDone: () => go(afterLogin()) });
-        break;
       case "project":
-      case "freeplay":
+      case "freeplay": {
+        const pid = page === "freeplay" ? "freeplay" : decodeURIComponent(id || "");
+        // a project from the Getting started list goes back to that list; a course's project goes back to its course
+        const fromList = pid === "freeplay" ? false : state.catalogue.projects.some((p) => p.id === pid);
         cleanup = workspaceScreen(root, {
-          projectId: page === "freeplay" ? "freeplay" : decodeURIComponent(id || ""),
+          projectId: pid,
           openSettings,
-          back: () => go("#/projects"),
+          back: () => (fromList ? go("#/projects") : goStart()),
         });
         break;
+      }
       default:
         if (hash !== "#/projects") history.replaceState(null, "", "#/projects");
         cleanup = pickerScreen(root, {
           openSettings,
-          logOut,
-          openProject: (pid) => go(pid === "freeplay" ? "#/freeplay" : `#/project/${encodeURIComponent(pid)}`),
+          goHome: () => { location.href = "/"; },
+          openProject: (pid) => go(`#/project/${encodeURIComponent(pid)}`),
         });
     }
     document.title = "ArduinoPath";
@@ -84,37 +68,25 @@ function route() {
   return routing;
 }
 
-function afterLogin() {
-  let hash = null;
-  try { hash = sessionStorage.getItem("circuitpathways.after"); sessionStorage.removeItem("circuitpathways.after"); } catch { /* fine */ }
-  return /^#\/(project\/[a-z0-9-]+|freeplay)$/.test(hash ?? "") ? hash : "#/projects";
-}
-
-function onLoggedIn(me) {
-  state.me = me;
-  go(me.settings.help_level ? afterLogin() : "#/setup");
-}
-
-async function logOut() {
-  await leaveScreen();
-  try {
-    await api.logout();
-  } catch {
-    // Logged out on this laptop either way.
+/** What the start screen decided: the board, and (once) the help a course asked for. */
+function applyDevice(s) {
+  const asked = takePendingHelp();
+  const next = { ...s, help_level: asked || s.help_level || "beginner", coding: s.coding || "text" };
+  if (state.catalogue.boards.some((b) => b.id === dev.board) && next.board !== dev.board) {
+    next.board = dev.board;
+    next.board_variant = "";
   }
-  state.me = null;
-  go("#/");
+  return next;
 }
-
-onLoggedOut(() => {
-  if (!state.me) return;
-  state.me = null;
-  messageBox({ kind: "info", instruction: "Please log in again.", text: "You've been logged out. Your code is kept in this browser and will save after you log in." })
-    .then(() => go("#/"));
-});
 
 async function start() {
+  if (!dev || boardById(dev.board)?.app !== "arduinopath") {
+    // nobody has started yet, or the board is a Raspberry Pi or micro:bit: the start screen sorts that out
+    location.replace("/");
+    return;
+  }
   await loadSprites(["img/icons.svg"]);
+  await adoptPiId();
   try {
     [state.info, state.catalogue] = await Promise.all([api.info(), api.catalogue()]);
   } catch (err) {
@@ -126,9 +98,11 @@ async function start() {
     return;
   }
   try {
-    state.me = await api.me();
-  } catch {
-    state.me = null;
+    state.me = await signInDevice(api, dev, { applySettings: applyDevice });
+  } catch (err) {
+    await messageBox({ kind: "error", instruction: "Your profile couldn't be opened.", text: err.message });
+    location.href = "/";
+    return;
   }
   window.addEventListener("hashchange", route);
   route();

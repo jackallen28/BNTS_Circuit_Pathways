@@ -6,6 +6,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { newPiKey } from "./pi-key.js";
+import { openPiPath, startAs } from "./helpers.js";
 
 const SIZE = { width: 1366, height: 768 };
 let pi;
@@ -26,15 +27,13 @@ function startPi(baseURL, extra = []) {
 test.afterEach(() => { pi?.kill(); });
 
 async function newStudent(page, name) {
-  await page.goto("/pipath/");
-  const newBtn = page.getByRole("button", { name: "I'm new here" });
-  await expect(newBtn.or(page.getByLabel("Your first name"))).toBeVisible({ timeout: 15_000 });
-  if (await newBtn.isVisible().catch(() => false)) await newBtn.click();
-  await page.getByLabel("Your first name").fill(name);
-  await page.getByLabel("Your school").fill("Test School");
-  await page.getByRole("button", { name: "Next" }).click();
-  await page.getByText("Beginner", { exact: true }).first().click();
-  await page.getByRole("button", { name: "Let's go!" }).click();
+  await openPiPath(page, name);
+}
+
+// Free Play is on the start screen; PiPath opens it at #/free.
+async function openFreePlay(page) {
+  await page.goto("/pipath/#/free");
+  await expect(page.locator("#code")).toBeVisible({ timeout: 30_000 });
 }
 
 async function linkThePi(page) {
@@ -54,7 +53,7 @@ test("a student runs a program on their Pi: output, typing an answer, Stop, an e
   await startPi(baseURL);
   await newStudent(page, "Mia");
 
-  await page.locator(".card.free").click();
+  await openFreePlay(page);
   await expect(page.locator("#where")).toHaveValue("sim");
   await expect(page.locator("#pi-panel")).toBeHidden();
 
@@ -127,7 +126,7 @@ test("a lesson step is checked from what the Pi printed", async ({ page, baseURL
 test("a Pi that has been set to pins-only says so, and the choice is remembered", async ({ page, baseURL }) => {
   await startPi(baseURL, ["--no-run"]);
   await newStudent(page, "Sam");
-  await page.locator(".card.free").click();
+  await openFreePlay(page);
   await page.locator("#where").selectOption("pi");
   await page.fill("#pi-id", piKey.display);
   await page.getByRole("button", { name: "Link", exact: true }).click();
@@ -140,7 +139,7 @@ test("a Pi that has been set to pins-only says so, and the choice is remembered"
 test("the Simulator still works, and the Pi choice is kept for next time", async ({ page, baseURL }) => {
   await startPi(baseURL);
   await newStudent(page, "Eli");
-  await page.locator(".card.free").click();
+  await openFreePlay(page);
   await linkThePi(page);
   await page.reload();
   await expect(page.locator("#where")).toHaveValue("pi");
@@ -155,7 +154,7 @@ test("PiPath's helper modules reach the Pi, and a program that prints forever is
   await page.setViewportSize(SIZE);
   await startPi(baseURL);
   await newStudent(page, "Ravi");
-  await page.locator(".card.free").click();
+  await openFreePlay(page);
   await linkThePi(page);
 
   // pipath_computer is PiPath's own helper: the Pi gets it from the website
@@ -193,12 +192,15 @@ test("on the Pi itself, opened from its shortcut, PiPath runs programs on that P
   const problems = [];
   page.on("pageerror", (e) => problems.push(e.message));
   await startPi(baseURL);
+  // (the program tells the page this Pi's own ID when the installer made one; here it comes from the shortcut's ?pi=)
+  await startAs(page, "Pia", { board: "pi" });
   await page.goto(`/?pi=${piKey.display.replace("-", "")}`);
-  await expect(page.locator("#on-pi")).toContainText(`This is the Raspberry Pi ${piKey.display}`);
+  await expect(page.getByRole("heading", { name: /Hi Pia!/ })).toBeVisible();
   expect(page.url()).not.toContain("pi=");
+  expect(await page.evaluate(() => localStorage.getItem("circuitpathways.this_pi"))).toBe(piKey.display);
 
   await newStudent(page, "Pia");
-  await page.locator(".card.free").click();
+  await openFreePlay(page);
   await expect(page.locator("#where")).toHaveValue("pi");
   await page.locator("#code").fill('print("hello from this Pi")\n');
   await page.locator("#run").click();

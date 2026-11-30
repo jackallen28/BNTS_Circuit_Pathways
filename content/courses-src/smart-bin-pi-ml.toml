@@ -1,0 +1,1277 @@
+# Smart Bin: Raspberry Pi Machine Learning (Advanced). From the BNTS Smart Bin master run sheets, no. 5.
+#
+# Python on the Raspberry Pi: control the lid with gpiozero, then teach the Pi to recognise things with the camera
+# (attachment F). No AI library and no internet: a nearest-neighbour classifier the students write themselves, the
+# same idea as PiPath's Teachable Machine activity.
+
+id = "smart-bin-pi-ml"
+title = "Smart Bin: Raspberry Pi and machine learning"
+subtitle = "Python and a camera that learns"
+author = "Banyule Nillumbik Tech School"
+level = "advanced"
+hardware = ["pi"]
+minutes = 270
+summary = "Control a smart bin with Python, then teach the Pi's camera to recognise things. Combine control and vision, test it with different objects, and find out how a machine-learning model can be wrong."
+learning_intention = "To create a closed-loop system using a range of inputs to control the operation of a smart bin."
+kit = [
+  "This Raspberry Pi, with power, a monitor, a keyboard and a mouse",
+  "The smart bin kit (parts A to F) and the assembly sheet",
+  "The servo in the top unit D, and its wires to the Pi",
+  "The Pi camera (attachment F)",
+  "Test objects (for example coloured items and clean recyclables)",
+]
+
+[[section]]
+id = "skill-up"
+title = "Skill up"
+minutes = 75
+blurb = "Where the Raspberry Pi fits, the closed loop, and your first Python."
+
+[[section]]
+id = "build"
+title = "Build the bin"
+minutes = 15
+
+[[section]]
+id = "prototype"
+title = "Prototyping: control, then vision"
+minutes = 130
+blurb = "Python control of the lid, how a computer learns from examples, then the camera takes over."
+
+[[section]]
+id = "wrap-up"
+title = "Pack up and reflect"
+minutes = 25
+
+# ---------------------------------------------------------------- SKILL UP
+
+[[item]]
+id = "pi-intro"
+section = "skill-up"
+kind = "guide"
+title = "Where the Raspberry Pi fits"
+summary = "Microcontrollers, single-board computers, and the closed loop."
+  [item.guide]
+  [[item.guide.steps]]
+  title = "Microcontrollers and single-board computers"
+  text = """
+A **microcontroller** (like an Arduino or a micro:bit) is a tiny computer that does one job very well. It starts instantly and has very little memory.
+
+A **single-board computer** like the **Raspberry Pi** is a whole computer on one board. It runs an operating system, so it can run a camera, store files, and do things that need lots of memory, like **machine learning**.
+
+The Pi also has **GPIO pins**, so it can sense and control the world like a microcontroller does.
+
+**Talk to a partner:** what could a smart bin do with a camera that it can't do with a button?
+"""
+  [[item.guide.steps]]
+  title = "The closed loop"
+  text = """
+A smart bin is a **closed-loop system**:
+
+1. **Input**: a sensor or camera notices something
+2. **Process**: your code (and maybe a model) decides what to do
+3. **Output**: the servo lifts the lid
+4. **Feedback**: what happened changes what the camera sees next
+
+Today the **decision** will come from two places: your **Python code**, and a **machine-learning model**. Keep asking: *which one decided that?*
+"""
+  check = "I can say the four parts of a closed loop"
+  [[item.guide.steps]]
+  title = "A live demonstration"
+  text = """
+Your facilitator will show the Pi camera **identifying everyday objects**.
+
+**Watch for:** what does it get right? What does it get wrong? Why might that be?
+"""
+  check = "I watched the demonstration and wrote down one thing it got wrong"
+
+[[item]]
+id = "basics"
+section = "skill-up"
+kind = "lesson"
+title = "Python basics for the bin"
+summary = "Print, variables, loops and if."
+  [item.lesson]
+  title = "Python basics for the bin"
+  file_name = "bin_basics.py"
+  intro = """
+## Your first Python
+
+Python is the language you'll use to control the bin. In this short activity you'll meet four ideas that every program uses: **print**, **variables**, **loops** and **if**.
+"""
+  outro = """
+## Four ideas, and you've used them all
+
+- `print()` shows a message
+- a **variable** remembers something (`distance = 80`)
+- a **loop** repeats (`for ... in range(3)`)
+- an **if** decides (`if distance < 20:`)
+
+Next you'll use the same ideas to move the lid.
+"""
+    [[item.lesson.steps]]
+    title = "Say hello"
+    support = "guided"
+    starter_mode = "replace"
+    starter = '''
+print("___")
+'''
+    fill = ["Smart bin ready"]
+    text = """
+`print()` shows a message on the screen. The message goes inside quote marks.
+
+**Your task:** put your own message in the blanks: `Smart bin ready`. Then run it.
+"""
+    hints = ["The message goes between the quote marks.", "Type `Smart bin ready` where the blank is."]
+    success = "Your first program."
+      [[item.lesson.steps.checks]]
+      type = "runs_ok"
+      label = "Your program runs"
+      [[item.lesson.steps.checks]]
+      type = "output_contains"
+      label = "It says Smart bin ready"
+      value = "Smart bin ready"
+
+    [[item.lesson.steps]]
+    title = "Remember things"
+    support = "guided"
+    starter_mode = "replace"
+    starter = '''
+distance = ___        # how far away a hand is, in centimetres
+lid_open = False
+
+print("Distance:", distance, "cm")
+print("Lid open?", lid_open)
+'''
+    fill = ["80"]
+    text = """
+A **variable** is a name for something your program remembers. `distance = 80` stores the number 80 under the name `distance`.
+
+`True` and `False` are for yes-or-no answers.
+
+**Your task:** put the number `80` in the blank, then run it.
+"""
+    hints = ["The blank is a number.", "Type `80`."]
+    success = "Your program remembers a distance and whether the lid is open."
+      [[item.lesson.steps.checks]]
+      type = "runs_ok"
+      label = "Your program runs"
+      [[item.lesson.steps.checks]]
+      type = "output_contains"
+      label = "It prints the distance"
+      value = "Distance: 80 cm"
+
+    [[item.lesson.steps]]
+    title = "Repeat"
+    support = "guided"
+    starter_mode = "replace"
+    starter = '''
+for count in range(___):
+    print("Wave", count + 1)
+'''
+    fill = ["3"]
+    text = """
+A **loop** repeats. `for count in range(3):` runs the lines under it 3 times, with `count` being 0, then 1, then 2.
+
+**Your task:** fill in the blank so the program waves **3** times.
+"""
+    hints = ["How many times do you want to wave?", "Type `3`."]
+    success = "Loops save you from typing the same thing again and again."
+      [[item.lesson.steps.checks]]
+      type = "runs_ok"
+      label = "Your program runs"
+      [[item.lesson.steps.checks]]
+      type = "output_contains"
+      label = "It waves 3 times"
+      value = "Wave 3"
+      [[item.lesson.steps.checks]]
+      type = "code_regex"
+      label = "You use a for loop"
+      value = '''for\s+\w+\s+in\s+range'''
+
+    [[item.lesson.steps]]
+    title = "Decide"
+    support = "scaffolded"
+    starter_mode = "replace"
+    starter = '''
+distance = 15
+
+if distance < ___:
+    print("Hand detected: open the lid")
+else:
+    print("Nothing there")
+'''
+    fill = ["20"]
+    text = """
+`if` makes a decision. The indented lines run only when the test is true. `else` says what to do when it isn't.
+
+**Your task:** fill in the blank so a hand closer than **20** cm opens the lid. Then change `distance` to `50` and run it again: what changes?
+"""
+    hints = ["`distance < 20` means closer than 20 centimetres.", "Type `20`."]
+    success = "Your program makes a decision. That's the **process** in the closed loop."
+      [[item.lesson.steps.checks]]
+      type = "runs_ok"
+      label = "Your program runs"
+      [[item.lesson.steps.checks]]
+      type = "output_contains"
+      label = "It detects a hand at 15 cm"
+      value = "Hand detected"
+      [[item.lesson.steps.checks]]
+      type = "code_regex"
+      label = "You use if and else"
+      value = '''if\s+distance\s*<[\s\S]*else'''
+
+# ---------------------------------------------------------------- BUILD
+
+[[item]]
+id = "assemble"
+section = "build"
+kind = "guide"
+title = "Build the bin"
+summary = "Follow the assembly sheet: about 15 minutes."
+  [item.guide]
+  [[item.guide.steps]]
+  title = "Lay out the parts"
+  text = """
+Open your smart bin kit and find the parts, A to F:
+
+- **A**: the base
+- **B**: the two long panels
+- **C**: the two short panels
+- **D**: the top unit, already put together, with the servo and lid
+- **E**: the ultrasonic sensor attachment (not used today)
+- **F**: the **camera** attachment
+
+Have the **assembly instruction sheet** (A4) in front of you.
+"""
+  [[item.guide.steps]]
+  title = "Build the box"
+  text = """
+Follow the sheet:
+
+1. Stand the **long panels (B)** and **short panels (C)** up on the **base (A)**.
+2. Lower the pre-assembled **top unit (D)** on.
+3. Fit **attachment F** (the Pi camera), pointing at the middle of the bin's opening.
+
+Don't force anything. If a piece won't fit, ask a facilitator.
+"""
+  tip = "A Raspberry Pi camera cable is delicate. Don't bend it sharply, and never connect or disconnect it while the Pi is on."
+  [[item.guide.steps]]
+  title = "Connect the servo"
+  text = """
+**Turn the Pi off before you touch any wires.**
+
+- Servo **signal** wire (orange or yellow) → **GPIO 12** (physical pin 32)
+- Servo **power** wire (red) → **5V** (physical pin 2)
+- Servo **ground** wire (brown or black) → **GND** (physical pin 6)
+
+Ask a facilitator to check the wires before you turn the Pi on.
+"""
+  tip = "The servo may twitch a little on a Pi. That's normal: the next lessons release the servo when it isn't moving."
+  check = "My servo is connected and a facilitator checked it"
+
+# ---------------------------------------------------------------- PROTOTYPING
+
+[[item]]
+id = "control"
+section = "prototype"
+kind = "lesson"
+title = "a) Python control"
+summary = "Open the lid, close it, wait, repeat."
+  [item.lesson]
+  title = "a) Python control of the bin"
+  file_name = "smart_bin_control.py"
+  requires_gpio = true
+  intro = """
+## Control the bin with Python
+
+Use basic Python commands to control the bin: **open the lid, close it, wait, repeat.**
+
+In the **Simulator**, the lid on the on-screen board moves. On your **Raspberry Pi**, the real servo moves. Choose which one at the top ("Run on").
+
+**Safety:** turn the Pi off before you change any wires, and keep your fingers clear of the lid.
+"""
+  outro = """
+## Your Pi controls the lid
+
+You used a **servo**, **sleep** to wait, a **loop** to repeat, and **functions** to give steps a name. Next you'll make the *camera* decide when to run them.
+"""
+    [[item.lesson.wiring]]
+    part = "Lid servo"
+    kind = "servo"
+    pin = 12
+    connect = "Signal wire (orange or yellow) → GPIO 12 (physical pin 32). Power wire (red) → 5V (pin 2). Ground wire (brown or black) → GND (pin 6). Turn the Pi off before you change wires."
+
+    [[item.lesson.steps]]
+    title = "Open and close the lid"
+    support = "guided"
+    starter_mode = "replace"
+    starter = '''
+from gpiozero import AngularServo
+from time import sleep
+
+lid = AngularServo(12, min_angle=0, max_angle=180)   # the lid servo is on GPIO 12
+
+lid.angle = ___      # open
+sleep(2)
+lid.angle = 90       # closed
+sleep(1)
+print("Lid tested")
+'''
+    fill = ["0"]
+    text = """
+An `AngularServo` turns to the angle you set. On the bin, **0** degrees lifts the lid open and **90** degrees puts it down.
+
+`sleep(2)` waits 2 seconds, so the lid has time to move.
+
+**Your task:** fill in the blank so the lid opens, then run it. Watch the lid open, then close.
+"""
+    hints = ["Open is 0 degrees.", "Type `0` in the blank."]
+    success = "Python moved the lid."
+      [[item.lesson.steps.checks]]
+      type = "runs_ok"
+      label = "Your program runs"
+      [[item.lesson.steps.checks]]
+      type = "output_contains"
+      label = "The test finished"
+      value = "Lid tested"
+      [[item.lesson.steps.checks]]
+      type = "confirm"
+      label = "The lid opened and closed"
+
+    [[item.lesson.steps]]
+    title = "Open, wait, close, repeat"
+    support = "scaffolded"
+    starter_mode = "replace"
+    starter = '''
+from gpiozero import AngularServo
+from time import sleep
+
+lid = AngularServo(12, min_angle=0, max_angle=180)
+
+for visit in range(___):
+    lid.angle = 0
+    print("Lid open")
+    sleep(2)
+    lid.angle = 90
+    print("Lid closed")
+    sleep(1)
+
+print("Done")
+'''
+    fill = ["3"]
+    text = """
+A person drops rubbish in, the lid closes, and the next person comes. Use a **loop** to repeat the steps.
+
+**Your task:** fill in the blank so the lid opens and closes **3** times.
+"""
+    hints = ["`range(3)` repeats 3 times.", "Type `3`."]
+    success = "A loop made your bin do the same job over and over."
+      [[item.lesson.steps.checks]]
+      type = "runs_ok"
+      label = "Your program runs"
+      [[item.lesson.steps.checks]]
+      type = "output_contains"
+      label = "It finishes"
+      value = "Done"
+      [[item.lesson.steps.checks]]
+      type = "code_regex"
+      label = "You use a for loop"
+      value = '''for\s+\w+\s+in\s+range'''
+
+    [[item.lesson.steps]]
+    title = "Give the steps names"
+    support = "brief"
+    starter_mode = "replace"
+    starter = '''
+from gpiozero import AngularServo
+from time import sleep
+
+lid = AngularServo(12, min_angle=0, max_angle=180)
+
+# TODO: write a function open_lid() that opens the lid and prints "Lid open"
+# TODO: write a function close_lid() that closes the lid and prints "Lid closed"
+
+# Then use them: open, wait 2 seconds, close.
+'''
+    demo = '''
+from gpiozero import AngularServo
+from time import sleep
+
+lid = AngularServo(12, min_angle=0, max_angle=180)
+
+def open_lid():
+    lid.angle = 0
+    print("Lid open")
+
+def close_lid():
+    lid.angle = 90
+    print("Lid closed")
+
+open_lid()
+sleep(2)
+close_lid()
+lid.detach()    # let the servo rest, so it doesn't buzz
+'''
+    text = """
+**Goal:** two **functions**, `open_lid()` and `close_lid()`, so the rest of your program can say *what* to do without saying *how*.
+
+A function is defined with `def name():` and its lines are indented. After the last move, `lid.detach()` lets the servo rest so it doesn't buzz.
+"""
+    hints = ["`def open_lid():` then the lines to run, indented.", "Call it by writing `open_lid()`."]
+    success = "You'll use `open_lid()` and `close_lid()` in the rest of the course."
+      [[item.lesson.steps.checks]]
+      type = "runs_ok"
+      label = "Your program runs"
+      [[item.lesson.steps.checks]]
+      type = "code_regex"
+      label = "You made open_lid()"
+      value = '''def\s+open_lid\s*\('''
+      [[item.lesson.steps.checks]]
+      type = "code_regex"
+      label = "You made close_lid()"
+      value = '''def\s+close_lid\s*\('''
+      [[item.lesson.steps.checks]]
+      type = "output_contains"
+      label = "The lid opens"
+      value = "Lid open"
+      [[item.lesson.steps.checks]]
+      type = "output_contains"
+      label = "The lid closes"
+      value = "Lid closed"
+
+[[item]]
+id = "ml-ideas"
+section = "prototype"
+kind = "guide"
+title = "b) How a computer learns from examples"
+summary = "Training data, labels, a model, predictions."
+  [item.guide]
+  [[item.guide.steps]]
+  title = "Learning from examples"
+  text = """
+A normal program follows rules **you write**: `if distance < 20: open the lid`.
+
+**Machine learning** works the other way round. You give the computer **examples**, and it works out its own rules.
+
+- **Training data**: the examples (lots of photos)
+- **Labels**: what each example is ("ball", "box")
+- **Model**: what the computer builds from the examples, to recognise new things
+- **Prediction**: the model's guess about something it hasn't seen before
+"""
+  check = "I can say what training data, labels, a model and a prediction are"
+  [[item.guide.steps]]
+  title = "Today's model: nearest neighbour"
+  text = """
+The model you'll build is called **nearest neighbour**, and it's simple:
+
+1. Turn every example into **numbers**.
+2. For a new thing, find the example whose numbers are **closest**.
+3. **Predict** that example's label.
+
+It is no more than "this looks most like the one I've seen before". Real systems are bigger, but they turn pictures into numbers and compare them too.
+"""
+  [[item.guide.steps]]
+  title = "Think about this"
+  text = """
+Before you start, think:
+
+- If you only show the model **bright photos**, what happens in the dark?
+- If you show it **ten red balls** and **one blue box**, which will it get right more often?
+- Who decides what the **labels** are?
+
+Write down your guesses. You'll test them.
+"""
+  check = "I wrote down my guesses"
+
+[[item]]
+id = "learn"
+section = "prototype"
+kind = "lesson"
+title = "Teach the Pi colours"
+summary = "Training data, a distance function, a prediction, and an accuracy score."
+  [item.lesson]
+  title = "Teach the Pi colours"
+  file_name = "learn_colours.py"
+  intro = """
+## A tiny machine learner
+
+Before you use the camera, build the brain with simple numbers. A colour is three numbers: **red, green and blue**, from 0 to 255.
+
+You'll give the Pi examples of **coloured blocks** with labels, and teach it to guess the label of a new colour. This activity needs **no hardware**.
+"""
+  outro = """
+## You built a machine that learns from examples
+
+- The **training data** was a list of colours with labels.
+- The **model** was the distance function and a search for the nearest example.
+- A **prediction** was the label of the nearest example.
+- **Accuracy** told you how often it was right. It got the **purple** block wrong, because purple was not in its training data.
+
+A model only knows what you showed it.
+"""
+    [[item.lesson.steps]]
+    title = "Training data"
+    support = "guided"
+    starter_mode = "replace"
+    starter = '''
+# Each example: (red, green, blue, label)
+examples = [
+    (220, 40, 40, "red block"),
+    (235, 60, 50, "red block"),
+    (200, 30, 60, "red block"),
+    (40, 60, 220, "blue block"),
+    (60, 80, 235, "blue block"),
+    (30, 50, 200, "blue block"),
+]
+
+print("I have", len(___), "examples")
+for red, green, blue, label in examples:
+    print(label, "=", red, green, blue)
+'''
+    fill = ["examples"]
+    text = """
+This is the **training data**: examples with **labels**. A machine learns from examples like these.
+
+`len(examples)` counts the items in a list.
+
+**Your task:** fill in the blank so it prints how many examples there are. It should say 6.
+"""
+    hints = ["The list is called `examples`.", "Type `examples` in the blank."]
+    success = "Six labelled examples."
+      [[item.lesson.steps.checks]]
+      type = "runs_ok"
+      label = "Your program runs"
+      [[item.lesson.steps.checks]]
+      type = "output_contains"
+      label = "It counts 6 examples"
+      value = "I have 6 examples"
+
+    [[item.lesson.steps]]
+    title = "How different are two colours?"
+    support = "guided"
+    starter_mode = "keep"
+    starter = '''
+def distance(a, b):
+    """How different two colours are. Each colour is (red, green, blue)."""
+    total = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2
+    return total ** ___
+
+print(round(distance((255, 0, 0), (250, 10, 5)), 1))   # nearly the same: a small number
+print(round(distance((255, 0, 0), (0, 0, 255)), 1))    # very different: a big number
+'''
+    fill = ["0.5"]
+    text = """
+To recognise a colour, the Pi needs to measure how **far apart** two colours are. This uses the same sum as measuring distance across a map: square the gaps, add them, and take the **square root**.
+
+`** 0.5` is the square root.
+
+**Your task:** fill in the blank so it takes the square root. Run it: similar colours should give a **small** number, and different colours a **big** one.
+"""
+    hints = ["The square root is the same as raising to the power of 0.5.", "Type `0.5` in the blank."]
+    success = "A way to measure how alike two colours are."
+      [[item.lesson.steps.checks]]
+      type = "runs_ok"
+      label = "Your program runs"
+      [[item.lesson.steps.checks]]
+      type = "output_contains"
+      label = "Nearly the same colours give 12.2"
+      value = "12.2"
+      [[item.lesson.steps.checks]]
+      type = "output_contains"
+      label = "Very different colours give a big number"
+      value = "360.6"
+
+    [[item.lesson.steps]]
+    title = "Make a prediction"
+    support = "scaffolded"
+    starter_mode = "replace"
+    starter = '''
+examples = [
+    (220, 40, 40, "red block"),
+    (235, 60, 50, "red block"),
+    (200, 30, 60, "red block"),
+    (40, 60, 220, "blue block"),
+    (60, 80, 235, "blue block"),
+    (30, 50, 200, "blue block"),
+]
+
+def distance(a, b):
+    total = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2
+    return total ** 0.5
+
+def predict(colour):
+    """Find the example closest to this colour, and say its label."""
+    best_label = None
+    best_distance = None
+    for red, green, blue, label in examples:
+        d = distance(colour, (red, green, blue))
+        if best_distance is None or d ___ best_distance:
+            best_distance = d
+            best_label = label
+    return best_label
+
+print(predict((230, 50, 45)))
+print(predict((50, 70, 225)))
+'''
+    fill = ["<"]
+    text = """
+Now the model. `predict()` goes through **every** example and keeps the one that is **closest** (the smallest distance). Its label is the **prediction**.
+
+**Your task:** fill in the blank so a new example wins if its distance `d` is **smaller** than the best so far. The program should predict `red block` and `blue block`.
+"""
+    hints = ["We want the smallest distance.", "`d < best_distance` is true when `d` is smaller.", "Type `<` in the blank."]
+    success = "Your Pi predicted colours it had never seen. That's machine learning."
+      [[item.lesson.steps.checks]]
+      type = "runs_ok"
+      label = "Your program runs"
+      [[item.lesson.steps.checks]]
+      type = "output_regex"
+      label = "It predicts a red block"
+      value = '''^red block$'''
+      [[item.lesson.steps.checks]]
+      type = "output_regex"
+      label = "It predicts a blue block"
+      value = '''^blue block$'''
+
+    [[item.lesson.steps]]
+    title = "How accurate is it?"
+    support = "brief"
+    starter_mode = "keep"
+    starter = '''
+examples = [
+    (220, 40, 40, "red block"),
+    (235, 60, 50, "red block"),
+    (200, 30, 60, "red block"),
+    (40, 60, 220, "blue block"),
+    (60, 80, 235, "blue block"),
+    (30, 50, 200, "blue block"),
+]
+
+def distance(a, b):
+    total = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2
+    return total ** 0.5
+
+def predict(colour):
+    best_label = None
+    best_distance = None
+    for red, green, blue, label in examples:
+        d = distance(colour, (red, green, blue))
+        if best_distance is None or d < best_distance:
+            best_distance = d
+            best_label = label
+    return best_label
+
+# New examples the model has NOT seen, with the right answers: (colour, true label)
+tests = [
+    ((225, 55, 55), "red block"),
+    ((45, 65, 215), "blue block"),
+    ((250, 30, 30), "red block"),
+    ((20, 40, 250), "blue block"),
+    ((150, 40, 180), "red block"),    # purple! Which side is it closer to?
+]
+
+# TODO: count how many predictions are right, then print the accuracy as a percentage
+'''
+    demo = '''
+examples = [
+    (220, 40, 40, "red block"),
+    (235, 60, 50, "red block"),
+    (200, 30, 60, "red block"),
+    (40, 60, 220, "blue block"),
+    (60, 80, 235, "blue block"),
+    (30, 50, 200, "blue block"),
+]
+
+def distance(a, b):
+    total = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2
+    return total ** 0.5
+
+def predict(colour):
+    best_label = None
+    best_distance = None
+    for red, green, blue, label in examples:
+        d = distance(colour, (red, green, blue))
+        if best_distance is None or d < best_distance:
+            best_distance = d
+            best_label = label
+    return best_label
+
+tests = [
+    ((225, 55, 55), "red block"),
+    ((45, 65, 215), "blue block"),
+    ((250, 30, 30), "red block"),
+    ((20, 40, 250), "blue block"),
+    ((150, 40, 180), "red block"),
+]
+
+correct = 0
+for colour, answer in tests:
+    guess = predict(colour)
+    print(colour, "guess:", guess, "answer:", answer)
+    if guess == answer:
+        correct = correct + 1
+
+print("Accuracy:", correct * 100 // len(tests), "%")
+'''
+    text = """
+**Goal:** test the model on examples it has **not seen**, and print its **accuracy**: the percentage of predictions that were right.
+
+For each test, call `predict()`, compare the guess with the right answer, and count the correct ones. Print `Accuracy: 80 %` (with your number).
+
+Look at the **purple** test. Did the model get it right? Why or why not?
+"""
+    hints = ["Start with `correct = 0` and add 1 each time `guess == answer`.", "`correct * 100 // len(tests)` gives a whole-number percentage."]
+    success = "Accuracy is how you find out if a model is any good. Notice which test it got wrong."
+      [[item.lesson.steps.checks]]
+      type = "runs_ok"
+      label = "Your program runs"
+      [[item.lesson.steps.checks]]
+      type = "output_regex"
+      label = "It prints an accuracy"
+      value = '''Accuracy:\s*\d+\s*%'''
+      [[item.lesson.steps.checks]]
+      type = "confirm"
+      label = "I can say why the purple block was a problem"
+
+[[item]]
+id = "camera"
+section = "prototype"
+kind = "lesson"
+title = "b) Explore machine learning with the camera"
+summary = "See the camera as numbers, notice when something is there, and guess what it is."
+  [item.lesson]
+  title = "b) Explore machine learning with the camera"
+  file_name = "explore_camera.py"
+  requires_camera = true
+  intro = """
+## Teach the Pi to see
+
+To a computer, a picture is just **numbers**. In this activity you'll turn the camera's view into numbers, spot when something has appeared, and then have the Pi **guess what it is**: a nearest-neighbour classifier, like the colour one you built, but for pictures.
+
+**In the Simulator**, choose an object on the camera panel of the board (Ball, Box, Cone, Face or Nothing). On your **Raspberry Pi**, click the camera panel's title and choose **Ribbon** for the Pi camera (attachment F). Use a **plain background** and keep the camera still.
+"""
+  outro = """
+## Your Pi can see (a bit)
+
+- A picture is a **grid of numbers**.
+- **Comparing** numbers tells you when something changed.
+- A **nearest-neighbour** model compares a new picture with labelled examples, and predicts the label of the closest one.
+
+**Think about it:** your model only knows a ball and a box. What does it say about a cone? That's why **testing with lots of different objects and lighting** matters.
+"""
+    [[item.lesson.wiring]]
+    part = "Pi camera (attachment F)"
+    connect = "The Pi camera is already fitted in attachment F, on its ribbon cable. Don't connect or disconnect the cable while the Pi is on."
+
+    [[item.lesson.steps]]
+    title = "How a computer sees"
+    support = "guided"
+    starter_mode = "replace"
+    starter = '''
+from pipath_camera import Camera
+from time import sleep
+
+cam = Camera()
+sleep(0.5)                          # let the camera settle
+grid = cam.capture_grid(___, ___)   # rows, then columns: 0 = black, 255 = white
+
+for row in grid:
+    line = ""
+    for value in row:
+        if value < 128:
+            line = line + "#"
+        else:
+            line = line + "."
+    print(line)
+'''
+    fill = ["16", "16"]
+    text = """
+`capture_grid(16, 16)` shrinks the camera's view to **16 × 16 squares** and gives the **brightness** of each one: `0` is black and `255` is white. The board shows the grid too.
+
+The loop turns the numbers into a little picture: `#` for dark squares and `.` for light ones.
+
+**Your task:** fill in both blanks with `16`, then run it. Can you see the object's shape? (Simulator: try **Ball**, then **Box**.)
+"""
+    hints = ["The grid is 16 rows by 16 columns.", "Type `16` twice."]
+    success = "That's how computers see: every picture is a grid of numbers."
+    demo_events = ["0.1 show ball"]
+      [[item.lesson.steps.checks]]
+      type = "runs_ok"
+      label = "Your program runs"
+      [[item.lesson.steps.checks]]
+      type = "output_regex"
+      label = "You print a picture made of # and ."
+      value = '''^[#.]{16}$'''
+      [[item.lesson.steps.checks]]
+      type = "confirm"
+      label = "I can see the object's shape in the printout"
+
+    [[item.lesson.steps]]
+    title = "Is anything there?"
+    support = "scaffolded"
+    starter_mode = "replace"
+    starter = '''
+from pipath_camera import Camera
+from time import sleep
+
+cam = Camera()
+sleep(0.5)
+empty = cam.capture_grid(8, 8)       # a picture of the empty space
+
+def changed_squares(a, b):
+    """How many squares are quite different between two pictures?"""
+    count = 0
+    for row_a, row_b in zip(a, b):
+        for x, y in zip(row_a, row_b):
+            if abs(x - y) > ___:
+                count = count + 1
+    return count
+
+for look in range(4):
+    now = cam.capture_grid(8, 8)
+    n = changed_squares(empty, now)
+    if n > 5:
+        print("Something is there:", n, "squares changed")
+    else:
+        print("Nothing there")
+    sleep(1)
+'''
+    fill = ["40"]
+    text = """
+Before a bin tries to *recognise* something, it can just notice that **something is there**. Take a picture of the empty space, then compare each new picture with it.
+
+`abs(x - y)` is how different two squares are. If a square is **more than 40** different, it counts as *changed*. If more than 5 squares changed, something is there.
+
+**Your task:** fill in the blank with `40`, then run it. (Simulator: start with **Nothing** on the camera, then change it to **Ball** while it runs.)
+"""
+    hints = ["The gap between two squares has to be bigger than a number.", "Type `40`."]
+    success = "Your Pi notices when something appears. That's a **sensor** made from a camera."
+    demo_events = ["0 show nothing", "1.5 show ball"]
+      [[item.lesson.steps.checks]]
+      type = "runs_ok"
+      label = "Your program runs"
+      [[item.lesson.steps.checks]]
+      type = "output_contains"
+      label = "It sees an empty space"
+      value = "Nothing there"
+      [[item.lesson.steps.checks]]
+      type = "output_contains"
+      label = "It notices something appear"
+      value = "Something is there"
+
+    [[item.lesson.steps]]
+    title = "What is it? A prediction"
+    support = "scaffolded"
+    starter_mode = "replace"
+    starter = '''
+from pipath_camera import Camera
+from time import sleep
+import json
+
+cam = Camera()
+
+# Training examples made earlier (pictures of a ball and a box, with their labels)
+with open("examples.json") as f:
+    examples = json.load(f)
+
+def distance(a, b):
+    total = 0
+    for x, y in zip(a, b):
+        total = total + abs(x - y)
+    return total
+
+def classify(pixels):
+    """Find the example that looks most like these pixels, and return its label."""
+    best_label = None
+    best_distance = None
+    for ex in examples:
+        d = distance(pixels, ex["pixels"])
+        if best_distance is None or d < ___:
+            best_distance = d
+            best_label = ex["label"]
+    return best_label
+
+def snap():
+    """Take a 16 x 16 picture and join its rows into one list of 256 numbers."""
+    grid = cam.capture_grid(16, 16)
+    pixels = []
+    for row in grid:
+        pixels = pixels + row
+    return pixels
+
+sleep(0.5)
+print("Looking...")
+guess = classify(snap())
+print("I think it's a", guess)
+'''
+    fill = ["best_distance"]
+    text = """
+A model needs **training data**. This file, `examples.json`, has 10 pictures: 5 of a **ball** and 5 of a **box**, each with its label. (The file is added for you, next to your program.)
+
+`classify()` compares a new picture with **every** training example and finds the **closest** one. Its label is the **prediction**.
+
+**Your task:** fill in the blank so a new example wins if its distance `d` is **smaller** than the best so far. Run it with a **Ball** in front of the camera, then again with a **Box**.
+"""
+    hints = ["We keep the smallest distance so far in `best_distance`.", "The line is `if best_distance is None or d < best_distance:`"]
+    success = "Your Pi is recognising things it has never seen before. That's machine learning!"
+    demo_files = ["c2/examples.json"]
+    demo_events = ["0.1 show ball"]
+      [[item.lesson.steps.checks]]
+      type = "runs_ok"
+      label = "Your program runs"
+      [[item.lesson.steps.checks]]
+      type = "output_contains"
+      label = "It makes a guess"
+      value = "I think it's a"
+      [[item.lesson.steps.checks]]
+      type = "confirm"
+      label = "It guessed a box for a box, too"
+
+[[item]]
+id = "combine"
+section = "prototype"
+kind = "lesson"
+title = "c) Combine control and vision"
+summary = "Teach the bin with the camera, let it open the lid, then score how often it's right."
+  [item.lesson]
+  title = "c) Combine control and vision"
+  file_name = "smart_bin_vision.py"
+  requires_gpio = true
+  requires_camera = true
+  intro = """
+## The camera controls the bin
+
+Now put it together: the **camera** (input) feeds a **model** (process) that decides whether to run the **lid** (output).
+
+Keep it simple: the bin learns to tell **a box** (cardboard) from **nothing**. When it sees a box, the lid opens. Then you'll **test it** and find out where it goes wrong.
+
+**In the Simulator**, choose objects on the camera panel while the program runs. On your **Raspberry Pi**, hold real objects in front of the Pi camera. Use only clean objects your facilitator gave you: **never sharp, dirty or hazardous rubbish**. Turn the Pi off before changing wires.
+"""
+  outro = """
+## A bin that sees and decides
+
+Your **program** controls the lid (you wrote that rule). The **model** decides *what it is looking at* (it learned that from the examples *you* showed it). Together they made a decision.
+
+**Where could it go wrong?** Did it call a ball a box? A ball and a box look alike to a camera that only sees brightness, and the bin only learned a **box** and **nothing**. It had never been shown a ball, so it had no way to say "I don't know". A model only knows what you showed it.
+"""
+    [[item.lesson.wiring]]
+    part = "Lid servo"
+    kind = "servo"
+    pin = 12
+    connect = "Signal wire (orange or yellow) → GPIO 12 (physical pin 32). Power wire (red) → 5V (pin 2). Ground wire (brown or black) → GND (pin 6)."
+    [[item.lesson.wiring]]
+    part = "Pi camera (attachment F)"
+    connect = "Already fitted in attachment F. Don't connect or disconnect the ribbon cable while the Pi is on."
+
+    [[item.lesson.steps]]
+    title = "Teach it, then let it look"
+    support = "scaffolded"
+    starter_mode = "replace"
+    starter = '''
+from gpiozero import AngularServo
+from pipath_camera import Camera
+from time import sleep
+
+lid = AngularServo(12, min_angle=0, max_angle=180)
+cam = Camera()
+examples = []                     # the training data: (numbers, label)
+
+def snap():
+    """Take a 16 x 16 picture and join its rows into one list of 256 numbers."""
+    grid = cam.capture_grid(16, 16)
+    return [value for row in grid for value in row]
+
+def distance(a, b):
+    total = 0
+    for x, y in zip(a, b):
+        total = total + abs(x - y)
+    return total
+
+def classify(pixels):
+    """The label of the training example that looks most like this picture."""
+    best_label = None
+    best_distance = None
+    for numbers, label in examples:
+        d = distance(pixels, numbers)
+        if best_distance is None or d < best_distance:
+            best_distance = d
+            best_label = label
+    return best_label
+
+def learn(label, how_many):
+    print("Show the camera:", label, "(3 seconds to get ready)")
+    sleep(3)
+    for i in range(how_many):
+        examples.append((snap(), label))
+        sleep(0.5)
+    print("Learned", how_many, "pictures of", label)
+
+def open_lid():
+    lid.angle = 0
+    print("Lid open")
+
+def close_lid():
+    lid.angle = 90
+    print("Lid closed")
+
+close_lid()
+sleep(0.5)
+learn("box", 4)
+learn("nothing", ___)
+
+print("Now watching...")
+for look in range(6):
+    thing = classify(snap())
+    print("I see:", thing)
+    if thing == "box":
+        open_lid()
+        sleep(2)
+        close_lid()
+    sleep(1)
+lid.detach()
+'''
+    fill = ["4"]
+    text = """
+This time the bin **teaches itself**. `learn("box", 4)` takes 4 pictures of a box and stores them with the label `box`. Then it learns what **nothing** looks like. After that, every look is a **prediction**, and **your rule** decides what the lid does: `if thing == "box"`.
+
+**Your task:** fill in the blank so it learns 4 pictures of nothing too. Run it. Follow the messages: hold a **box** in front of the camera first, then take it away, then bring a box back in. (Simulator: choose **Box**, then **Nothing**, then **Box** again on the camera panel.)
+"""
+    hints = ["The first one is `learn(\"box\", 4)`. Do the same number for nothing.", "Type `4`."]
+    success = "The camera decides, and the lid obeys."
+    demo_events = ["0.1 show box", "5.8 show nothing", "11.0 show box", "13.5 show nothing"]
+      [[item.lesson.steps.checks]]
+      type = "runs_ok"
+      label = "Your program runs"
+      [[item.lesson.steps.checks]]
+      type = "output_contains"
+      label = "It learned what a box looks like"
+      value = "Learned 4 pictures of box"
+      [[item.lesson.steps.checks]]
+      type = "output_contains"
+      label = "It learned what nothing looks like"
+      value = "Learned 4 pictures of nothing"
+      [[item.lesson.steps.checks]]
+      type = "output_contains"
+      label = "The lid opens when it sees a box"
+      value = "Lid open"
+      [[item.lesson.steps.checks]]
+      type = "confirm"
+      label = "The real lid opened for a box and stayed shut for nothing"
+
+    [[item.lesson.steps]]
+    title = "Score it: right or wrong?"
+    support = "brief"
+    starter_mode = "keep"
+    starter = '''
+from pipath_camera import Camera
+from time import sleep
+
+cam = Camera()
+examples = []
+
+def snap():
+    grid = cam.capture_grid(16, 16)
+    return [value for row in grid for value in row]
+
+def distance(a, b):
+    total = 0
+    for x, y in zip(a, b):
+        total = total + abs(x - y)
+    return total
+
+def classify(pixels):
+    best_label = None
+    best_distance = None
+    for numbers, label in examples:
+        d = distance(pixels, numbers)
+        if best_distance is None or d < best_distance:
+            best_distance = d
+            best_label = label
+    return best_label
+
+def learn(label, how_many):
+    print("Show the camera:", label, "(3 seconds to get ready)")
+    sleep(3)
+    for i in range(how_many):
+        examples.append((snap(), label))
+        sleep(0.5)
+    print("Learned", how_many, "pictures of", label)
+
+sleep(0.5)
+learn("box", 4)
+learn("nothing", 4)
+
+# TODO: look 6 times. Each time, print the bin's guess, then use input() to ask what is REALLY there
+#       (type box or nothing, or whatever it really is). Count how many guesses were right.
+# TODO: print "Right: 4 of 6" (with your numbers)
+'''
+    demo = '''
+from pipath_camera import Camera
+from time import sleep
+
+cam = Camera()
+examples = []
+
+def snap():
+    grid = cam.capture_grid(16, 16)
+    return [value for row in grid for value in row]
+
+def distance(a, b):
+    total = 0
+    for x, y in zip(a, b):
+        total = total + abs(x - y)
+    return total
+
+def classify(pixels):
+    best_label = None
+    best_distance = None
+    for numbers, label in examples:
+        d = distance(pixels, numbers)
+        if best_distance is None or d < best_distance:
+            best_distance = d
+            best_label = label
+    return best_label
+
+def learn(label, how_many):
+    print("Show the camera:", label, "(3 seconds to get ready)")
+    sleep(3)
+    for i in range(how_many):
+        examples.append((snap(), label))
+        sleep(0.5)
+    print("Learned", how_many, "pictures of", label)
+
+sleep(0.5)
+learn("box", 4)
+learn("nothing", 4)
+
+right = 0
+for look in range(6):
+    guess = classify(snap())
+    truth = input("I think it's " + guess + ". What is it really? ")
+    if guess == truth:
+        right = right + 1
+    sleep(1)
+
+print("Right:", right, "of 6")
+'''
+    text = """
+**Goal:** test the bin like a scientist. Look **6 times**, with different things in front of the camera (a box, nothing, and something it has **never seen**, like a ball). Each time:
+
+1. print the bin's **guess**
+2. use `input()` to ask **you** what is really there, and type the real answer
+3. count how many guesses were **right**
+
+At the end, print `Right: 4 of 6` (with your numbers).
+
+**Try to fool it.** What does it say about a ball? Why? Write down what it got wrong in your test table.
+"""
+    hints = ["`truth = input(\"What is it really? \")` asks you to type.", "`if guess == truth:` then add 1 to your count."]
+    success = "Now you know how good your model is, and where it fails."
+    demo_events = ["0.1 show box", "5.8 show nothing", "11.0 show box", "13.0 show ball", "14.0 show nothing", "15.0 show ball"]
+    demo_input = "box\nnothing\nbox\nball\nnothing\nball\n"
+      [[item.lesson.steps.checks]]
+      type = "runs_ok"
+      label = "Your program runs"
+      [[item.lesson.steps.checks]]
+      type = "output_regex"
+      label = "It prints a score"
+      value = '''Right:\s*\d+\s*of\s*6'''
+      [[item.lesson.steps.checks]]
+      type = "code_regex"
+      label = "You ask what is really there with input()"
+      value = '''input\s*\('''
+      [[item.lesson.steps.checks]]
+      type = "confirm"
+      label = "I tried something the bin had never seen, and I can say what happened"
+
+[[item]]
+id = "test-log"
+section = "prototype"
+kind = "guide"
+title = "Test and record"
+summary = "Different objects and lighting: what did the bin get right and wrong?"
+  [item.guide]
+  [[item.guide.steps]]
+  title = "Make a test table"
+  text = """
+On paper, make a table:
+
+| Object | Lighting | What I expected | What the bin did | Right or wrong? |
+|---|---|---|---|---|
+
+Test your bin with **different objects** and **different lighting** (the room light on, the room light off, a torch on the side).
+"""
+  check = "My test table is ready"
+  [[item.guide.steps]]
+  title = "Run your tests"
+  text = """
+Run your vision program for each row of your table. Write down what happened.
+
+Try to **fool** your bin: hold things at a different angle, put your hand in front, move the camera a little.
+
+**Safety:** only use clean test objects your facilitator gave you.
+"""
+  tip = "A model that works perfectly on your desk may fail under a different light. That's not a mistake in your code: it's a limit of the training data."
+  check = "I tested at least 6 different things and wrote down the results"
+  [[item.guide.steps]]
+  title = "What did you find?"
+  text = """
+Look at your table.
+
+- What did the bin get **right** most often? Why?
+- What did it get **wrong**? Was it the **model** (it guessed wrong) or **your rule** (it guessed right but you told the lid to do the wrong thing)?
+- What **one change** to the training data would help most?
+"""
+  check = "I can explain one thing it got wrong, and why"
+
+# ---------------------------------------------------------------- WRAP UP
+
+[[item]]
+id = "pack-up"
+section = "wrap-up"
+kind = "guide"
+title = "Pack up"
+summary = "Save, photograph, put everything away."
+  [item.guide]
+  [[item.guide.steps]]
+  title = "Save and photograph"
+  text = """
+- Your programs are saved on this Pi as you go. Press **Menu > Save my work to a file** on the start screen if you want a copy on a USB stick.
+- Take a **photo** of your finished bin.
+"""
+  check = "I saved my work and took a photo"
+  [[item.guide.steps]]
+  title = "Put everything away"
+  text = """
+1. **Shut the Pi down** from the menu (don't just pull the plug), then disconnect power.
+2. Return all the electronics, the camera and the tools to the kits and trays.
+3. Tidy your workstation.
+4. Leave your bin where your facilitator tells you.
+"""
+  check = "Everything is back in the kit"
+
+[[item]]
+id = "reflect"
+section = "wrap-up"
+kind = "guide"
+title = "Reflect and survey"
+summary = "Where does the program decide, and where does the model?"
+  [item.guide]
+  [[item.guide.steps]]
+  title = "Demo to a partner"
+  text = """
+Show your bin to a partner or a small group.
+
+**Talk about:**
+- Where does **your program** control the bin?
+- Where does the **machine-learning model** make the decision?
+- **How could it be wrong?** What would you change to make it fairer or safer?
+"""
+  check = "I showed my bin and talked about it"
+  [[item.guide.steps]]
+  title = "The BNTS student survey"
+  text = """
+Your facilitator will show you the **BNTS student survey** (a QR code or a link). It takes a couple of minutes, and it helps make the next workshop better.
+"""
+  check = "I did the survey"

@@ -1,9 +1,8 @@
-// Playwright drives the real site in Chromium: the real Go server in dev mode as the school server, and a second
-// copy as a student Pi that passes classes on to it. Run: npm run e2e
+// Playwright drives the real site in Chromium, against the real Go program in dev mode (the same program a Pi runs).
+// Run: npm run e2e
 import { defineConfig } from "@playwright/test";
 
 const PORT = Number(process.env.E2E_PORT) || 8543;
-const PI_PORT = Number(process.env.E2E_PI_PORT) || 8546; // a student Pi, for tests/e2e/student-pi.spec.js
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -14,7 +13,6 @@ export default defineConfig({
   globalSetup: "./tests/e2e/global-setup.js",
   use: {
     baseURL: `http://localhost:${PORT}`,
-    storageState: "test-results/student.json",
     trace: "retain-on-failure",
     launchOptions: process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {},
   },
@@ -23,12 +21,6 @@ export default defineConfig({
     {
       command: `go run ./cmd/circuitpathways -dev -addr :${PORT}`,
       url: `http://localhost:${PORT}/healthz`,
-      reuseExistingServer: false,
-      timeout: 180_000,
-    },
-    {
-      command: `go run ./cmd/circuitpathways -dev -mode student-pi -addr :${PI_PORT} -school http://localhost:${PORT}`,
-      url: `http://localhost:${PI_PORT}/healthz`,
       reuseExistingServer: false,
       timeout: 180_000,
     },

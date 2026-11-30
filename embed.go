@@ -13,6 +13,12 @@ var siteFiles embed.FS
 //go:embed content/arduinopath
 var contentFiles embed.FS
 
+//go:embed content/courses
+var courseFiles embed.FS
+
+// Courses is the courses that come with the program (the content/courses folder).
+func Courses() fs.FS { return sub(courseFiles, "content/courses") }
+
 // Site is the website (the site folder).
 func Site() fs.FS { return sub(siteFiles, "site") }
 

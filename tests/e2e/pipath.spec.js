@@ -1,18 +1,13 @@
-// A student's first PiPath lesson in the browser: profile, setup, picker, an activity, Run,
+// A student's first PiPath lesson in the browser: the picker, an activity, Run,
 // the checklist, the Coach, Watch the goal, and the on-screen board.
 import { test, expect } from "@playwright/test";
+import { openPiPath } from "./helpers.js";
 
 const SIZE = { width: 1366, height: 768 };
 
 async function newStudent(page, name) {
-  await page.goto("/pipath/");
-  const newBtn = page.getByRole("button", { name: "I'm new here" });
-  await expect(newBtn.or(page.getByLabel("Your first name"))).toBeVisible({ timeout: 15_000 });
-  if (await newBtn.isVisible().catch(() => false)) await newBtn.click();
-  await page.getByLabel("Your first name").fill(name);
-  await page.getByLabel("Your school").fill("Test School");
-  await page.getByRole("button", { name: "Next" }).click();
-  await expect(page.getByText(`Nice to meet you, ${name}!`)).toBeVisible();
+  await openPiPath(page, name);
+  await expect(page.getByText("Getting started projects")).toBeVisible();
 }
 
 test("a student's first PiPath activity", async ({ page }) => {
@@ -22,11 +17,8 @@ test("a student's first PiPath activity", async ({ page }) => {
   await page.setViewportSize(SIZE);
 
   await newStudent(page, "Mia");
-  await page.getByText("Beginner", { exact: true }).first().click();
-  await page.getByRole("button", { name: "Let's go!" }).click();
 
-  // the picker: Free Play first, then the activities
-  await expect(page.locator(".card").first()).toHaveClass(/free/);
+  // the picker is "Getting started projects": the activities (Free Play is on the start screen)
   await expect(page.locator(".card[data-id]")).toHaveCount(28);
   await expect(page.locator('.card[data-id="m2_turtle"]')).toBeDisabled();
   await page.screenshot({ path: "test-results/screenshots/pipath-picker.png" });
@@ -71,7 +63,6 @@ test("a hardware activity: the board shows the program's LEDs and a button works
   page.on("pageerror", (e) => problems.push(e.message));
   await page.setViewportSize(SIZE);
   await newStudent(page, "Noor");
-  await page.getByRole("button", { name: "Let's go!" }).click();
   await page.locator('.card[data-id="a1_traffic"]').click();
   await page.getByRole("button", { name: /Start step 1/ }).click();
   // Watch the goal: the Red LED glows on the board
@@ -88,8 +79,7 @@ test("typing an answer to input(), Advanced shows just the goal, and Free Play a
   page.on("pageerror", (e) => problems.push(e.message));
   await page.setViewportSize(SIZE);
   await newStudent(page, "Omar");
-  await page.getByText("Advanced", { exact: true }).first().click();
-  await page.getByRole("button", { name: "Let's go!" }).click();
+  await page.getByLabel("Help level").selectOption("advanced");
 
   // Advanced: "Jump to the challenge" is offered, and the step shows the goal first
   await page.locator('.card[data-id="s2_pibot"]').click();
@@ -107,8 +97,9 @@ test("typing an answer to input(), Advanced shows just the goal, and Free Play a
   await expect(page.locator(".console-out")).toContainText("Hello, Omar!");
 
   // Free Play: add an LED and run it; the board shows it
-  await page.getByRole("button", { name: "◂ Activities" }).click();
-  await page.locator("#free-play").click();
+  await page.getByRole("button", { name: "◂ Back" }).click();
+  await expect(page.locator(".card[data-id]").first()).toBeVisible();
+  await page.goto("/pipath/#/free");
   await page.getByRole("button", { name: "LED", exact: true }).click();
   await expect(page.locator("#code")).toHaveValue(/LED\(17\)/);
   await page.locator("#run").click();
@@ -121,8 +112,7 @@ test("a runaway loop is stopped and explained, the button works, and work can be
   page.on("pageerror", (e) => problems.push(e.message));
   await page.setViewportSize(SIZE);
   await newStudent(page, "Lena");
-  await page.getByRole("button", { name: "Let's go!" }).click();
-  await page.locator("#free-play").click();
+  await page.goto("/pipath/#/free");
 
   // Button: pressing it on the board runs the program's when_pressed
   await page.locator("#code").fill('from gpiozero import Button\nfrom signal import pause\nb = Button(23)\nb.when_pressed = lambda: print("Pressed!")\nprint("Ready")\npause()\n');

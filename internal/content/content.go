@@ -10,6 +10,7 @@ package content
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"path"
@@ -160,6 +161,8 @@ type Catalogue struct {
 	Curriculum Curriculum          `json:"curriculum"`
 	Boards     []Board             `json:"-"`
 	Projects   []Project           `json:"-"`
+
+	schemas map[string]*jsonschema.Schema
 }
 
 // BoardKeywords can be used in a project's boards list instead of board ids.
@@ -222,7 +225,7 @@ func Load(fsys fs.FS) (*Catalogue, []Problem) {
 		l.problem("schema", "%v", err)
 		return &Catalogue{Parts: map[string]PartInfo{}, Kit: Kit{Parts: map[string]int{}}}, l.problems
 	}
-	c := &Catalogue{Parts: map[string]PartInfo{}, Kit: Kit{Name: "Class kit", Parts: map[string]int{}}}
+	c := &Catalogue{Parts: map[string]PartInfo{}, Kit: Kit{Name: "Class kit", Parts: map[string]int{}}, schemas: l.schemas}
 
 	var tiers struct{ Tiers []Tier }
 	if l.read("tiers.json", "tiers", &tiers) {
@@ -317,6 +320,37 @@ func (l *loader) checkProject(c *Catalogue, p ProjectSummary, file string) strin
 	if slices.ContainsFunc(c.Projects, func(q Project) bool { return q.ID == p.ID }) {
 		return fmt.Sprintf("another project already has the id %q", p.ID)
 	}
+	return checkProjectContent(c, p)
+}
+
+// ValidateProject checks an ArduinoPath project that doesn't live in the projects folder (a course's task)
+// against the project schema and the rest of the content (its tier, boards, parts and curriculum topics).
+func (c *Catalogue) ValidateProject(raw []byte) error {
+	s := c.schemas["project"]
+	if s == nil {
+		return errors.New("the project schema isn't loaded")
+	}
+	inst, err := jsonschema.UnmarshalJSON(bytes.NewReader(raw))
+	if err != nil {
+		return fmt.Errorf("not valid JSON: %v", err)
+	}
+	if err := s.Validate(inst); err != nil {
+		return errors.New(strings.Join(strings.Fields(strings.ReplaceAll(validationMessage(err), "\n", "; ")), " "))
+	}
+	var p ProjectSummary
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return err
+	}
+	if slices.ContainsFunc(c.Projects, func(q Project) bool { return q.ID == p.ID }) {
+		return fmt.Errorf("another project already has the id %q", p.ID)
+	}
+	if msg := checkProjectContent(c, p); msg != "" {
+		return errors.New(msg)
+	}
+	return nil
+}
+
+func checkProjectContent(c *Catalogue, p ProjectSummary) string {
 	if p.ID == "freeplay" {
 		return "\"freeplay\" is kept for Free Play; pick another id"
 	}

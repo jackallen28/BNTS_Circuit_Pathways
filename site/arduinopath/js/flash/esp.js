@@ -15,7 +15,7 @@ async function load() {
  * @param {{baud?: number, onProgress?: (pct: number, what: string) => void, onLog?: (s: string) => void,
  *   mustBe?: string, notYours?: string, onChip?: (c: {chip: string, mac: string}) => void}} opts
  *   mustBe: the MAC address of the only board this may flash (a student's own school board); notYours: what to say if
- *   it's another one. onChip hears which chip and MAC address it found (the teacher portal records it).
+ *   it's another one. onChip hears which chip and MAC address it found (a caller can note which chip it is).
  * @returns {Promise<{chip: string, mac: string}>}
  */
 export async function flashEsp(portId, files, { baud = 460800, onProgress = () => {}, onLog = () => {}, mustBe = "", notYours = "", onChip = () => {} } = {}) {

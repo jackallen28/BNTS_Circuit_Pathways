@@ -1,0 +1,158 @@
+# Pieces every course can use. See tools/build_courses.py.
+#
+# [snippets]  text that {{snip:name}} puts into a course.
+# [modules]   a part of a smart bin's circuit: its parts and wires for the breadboard, and the sentence the Wiring
+#             Wizard shows. A project lists  modules = ["servo", "sonar"]  and they are numbered in that order.
+
+[snippets]
+
+measure_cm = '''
+long measureCm() {
+  // Send a 10 microsecond ping...
+  digitalWrite(TRIG_PIN, LOW);
+  delayMicroseconds(2);
+  digitalWrite(TRIG_PIN, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG_PIN, LOW);
+  // ...and time how long the echo takes to come back.
+  long duration = pulseIn(ECHO_PIN, HIGH, 30000);
+  return duration / 58;  // sound travels 1 cm there and back in about 58 microseconds
+}
+'''
+
+# the pretend sensor in the simulator: how far away is "something"? (echo time in microseconds: 58 per cm)
+# 4640 = 80 cm (nothing near), 1740 = 30 cm, 580 = 10 cm, 290 = 5 cm
+
+
+[modules.servo]
+title = "The lid servo"
+text = "The servo is the motor that lifts the lid. In your bin it is already fitted in the top unit D: plug its three wires into your board. Brown (or black) goes to the blue (−) rail, orange (or yellow) goes to {{pin:SERVO_PIN}}, and red is power. This part needs 5V. On a 5V board (Uno, Nano, Mega) it uses the red (+) rail. On an ESP board the rail is only 3.3V, so its red wire goes straight to {{5V}} on the board."
+parts = [ { id = "servo", type = "servo", label = "lid servo", offboard = { x = 340, y = 70 } } ]
+wires = [
+  { from = "part:servo:signal", to = "pin:SERVO_PIN" },
+  { from = "part:servo:power", to = "BP15", when = "5v" },
+  { from = "part:servo:power", to = "board:5V", when = "3v3" },
+  { from = "part:servo:gnd", to = "BN18" },
+]
+
+[modules.sonar]
+title = "The ultrasonic distance sensor"
+text = "Push the distance sensor's four pins into J20 to J23, facing out from the breadboard. (In your bin it is attachment E: ask your facilitator which way it points.) Wire {{pin:TRIG_PIN}} to G21 (Trig) and a black wire from F23 (Gnd) to the blue (−) rail. The sensor needs 5V: on a 5V board a red wire goes from F20 to the red (+) rail, and Echo goes straight to {{pin:ECHO_PIN}} from H22. ⚠ On an ESP board, the red wire goes from F20 to {{5V}}, and Echo's 5V would hurt the pin, so it goes through two 10kΩ resistors that halve it: one from G22 across the gap to E22, one from D22 to D26, a black wire from A26 to the blue (−) rail, and a wire from C22 to {{pin:ECHO_PIN}}."
+parts = [
+  { id = "sonar", type = "hc-sr04", label = "distance sensor", at = "J20" },
+  { id = "div1", type = "resistor-10k", label = "10kΩ", at = "E22", rotate = 270, when = "3v3" },
+  { id = "div2", type = "resistor-10k", label = "10kΩ", at = "D22", when = "3v3" },
+]
+wires = [
+  { from = "F20", to = "BP17", when = "5v" },
+  { from = "F20", to = "board:5V", when = "3v3" },
+  { from = "pin:TRIG_PIN", to = "G21" },
+  { from = "pin:ECHO_PIN", to = "H22", when = "5v" },
+  { from = "F23", to = "BN20" },
+  { from = "pin:ECHO_PIN", to = "C22", when = "3v3" },
+  { from = "A26", to = "BN22", when = "3v3" },
+]
+
+[modules.button]
+title = "The push-button"
+text = "Press the button into the middle of the breadboard so it sits across the gap: its legs go in F14, F16, E14 and E16. Add a wire from {{pin:BUTTON_PIN}} to J14, and a black wire from A16 to the blue (−) rail. (The code turns on the pin's pull-up, so no resistor is needed.)"
+parts = [ { id = "b1", type = "button", label = "button", at = "F14" } ]
+wires = [ { from = "pin:BUTTON_PIN", to = "J14" }, { from = "A16", to = "BN14" } ]
+
+[modules.led]
+title = "The LED"
+text = "Push the LED into holes H2 and H3, with the long leg (+) in H3. Put a 220Ω resistor from G2 across the gap to E2. Add a wire from {{pin:LED_PIN}} to J3, and a black wire from A2 to the blue (−) rail at the bottom."
+parts = [
+  { id = "led", type = "led", color = "red", label = "LED", at = "H2" },
+  { id = "r-led", type = "resistor-220", label = "220Ω", at = "E2", rotate = 270 },
+]
+wires = [ { from = "pin:LED_PIN", to = "J3" }, { from = "A2", to = "BN2" } ]
+
+[modules.led_green]
+title = "The first LED"
+text = "Push the green LED into holes H2 and H3, with the long leg (+) in H3. Put a 220Ω resistor from G2 across the gap to E2. Add a wire from {{pin:LED_GREEN}} to J3, and a black wire from A2 to the blue (−) rail at the bottom."
+parts = [
+  { id = "green", type = "led", color = "green", label = "first LED", at = "H2" },
+  { id = "r-green", type = "resistor-220", label = "220Ω", at = "E2", rotate = 270 },
+]
+wires = [ { from = "pin:LED_GREEN", to = "J3" }, { from = "A2", to = "BN2" } ]
+
+[modules.led_red]
+title = "The second LED"
+text = "Push the red LED into holes H10 and H11, with the long leg (+) in H11. Put a 220Ω resistor from G10 across the gap to E10. Add a wire from {{pin:LED_RED}} to J11, and a black wire from A10 to the blue (−) rail at the bottom."
+parts = [
+  { id = "red", type = "led", color = "red", label = "second LED", at = "H10" },
+  { id = "r-red", type = "resistor-220", label = "220Ω", at = "E10", rotate = 270 },
+]
+wires = [ { from = "pin:LED_RED", to = "J11" }, { from = "A10", to = "BN9" } ]
+
+[modules.buzzer]
+title = "The buzzer"
+text = "The buzzer sits beside the breadboard. Connect its + leg (the red wire, or the leg marked +) to {{pin:BUZZER_PIN}}, and its − leg (the black wire) to the blue (−) rail."
+parts = [ { id = "bz", type = "buzzer", label = "buzzer", offboard = { x = 350, y = 0 } } ]
+wires = [ { from = "part:bz:positive", to = "pin:BUZZER_PIN" }, { from = "part:bz:negative", to = "BN21" } ]
+
+
+# ---------------------------------------------------------------- guides every Arduino or ESP bin course shares
+
+[guides.assemble_e]
+  [[guides.assemble_e.steps]]
+  title = "Lay out the parts"
+  text = """
+Open your smart bin kit and find the parts, A to F:
+
+- **A**: the base
+- **B**: the two long panels
+- **C**: the two short panels
+- **D**: the top unit, already put together, with the servo and lid
+- **E**: the ultrasonic sensor attachment
+- **F**: the camera attachment (not used today)
+
+Have the **assembly instruction sheet** (A4) in front of you.
+"""
+  [[guides.assemble_e.steps]]
+  title = "Build the box"
+  text = """
+Follow the sheet:
+
+1. Stand the **long panels (B)** and **short panels (C)** up on the **base (A)**.
+2. Lower the pre-assembled **top unit (D)** on.
+3. Fit **attachment E** (the ultrasonic sensor).
+
+Don't force anything. If a piece won't fit, check you've got it the right way round, or ask a facilitator.
+"""
+  tip = "Think about which way the sensor points. It decides what the sensor can see."
+  [[guides.assemble_e.steps]]
+  title = "Connect the servo and test it"
+  text = """
+Plug the servo in the top unit D into your board. The wiring for each part is in the **Wiring Wizard** of each project, so you can do it a part at a time.
+
+Then run a servo test and check the real lid lifts and closes.
+"""
+  check = "The lid opens and closes"
+
+[guides.pack_up]
+  [[guides.pack_up.steps]]
+  title = "Save and photograph"
+  text = """
+- Your work is saved on this Pi as you go. Press **Menu > Save my work to a file** on the start screen if you want a copy on a USB stick.
+- Take a **photo** of your finished bin.
+"""
+  check = "I saved my work and took a photo"
+  [[guides.pack_up.steps]]
+  title = "Put everything away"
+  text = """
+1. **Unplug** the power and the USB cable.
+2. Return all the electronics and tools to the kits and trays.
+3. Tidy your workstation.
+4. Leave your bin where your facilitator tells you.
+"""
+  check = "Everything is back in the kit"
+
+[guides.survey]
+  [[guides.survey.steps]]
+  title = "The BNTS student survey"
+  text = """
+Your facilitator will show you the **BNTS student survey** (a QR code or a link). It takes a couple of minutes, and it helps make the next workshop better.
+"""
+  check = "I did the survey"

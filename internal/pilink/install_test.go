@@ -74,21 +74,24 @@ func TestInstallerRunsAndMakesWorkingFiles(t *testing.T) {
 	if err != nil {
 		t.Fatalf("installer failed: %v\n%s", err, out)
 	}
-	for _, f := range []string{"opt/circuitpathways-pi/circuitpathways_pi.py", "etc/circuitpathways-pi.conf", "etc/circuitpathways-pi.id", "usr/local/bin/pilink", "boot/firmware/PI-LINK-ID.txt"} {
+	for _, f := range []string{"opt/circuitpathways-pi/circuitpathways_pi.py", "etc/circuitpathways-pi.conf", "etc/circuitpathways-pi.id", "usr/local/bin/pilink", "usr/share/applications/circuitpathways.desktop", "etc/xdg/autostart/circuitpathways.desktop"} {
 		if _, err := os.Stat(filepath.Join(root, f)); err != nil {
 			t.Errorf("missing %s", f)
 		}
 	}
 	// The Raspberry Pi version: shortcuts that open the site in Chromium, linked to this Pi.
 	for _, f := range []string{"etc/circuitpathways-pi.site", "usr/local/bin/circuitpathways", "usr/share/applications/circuitpathways.desktop",
-		"usr/share/applications/circuitpathways-pipath.desktop", "usr/share/applications/circuitpathways-arduinopath.desktop", "usr/share/icons/hicolor/scalable/apps/circuitpathways.svg"} {
+		"usr/share/icons/hicolor/scalable/apps/circuitpathways.svg"} {
 		if _, err := os.Stat(filepath.Join(root, f)); err != nil {
 			t.Errorf("missing %s", f)
 		}
 	}
-	desk, _ := os.ReadFile(filepath.Join(root, "usr/share/applications/circuitpathways-pipath.desktop"))
-	if !strings.Contains(string(desk), "Exec=/usr/local/bin/circuitpathways pipath") || !strings.Contains(string(desk), "Type=Application") {
-		t.Errorf("PiPath shortcut:\n%s", desk)
+	desk, _ := os.ReadFile(filepath.Join(root, "usr/share/applications/circuitpathways.desktop"))
+	if !strings.Contains(string(desk), "Exec=/usr/local/bin/circuitpathways home") || !strings.Contains(string(desk), "Type=Application") {
+		t.Errorf("Circuit Pathways shortcut:\n%s", desk)
+	}
+	if _, err := os.Stat(filepath.Join(root, "usr/share/applications/circuitpathways-pipath.desktop")); err == nil {
+		t.Error("there is one shortcut now: the start screen opens PiPath or ArduinoPath")
 	}
 	if site, _ := os.ReadFile(filepath.Join(root, "etc/circuitpathways-pi.site")); string(site) != "https://school.example.org\n" {
 		t.Errorf("site file: %q", site)
@@ -100,14 +103,14 @@ func TestInstallerRunsAndMakesWorkingFiles(t *testing.T) {
 	bin := filepath.Join(dir, "bin")
 	os.MkdirAll(bin, 0o755)
 	os.WriteFile(filepath.Join(bin, "chromium-browser"), []byte("#!/bin/sh\necho \"$@\"\n"), 0o755)
-	launch := exec.Command("bash", filepath.Join(root, "usr/local/bin/circuitpathways"), "pipath")
+	launch := exec.Command("bash", filepath.Join(root, "usr/local/bin/circuitpathways"), "home")
 	launch.Env = append(os.Environ(), "CP_ETC="+filepath.Join(root, "etc"), "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	got, err := launch.CombinedOutput()
 	id, _ := os.ReadFile(filepath.Join(root, "etc/circuitpathways-pi.id"))
-	if want := "--app=https://school.example.org/pipath/?pi=" + strings.TrimSpace(string(id)); err != nil || !strings.HasSuffix(strings.TrimSpace(string(got)), want) {
+	if want := "--app=https://school.example.org/?pi=" + strings.TrimSpace(string(id)); err != nil || !strings.HasSuffix(strings.TrimSpace(string(got)), want) {
 		t.Errorf("launcher: %v %q, want it to end with %q", err, got, want)
 	}
-	for _, want := range []string{"--no-first-run", "--password-store=basic", "--disk-cache-size="} {
+	for _, want := range []string{"--no-first-run", "--password-store=basic", "--disk-cache-size=", "--start-maximized"} {
 		if !strings.Contains(string(got), want) {
 			t.Errorf("launcher should pass %s, got %q", want, got)
 		}

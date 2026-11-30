@@ -147,20 +147,9 @@ func (s *Server) handlePiSend(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (s *Server) allowedBrowser(w http.ResponseWriter, r *http.Request) bool {
-	if !s.accessOK(r, bearer(r)) {
-		writeError(w, http.StatusUnauthorized, "no_class", "Your class has ended. Join again on the home page, or carry on without a class.")
-		return false
-	}
-	return true
-}
-
 // handlePiWatch: the browser's stream of what the Pi reports.
 func (s *Server) handlePiWatch(w http.ResponseWriter, r *http.Request) {
-	if !s.allowedBrowser(w, r) {
-		return
-	}
-	if s.limited(w, r, s.limits.join) { // pairing codes can't be guessed quickly
+	if s.limited(w, r, s.limits.pair) { // pairing codes can't be guessed quickly
 		return
 	}
 	l, p, err := s.Relay.Watch(r.URL.Query().Get("code"))
@@ -196,9 +185,6 @@ func (s *Server) handlePiWatch(w http.ResponseWriter, r *http.Request) {
 
 // handlePiCommand: the browser tells the Pi what to do with a pin.
 func (s *Server) handlePiCommand(w http.ResponseWriter, r *http.Request) {
-	if !s.allowedBrowser(w, r) {
-		return
-	}
 	if s.limited(w, r, s.limits.piCommand) {
 		return
 	}

@@ -1,0 +1,2122 @@
+{
+ "format": "circuitpathways-course",
+ "version": 1,
+ "id": "smart-bin-arduino",
+ "title": "Smart Bin: Arduino Workshop",
+ "subtitle": "Blocks or text code",
+ "author": "Banyule Nillumbik Tech School",
+ "level": "moderate",
+ "hardware": [
+  "arduino",
+  "esp"
+ ],
+ "minutes": 270,
+ "summary": "Build a bin that opens for a push-button or a hand, and works out how full it is. You wire each part, then code it, one challenge at a time.",
+ "learning_intention": "To create a closed-loop system using a range of inputs to control the operation of a smart bin.",
+ "kit": [
+  "Your Arduino board and a USB cable",
+  "The smart bin kit (parts A to F) and the assembly sheet",
+  "A push-button",
+  "The ultrasonic distance sensor (attachment E)",
+  "The servo in the top unit D",
+  "Optional extras: an LED and a buzzer for a 'bin full' warning"
+ ],
+ "sections": [
+  {
+   "id": "skill-up",
+   "title": "Skill up",
+   "minutes": 75,
+   "blurb": "Meet the board, then try the three parts you'll build the bin with: a button, a distance sensor and a servo.",
+   "items": [
+    "closed-loop",
+    "try-button",
+    "try-sonar",
+    "try-servo"
+   ]
+  },
+  {
+   "id": "build",
+   "title": "Build the bin",
+   "minutes": 15,
+   "blurb": "Follow the assembly sheet.",
+   "items": [
+    "assemble"
+   ]
+  },
+  {
+   "id": "prototype",
+   "title": "Prototyping: make it smart",
+   "minutes": 130,
+   "blurb": "Four challenges. Do a), b) and c), then combine them in d) or add your own ideas.",
+   "items": [
+    "a-button",
+    "b-hand",
+    "c-fill",
+    "d-combine"
+   ]
+  },
+  {
+   "id": "wrap-up",
+   "title": "Pack up and reflect",
+   "minutes": 25,
+   "items": [
+    "pack-up",
+    "reflect"
+   ]
+  }
+ ],
+ "items": {
+  "closed-loop": {
+   "kind": "guide",
+   "title": "How a smart bin thinks",
+   "summary": "Microcontrollers, pins, and the closed loop.",
+   "guide": {
+    "steps": [
+     {
+      "title": "What is a microcontroller?",
+      "text": "A **microcontroller** is a tiny computer on one chip. It's inside automatic doors, washing machines, car dashboards and sensor bins.\n\nAn Arduino board has **pins**. Each pin can be:\n- an **input**: it *listens* (a button, a distance sensor)\n- an **output**: it *acts* (an LED, a buzzer, a servo motor)\n\nPins are **digital** (on or off) or **analog** (a range of numbers, like how bright a light is).\n",
+      "tip": "Look at your board. Can you find the pins marked 2 to 13, and A0 to A5 (the analog pins)?"
+     },
+     {
+      "title": "The closed loop",
+      "text": "A smart bin is a **closed-loop system**. It keeps going round a loop:\n\n1. **Input**: a sensor notices something (a hand, a button press)\n2. **Process**: the code decides what to do (`if` the hand is close...)\n3. **Output**: something happens (the servo lifts the lid)\n4. **Feedback**: the result changes what the sensor sees next (the hand moves away, the lid closes)\n\n**Talk to a partner:** what is the input, the process, the output and the feedback in an automatic door?\n"
+     },
+     {
+      "title": "The code editor",
+      "text": "You'll write your code in the editor, as **blocks** or as **text**. Each project has a **Wiring Wizard** first: it shows you where each wire goes.\n\n- **Run** tries your code in the simulator, on the screen.\n- **Upload** sends it to your real board over the USB cable.\n\nNext up: three tiny projects to try the parts you'll use.\n",
+      "check": "I know how to Run and how to Upload"
+     }
+    ]
+   }
+  },
+  "try-button": {
+   "kind": "project",
+   "title": "Read a push-button",
+   "summary": "Print the button's state in the Serial Monitor.",
+   "project": {
+    "title": "Read a push-button",
+    "minutes": 20,
+    "concepts": [
+     "digital input",
+     "serial monitor",
+     "if"
+    ],
+    "intro": "Wire a push-button to your board and watch it in the Serial Monitor.",
+    "outro": "A **digital input** is either HIGH or LOW. With `INPUT_PULLUP`, an unpressed button reads HIGH, and pressing it reads LOW.",
+    "steps": [
+     {
+      "title": "Read the button",
+      "support": "guided",
+      "starter": "{{pins}}\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // listen to the button\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int state = digitalRead(___);\n  Serial.println(state);\n  delay(200);\n}\n",
+      "text": "`digitalRead(pin)` asks a pin: are you HIGH (1) or LOW (0)? The button is wired so it reads **1** when you leave it alone and **0** when you press it.\n\n**Your task:** fill in the blank so the code reads the button's pin, then Run it and press the button. (In the simulator, click the button on the board.)\n",
+      "hints": [
+       "The button's pin is called `BUTTON_PIN`.",
+       "Type `BUTTON_PIN` in the blank."
+      ],
+      "success": "Your board can feel a button press.",
+      "sim_ms": 3000,
+      "sim_events": [
+       {
+        "at_ms": 1000,
+        "set": {
+         "digital": {
+          "BUTTON_PIN": 0
+         }
+        }
+       },
+       {
+        "at_ms": 2000,
+        "set": {
+         "digital": {
+          "BUTTON_PIN": null
+         }
+        }
+       }
+      ],
+      "checks": [
+       {
+        "type": "serial_regex",
+        "label": "The Serial Monitor shows 1 (not pressed)",
+        "pattern": "(^|\\n)1\\r?\\n"
+       },
+       {
+        "type": "serial_regex",
+        "label": "The Serial Monitor shows 0 (pressed)",
+        "pattern": "(^|\\n)0\\r?\\n"
+       },
+       {
+        "type": "confirm",
+        "label": "I saw 0 when I pressed the button"
+       }
+      ],
+      "starter_mode": "replace",
+      "demo": "{{pins}}\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);  // listen to the button\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  int state = digitalRead(BUTTON_PIN);\n  Serial.println(state);\n  delay(200);\n}\n"
+     },
+     {
+      "title": "Say when it's pressed",
+      "support": "scaffolded",
+      "starter": "{{pins}}\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  if (digitalRead(BUTTON_PIN) == ___) {\n    Serial.println(\"Pressed!\");\n  }\n  delay(200);\n}\n",
+      "text": "An `if` runs its code only when something is true. `==` means \"is equal to\". Pressing the button makes the pin read **LOW**.\n\n**Your task:** fill in the blank so the Serial Monitor says `Pressed!` when you press the button.\n",
+      "hints": [
+       "An unpressed button reads HIGH. What does a pressed one read?",
+       "Type `LOW` in the blank."
+      ],
+      "success": "Your board makes a decision: **if** the button is pressed, it speaks up.",
+      "sim_ms": 3000,
+      "sim_events": [
+       {
+        "at_ms": 1000,
+        "set": {
+         "digital": {
+          "BUTTON_PIN": 0
+         }
+        }
+       },
+       {
+        "at_ms": 1500,
+        "set": {
+         "digital": {
+          "BUTTON_PIN": null
+         }
+        }
+       }
+      ],
+      "checks": [
+       {
+        "type": "serial_contains",
+        "label": "It says Pressed!",
+        "text": "Pressed!"
+       },
+       {
+        "type": "code_contains",
+        "label": "Your if uses == to compare",
+        "text": "=="
+       },
+       {
+        "type": "confirm",
+        "label": "It only says Pressed! while I press"
+       }
+      ],
+      "starter_mode": "replace",
+      "demo": "{{pins}}\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  if (digitalRead(BUTTON_PIN) == LOW) {\n    Serial.println(\"Pressed!\");\n  }\n  delay(200);\n}\n"
+     }
+    ],
+    "id": "smart-bin-arduino-try-button",
+    "tier": "challenge",
+    "boards": [
+     "all"
+    ],
+    "circuit": {
+     "breadboard": "half",
+     "parts": [
+      {
+       "id": "b1",
+       "type": "button",
+       "label": "button",
+       "at": "F14",
+       "step": 1
+      }
+     ],
+     "wires": [
+      {
+       "from": "board:GND",
+       "to": "BN1",
+       "step": 1
+      },
+      {
+       "from": "board:VCC",
+       "to": "BP1",
+       "step": 1
+      },
+      {
+       "from": "pin:BUTTON_PIN",
+       "to": "J14",
+       "step": 1
+      },
+      {
+       "from": "A16",
+       "to": "BN14",
+       "step": 1
+      }
+     ]
+    },
+    "wiring_steps": [
+     {
+      "title": "The push-button",
+      "text": "Unplug the USB cable before you change any wires. Plug it back in when you're done. Start with the power rails: a black wire from GND on your board to the blue (−) rail at the bottom of the breadboard, and a red wire from {{VCC}} to the red (+) rail. Press the button into the middle of the breadboard so it sits across the gap: its legs go in F14, F16, E14 and E16. Add a wire from {{pin:BUTTON_PIN}} to J14, and a black wire from A16 to the blue (−) rail. (The code turns on the pin's pull-up, so no resistor is needed.)"
+     }
+    ],
+    "parts": [
+     {
+      "type": "button"
+     }
+    ]
+   }
+  },
+  "try-sonar": {
+   "kind": "project",
+   "title": "Read the ultrasonic sensor",
+   "summary": "See how far away your hand is, in the Serial Monitor.",
+   "project": {
+    "title": "Read the ultrasonic sensor",
+    "minutes": 25,
+    "concepts": [
+     "distance sensor",
+     "functions",
+     "if"
+    ],
+    "intro": "Wire the distance sensor, then watch the distance to your hand in the Serial Monitor.",
+    "outro": "The sensor sends a squeak you can't hear and times the echo. **Sound travels about 1 cm every 58 millionths of a second**, so the time divided by 58 is the distance in centimetres.",
+    "steps": [
+     {
+      "title": "Measure the distance",
+      "support": "guided",
+      "starter": "{{pins}}\nvoid setup() {\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n  Serial.begin(9600);\n}\n\nlong measureCm() {\n  // Send a 10 microsecond ping...\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n  // ...and time how long the echo takes to come back.\n  long duration = pulseIn(ECHO_PIN, HIGH, 30000);\n  return duration / 58;  // sound travels 1 cm there and back in about 58 microseconds\n}\n\nvoid loop() {\n  long cm = measureCm();\n  Serial.print(___);\n  Serial.println(\" cm\");\n  delay(300);\n}\n",
+      "text": "The distance sensor works like a bat: it sends a squeak too high for us to hear, and times how long the echo takes to come back.\n\nThe `measureCm()` function does the measuring and saves the answer in `cm`. **Your task:** fill in the blank so the Serial Monitor shows `cm`, then Run and move your hand towards the sensor. (In the simulator, drag the distance slider.)\n",
+      "hints": [
+       "You want to print the distance.",
+       "The distance is saved in a variable called `cm`.",
+       "Type `cm` in the blank."
+      ],
+      "success": "Your board can measure how far away your hand is, with sound!",
+      "sim_ms": 3000,
+      "sim_events": [
+       {
+        "at_ms": 0,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 4640
+         }
+        }
+       },
+       {
+        "at_ms": 1000,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 1740
+         }
+        }
+       },
+       {
+        "at_ms": 2000,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 580
+         }
+        }
+       }
+      ],
+      "checks": [
+       {
+        "type": "serial_contains",
+        "label": "It measures 80 cm",
+        "text": "80 cm"
+       },
+       {
+        "type": "serial_contains",
+        "label": "It measures 10 cm",
+        "text": "10 cm"
+       },
+       {
+        "type": "confirm",
+        "label": "The distance changes when I move my hand"
+       }
+      ],
+      "starter_mode": "replace",
+      "demo": "{{pins}}\nvoid setup() {\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n  Serial.begin(9600);\n}\n\nlong measureCm() {\n  // Send a 10 microsecond ping...\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n  // ...and time how long the echo takes to come back.\n  long duration = pulseIn(ECHO_PIN, HIGH, 30000);\n  return duration / 58;  // sound travels 1 cm there and back in about 58 microseconds\n}\n\nvoid loop() {\n  long cm = measureCm();\n  Serial.print(cm);\n  Serial.println(\" cm\");\n  delay(300);\n}\n"
+     },
+     {
+      "title": "Close or clear?",
+      "support": "scaffolded",
+      "starter": "{{pins}}\nvoid setup() {\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n  Serial.begin(9600);\n}\n\nlong measureCm() {\n  // Send a 10 microsecond ping...\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n  // ...and time how long the echo takes to come back.\n  long duration = pulseIn(ECHO_PIN, HIGH, 30000);\n  return duration / 58;  // sound travels 1 cm there and back in about 58 microseconds\n}\n\nvoid loop() {\n  long cm = measureCm();\n  if (cm < ___) {\n    Serial.println(\"Something is close!\");\n  } else {\n    Serial.println(\"Clear\");\n  }\n  delay(300);\n}\n",
+      "text": "Now make a decision with the distance. `cm < 20` means \"closer than 20 centimetres\" (about a hand's width).\n\n**Your task:** fill in the blank so it says `Something is close!` when your hand is nearer than **20 cm**, and `Clear` when it isn't.\n",
+      "hints": [
+       "How close is close? About 20 cm.",
+       "Type `20` in the blank."
+      ],
+      "success": "Your sensor can tell near from far. That's the **input** a smart bin needs.",
+      "sim_ms": 3000,
+      "sim_events": [
+       {
+        "at_ms": 0,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 4640
+         }
+        }
+       },
+       {
+        "at_ms": 1000,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 580
+         }
+        }
+       }
+      ],
+      "checks": [
+       {
+        "type": "serial_contains",
+        "label": "It says Clear when nothing is near",
+        "text": "Clear"
+       },
+       {
+        "type": "serial_contains",
+        "label": "It says Something is close! for a hand",
+        "text": "Something is close!"
+       },
+       {
+        "type": "code_regex",
+        "label": "It uses 20 cm",
+        "pattern": "cm\\s*<\\s*20\\b"
+       },
+       {
+        "type": "confirm",
+        "label": "It changes its message when I move my hand"
+       }
+      ],
+      "starter_mode": "replace",
+      "demo": "{{pins}}\nvoid setup() {\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n  Serial.begin(9600);\n}\n\nlong measureCm() {\n  // Send a 10 microsecond ping...\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n  // ...and time how long the echo takes to come back.\n  long duration = pulseIn(ECHO_PIN, HIGH, 30000);\n  return duration / 58;  // sound travels 1 cm there and back in about 58 microseconds\n}\n\nvoid loop() {\n  long cm = measureCm();\n  if (cm < 20) {\n    Serial.println(\"Something is close!\");\n  } else {\n    Serial.println(\"Clear\");\n  }\n  delay(300);\n}\n"
+     }
+    ],
+    "id": "smart-bin-arduino-try-sonar",
+    "tier": "challenge",
+    "boards": [
+     "all"
+    ],
+    "circuit": {
+     "breadboard": "half",
+     "parts": [
+      {
+       "id": "sonar",
+       "type": "hc-sr04",
+       "label": "distance sensor",
+       "at": "J20",
+       "step": 1
+      },
+      {
+       "id": "div1",
+       "type": "resistor-10k",
+       "label": "10kΩ",
+       "at": "E22",
+       "rotate": 270,
+       "when": "3v3",
+       "step": 1
+      },
+      {
+       "id": "div2",
+       "type": "resistor-10k",
+       "label": "10kΩ",
+       "at": "D22",
+       "when": "3v3",
+       "step": 1
+      }
+     ],
+     "wires": [
+      {
+       "from": "board:GND",
+       "to": "BN1",
+       "step": 1
+      },
+      {
+       "from": "board:VCC",
+       "to": "BP1",
+       "step": 1
+      },
+      {
+       "from": "F20",
+       "to": "BP17",
+       "when": "5v",
+       "step": 1
+      },
+      {
+       "from": "F20",
+       "to": "board:5V",
+       "when": "3v3",
+       "step": 1
+      },
+      {
+       "from": "pin:TRIG_PIN",
+       "to": "G21",
+       "step": 1
+      },
+      {
+       "from": "pin:ECHO_PIN",
+       "to": "H22",
+       "when": "5v",
+       "step": 1
+      },
+      {
+       "from": "F23",
+       "to": "BN20",
+       "step": 1
+      },
+      {
+       "from": "pin:ECHO_PIN",
+       "to": "C22",
+       "when": "3v3",
+       "step": 1
+      },
+      {
+       "from": "A26",
+       "to": "BN22",
+       "when": "3v3",
+       "step": 1
+      }
+     ]
+    },
+    "wiring_steps": [
+     {
+      "title": "The ultrasonic distance sensor",
+      "text": "Unplug the USB cable before you change any wires. Plug it back in when you're done. Start with the power rails: a black wire from GND on your board to the blue (−) rail at the bottom of the breadboard, and a red wire from {{VCC}} to the red (+) rail. Push the distance sensor's four pins into J20 to J23, facing out from the breadboard. (In your bin it is attachment E: ask your facilitator which way it points.) Wire {{pin:TRIG_PIN}} to G21 (Trig) and a black wire from F23 (Gnd) to the blue (−) rail. The sensor needs 5V: on a 5V board a red wire goes from F20 to the red (+) rail, and Echo goes straight to {{pin:ECHO_PIN}} from H22. ⚠ On an ESP board, the red wire goes from F20 to {{5V}}, and Echo's 5V would hurt the pin, so it goes through two 10kΩ resistors that halve it: one from G22 across the gap to E22, one from D22 to D26, a black wire from A26 to the blue (−) rail, and a wire from C22 to {{pin:ECHO_PIN}}."
+     }
+    ],
+    "parts": [
+     {
+      "type": "hc-sr04"
+     },
+     {
+      "type": "resistor-10k",
+      "count": 2,
+      "note": "only for 3.3V boards"
+     }
+    ]
+   }
+  },
+  "try-servo": {
+   "kind": "project",
+   "title": "Move a servo",
+   "summary": "Open and close the lid. Test the angles on the bench first.",
+   "project": {
+    "title": "Move a servo",
+    "minutes": 25,
+    "concepts": [
+     "servo",
+     "angles",
+     "constants"
+    ],
+    "intro": "A servo turns to the angle you ask for. Make it open and close the bin's lid.",
+    "outro": "A **servo** is a motor that turns to an angle from 0 to 180 degrees. On the bin, 0 degrees lifts the lid and 90 degrees puts it down.",
+    "steps": [
+     {
+      "title": "Open and close",
+      "support": "guided",
+      "starter": "{{pins}}\n#include <Servo.h>\n\nServo lid;  // the motor that lifts the bin's lid\n\nvoid setup() {\n  lid.attach(SERVO_PIN);\n}\n\nvoid loop() {\n  lid.write(0);    // open\n  delay(2000);     // wait 2 seconds\n  lid.write(___);  // closed\n  delay(2000);\n}\n",
+      "text": "**Test it on the bench first, with the lid free to move.** `lid.write(0)` opens the lid.\n\n**Your task:** fill in the blank so the lid closes again (**90** degrees), then Run.\n",
+      "hints": [
+       "The lid is closed at 90 degrees.",
+       "The blank is the angle for closed.",
+       "Type `90` in the blank."
+      ],
+      "success": "Your bin can open and close its lid. Now it needs to know when to do it.",
+      "sim_ms": 4500,
+      "checks": [
+       {
+        "type": "compiles",
+        "label": "Your code has no clues (errors)"
+       },
+       {
+        "type": "servo_angle",
+        "label": "The lid opens (0 degrees)",
+        "pin": "SERVO_PIN",
+        "angle": 0,
+        "tolerance": 3
+       },
+       {
+        "type": "servo_angle",
+        "label": "The lid closes (90 degrees)",
+        "pin": "SERVO_PIN",
+        "angle": 90,
+        "tolerance": 3
+       },
+       {
+        "type": "confirm",
+        "label": "I saw the lid open and close"
+       }
+      ],
+      "starter_mode": "replace",
+      "demo": "{{pins}}\n#include <Servo.h>\n\nServo lid;  // the motor that lifts the bin's lid\n\nvoid setup() {\n  lid.attach(SERVO_PIN);\n}\n\nvoid loop() {\n  lid.write(0);    // open\n  delay(2000);     // wait 2 seconds\n  lid.write(90);  // closed\n  delay(2000);\n}\n"
+     },
+     {
+      "title": "Find your lid's angles",
+      "support": "scaffolded",
+      "starter": "{{pins}}\n#include <Servo.h>\n\nServo lid;\nconst int OPEN_ANGLE = ___;    // the angle that lifts the lid open\nconst int CLOSED_ANGLE = ___;  // the angle that puts it down\n\nvoid setup() {\n  lid.attach(SERVO_PIN);\n}\n\nvoid loop() {\n  lid.write(OPEN_ANGLE);\n  delay(2000);\n  lid.write(CLOSED_ANGLE);\n  delay(2000);\n}\n",
+      "text": "Every bin is built a little differently. Instead of typing angles all through your code, give them **names** at the top. Then you only fix them in one place.\n\n**Your task:** type the open and closed angles into the two blanks. On the standard bin they are **0** and **90**. Try different numbers until your lid opens fully and closes tightly.\n",
+      "hints": [
+       "`const int` makes a number that never changes.",
+       "Open is 0 on the standard bin, and closed is 90."
+      ],
+      "success": "Named angles make your code easy to read and easy to fix.",
+      "sim_ms": 4500,
+      "checks": [
+       {
+        "type": "code_regex",
+        "label": "You gave OPEN_ANGLE a number",
+        "pattern": "OPEN_ANGLE\\s*=\\s*\\d+"
+       },
+       {
+        "type": "code_regex",
+        "label": "You gave CLOSED_ANGLE a number",
+        "pattern": "CLOSED_ANGLE\\s*=\\s*\\d+"
+       },
+       {
+        "type": "uses_function",
+        "label": "The servo is told what to do",
+        "name": "write"
+       },
+       {
+        "type": "confirm",
+        "label": "My lid opens fully and closes tightly"
+       }
+      ],
+      "starter_mode": "replace",
+      "demo": "{{pins}}\n#include <Servo.h>\n\nServo lid;\nconst int OPEN_ANGLE = 0;    // the angle that lifts the lid open\nconst int CLOSED_ANGLE = 90;  // the angle that puts it down\n\nvoid setup() {\n  lid.attach(SERVO_PIN);\n}\n\nvoid loop() {\n  lid.write(OPEN_ANGLE);\n  delay(2000);\n  lid.write(CLOSED_ANGLE);\n  delay(2000);\n}\n"
+     }
+    ],
+    "id": "smart-bin-arduino-try-servo",
+    "tier": "challenge",
+    "boards": [
+     "all"
+    ],
+    "circuit": {
+     "breadboard": "half",
+     "parts": [
+      {
+       "id": "servo",
+       "type": "servo",
+       "label": "lid servo",
+       "offboard": {
+        "x": 340,
+        "y": 70
+       },
+       "step": 1
+      }
+     ],
+     "wires": [
+      {
+       "from": "board:GND",
+       "to": "BN1",
+       "step": 1
+      },
+      {
+       "from": "board:VCC",
+       "to": "BP1",
+       "step": 1
+      },
+      {
+       "from": "part:servo:signal",
+       "to": "pin:SERVO_PIN",
+       "step": 1
+      },
+      {
+       "from": "part:servo:power",
+       "to": "BP15",
+       "when": "5v",
+       "step": 1
+      },
+      {
+       "from": "part:servo:power",
+       "to": "board:5V",
+       "when": "3v3",
+       "step": 1
+      },
+      {
+       "from": "part:servo:gnd",
+       "to": "BN18",
+       "step": 1
+      }
+     ]
+    },
+    "wiring_steps": [
+     {
+      "title": "The lid servo",
+      "text": "Unplug the USB cable before you change any wires. Plug it back in when you're done. Start with the power rails: a black wire from GND on your board to the blue (−) rail at the bottom of the breadboard, and a red wire from {{VCC}} to the red (+) rail. The servo is the motor that lifts the lid. In your bin it is already fitted in the top unit D: plug its three wires into your board. Brown (or black) goes to the blue (−) rail, orange (or yellow) goes to {{pin:SERVO_PIN}}, and red is power. This part needs 5V. On a 5V board (Uno, Nano, Mega) it uses the red (+) rail. On an ESP board the rail is only 3.3V, so its red wire goes straight to {{5V}} on the board."
+     }
+    ],
+    "parts": [
+     {
+      "type": "servo"
+     }
+    ]
+   }
+  },
+  "assemble": {
+   "kind": "guide",
+   "title": "Build the bin",
+   "summary": "Follow the assembly sheet: about 15 minutes.",
+   "guide": {
+    "steps": [
+     {
+      "title": "Lay out the parts",
+      "text": "Open your smart bin kit and find the parts, A to F:\n\n- **A**: the base\n- **B**: the two long panels\n- **C**: the two short panels\n- **D**: the top unit, already put together, with the servo and lid\n- **E**: the ultrasonic sensor attachment\n- **F**: the camera attachment (not used today)\n\nHave the **assembly instruction sheet** (A4) in front of you.\n"
+     },
+     {
+      "title": "Build the box",
+      "text": "Follow the sheet:\n\n1. Stand the **long panels (B)** and **short panels (C)** up on the **base (A)**.\n2. Lower the pre-assembled **top unit (D)** on.\n3. Fit **attachment E** (the ultrasonic sensor).\n\nDon't force anything. If a piece won't fit, check you've got it the right way round, or ask a facilitator.\n",
+      "tip": "Think about which way the sensor points. It decides what the sensor can see."
+     },
+     {
+      "title": "Connect the servo and test it",
+      "text": "Plug the servo in the top unit D into your board. The wiring for each part is in the **Wiring Wizard** of each project, so you can do it a part at a time.\n\nThen run a servo test and check the real lid lifts and closes.\n",
+      "check": "The lid opens and closes"
+     }
+    ]
+   }
+  },
+  "a-button": {
+   "kind": "project",
+   "title": "a) Push-button",
+   "summary": "A button opens and closes the bin.",
+   "project": {
+    "title": "a) Push-button",
+    "minutes": 35,
+    "concepts": [
+     "digital input",
+     "state",
+     "servo"
+    ],
+    "intro": "Use a push-button to control the opening and closing of the bin.",
+    "outro": "You built an **input** (the button), a **process** (remembering whether the lid is open) and an **output** (the servo). The lid's position is the **feedback**: you can see what your button did.",
+    "steps": [
+     {
+      "title": "Hold to open",
+      "support": "guided",
+      "starter": "{{pins}}\n#include <Servo.h>\n\nServo lid;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);\n  lid.attach(SERVO_PIN);\n  lid.write(90);   // start with the lid closed\n}\n\nvoid loop() {\n  if (digitalRead(BUTTON_PIN) == ___) {   // button pressed\n    lid.write(0);    // open\n  } else {\n    lid.write(90);   // closed\n  }\n}\n",
+      "text": "Start simple: the lid is open **while you hold the button**, and closes when you let go.\n\n**Your task:** fill in the blank so a pressed button (which reads **LOW**) opens the lid.\n",
+      "hints": [
+       "A pressed button reads LOW.",
+       "Type `LOW` in the blank."
+      ],
+      "success": "Your bin has a button. Now let's make it nicer to use.",
+      "sim_ms": 3000,
+      "sim_events": [
+       {
+        "at_ms": 1000,
+        "set": {
+         "digital": {
+          "BUTTON_PIN": 0
+         }
+        }
+       },
+       {
+        "at_ms": 2000,
+        "set": {
+         "digital": {
+          "BUTTON_PIN": null
+         }
+        }
+       }
+      ],
+      "checks": [
+       {
+        "type": "servo_angle",
+        "label": "The lid starts closed (90 degrees)",
+        "pin": "SERVO_PIN",
+        "angle": 90,
+        "tolerance": 3
+       },
+       {
+        "type": "servo_angle",
+        "label": "Pressing the button opens it (0 degrees)",
+        "pin": "SERVO_PIN",
+        "angle": 0,
+        "tolerance": 3
+       },
+       {
+        "type": "confirm",
+        "label": "The lid is open only while I hold the button"
+       }
+      ],
+      "starter_mode": "replace",
+      "demo": "{{pins}}\n#include <Servo.h>\n\nServo lid;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);\n  lid.attach(SERVO_PIN);\n  lid.write(90);   // start with the lid closed\n}\n\nvoid loop() {\n  if (digitalRead(BUTTON_PIN) == LOW) {   // button pressed\n    lid.write(0);    // open\n  } else {\n    lid.write(90);   // closed\n  }\n}\n"
+     },
+     {
+      "title": "Press to open, press to close",
+      "support": "scaffolded",
+      "starter": "{{pins}}\n#include <Servo.h>\n\nServo lid;\nbool lidOpen = false;     // does the bin remember if it's open?\nint lastButton = HIGH;    // what the button was doing last time\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);\n  lid.attach(SERVO_PIN);\n  lid.write(90);\n}\n\nvoid loop() {\n  int button = digitalRead(BUTTON_PIN);\n  // Just pressed: it was up last time and it's down now.\n  if (button == LOW && lastButton == HIGH) {\n    lidOpen = !lidOpen;     // flip: open becomes closed, closed becomes open\n    if (lidOpen) {\n      lid.write(___);\n    } else {\n      lid.write(___);\n    }\n    delay(50);              // let the button settle\n  }\n  lastButton = button;\n}\n",
+      "text": "Holding a button is tiring. Make one press **open** the lid and the next press **close** it. The bin has to **remember** whether it is open: that's what `lidOpen` is for.\n\n**Your task:** fill in the two blanks: the angle for open, and the angle for closed.\n",
+      "hints": [
+       "`!lidOpen` flips true to false and false to true.",
+       "Open is 0 and closed is 90, just like before."
+      ],
+      "success": "Your bin remembers its state. That's the idea behind every on/off switch you use.",
+      "sim_ms": 3500,
+      "sim_events": [
+       {
+        "at_ms": 500,
+        "set": {
+         "digital": {
+          "BUTTON_PIN": 0
+         }
+        }
+       },
+       {
+        "at_ms": 700,
+        "set": {
+         "digital": {
+          "BUTTON_PIN": null
+         }
+        }
+       },
+       {
+        "at_ms": 1500,
+        "set": {
+         "digital": {
+          "BUTTON_PIN": 0
+         }
+        }
+       },
+       {
+        "at_ms": 1700,
+        "set": {
+         "digital": {
+          "BUTTON_PIN": null
+         }
+        }
+       }
+      ],
+      "checks": [
+       {
+        "type": "servo_angle",
+        "label": "The first press opens the lid",
+        "pin": "SERVO_PIN",
+        "angle": 0,
+        "tolerance": 3
+       },
+       {
+        "type": "code_contains",
+        "label": "It remembers the lid with a variable",
+        "text": "lidOpen"
+       },
+       {
+        "type": "confirm",
+        "label": "Press: it opens. Press again: it closes."
+       }
+      ],
+      "starter_mode": "replace",
+      "demo": "{{pins}}\n#include <Servo.h>\n\nServo lid;\nbool lidOpen = false;     // does the bin remember if it's open?\nint lastButton = HIGH;    // what the button was doing last time\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT_PULLUP);\n  lid.attach(SERVO_PIN);\n  lid.write(90);\n}\n\nvoid loop() {\n  int button = digitalRead(BUTTON_PIN);\n  // Just pressed: it was up last time and it's down now.\n  if (button == LOW && lastButton == HIGH) {\n    lidOpen = !lidOpen;     // flip: open becomes closed, closed becomes open\n    if (lidOpen) {\n      lid.write(0);\n    } else {\n      lid.write(90);\n    }\n    delay(50);              // let the button settle\n  }\n  lastButton = button;\n}\n"
+     }
+    ],
+    "id": "smart-bin-arduino-a-button",
+    "tier": "challenge",
+    "boards": [
+     "all"
+    ],
+    "circuit": {
+     "breadboard": "half",
+     "parts": [
+      {
+       "id": "servo",
+       "type": "servo",
+       "label": "lid servo",
+       "offboard": {
+        "x": 340,
+        "y": 70
+       },
+       "step": 1
+      },
+      {
+       "id": "b1",
+       "type": "button",
+       "label": "button",
+       "at": "F14",
+       "step": 2
+      }
+     ],
+     "wires": [
+      {
+       "from": "board:GND",
+       "to": "BN1",
+       "step": 1
+      },
+      {
+       "from": "board:VCC",
+       "to": "BP1",
+       "step": 1
+      },
+      {
+       "from": "part:servo:signal",
+       "to": "pin:SERVO_PIN",
+       "step": 1
+      },
+      {
+       "from": "part:servo:power",
+       "to": "BP15",
+       "when": "5v",
+       "step": 1
+      },
+      {
+       "from": "part:servo:power",
+       "to": "board:5V",
+       "when": "3v3",
+       "step": 1
+      },
+      {
+       "from": "part:servo:gnd",
+       "to": "BN18",
+       "step": 1
+      },
+      {
+       "from": "pin:BUTTON_PIN",
+       "to": "J14",
+       "step": 2
+      },
+      {
+       "from": "A16",
+       "to": "BN14",
+       "step": 2
+      }
+     ]
+    },
+    "wiring_steps": [
+     {
+      "title": "The lid servo",
+      "text": "Unplug the USB cable before you change any wires. Plug it back in when you're done. Start with the power rails: a black wire from GND on your board to the blue (−) rail at the bottom of the breadboard, and a red wire from {{VCC}} to the red (+) rail. The servo is the motor that lifts the lid. In your bin it is already fitted in the top unit D: plug its three wires into your board. Brown (or black) goes to the blue (−) rail, orange (or yellow) goes to {{pin:SERVO_PIN}}, and red is power. This part needs 5V. On a 5V board (Uno, Nano, Mega) it uses the red (+) rail. On an ESP board the rail is only 3.3V, so its red wire goes straight to {{5V}} on the board."
+     },
+     {
+      "title": "The push-button",
+      "text": "Press the button into the middle of the breadboard so it sits across the gap: its legs go in F14, F16, E14 and E16. Add a wire from {{pin:BUTTON_PIN}} to J14, and a black wire from A16 to the blue (−) rail. (The code turns on the pin's pull-up, so no resistor is needed.)"
+     }
+    ],
+    "parts": [
+     {
+      "type": "servo"
+     },
+     {
+      "type": "button"
+     }
+    ]
+   }
+  },
+  "b-hand": {
+   "kind": "project",
+   "title": "b) Hand sensing",
+   "summary": "The bin opens by itself when a hand comes close.",
+   "project": {
+    "title": "b) Hand sensing",
+    "minutes": 35,
+    "concepts": [
+     "distance sensor",
+     "if",
+     "constants",
+     "delay"
+    ],
+    "intro": "Use the ultrasonic distance sensor to sense a hand and open the bin: no touching!",
+    "outro": "A **sensor** (input), an **if** (process) and a **servo** (output). When the hand moves away and the lid closes, the loop starts again: that's the **feedback** in a closed-loop system.",
+    "steps": [
+     {
+      "title": "Open for a hand",
+      "support": "scaffolded",
+      "starter": "{{pins}}\n#include <Servo.h>\n\nServo lid;\n\nvoid setup() {\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n  lid.attach(SERVO_PIN);\n  lid.write(90);   // start with the lid closed\n}\n\nlong measureCm() {\n  // Send a 10 microsecond ping...\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n  // ...and time how long the echo takes to come back.\n  long duration = pulseIn(ECHO_PIN, HIGH, 30000);\n  return duration / 58;  // sound travels 1 cm there and back in about 58 microseconds\n}\n\nvoid loop() {\n  long cm = measureCm();\n  if (cm > 0 && cm < ___) {   // a hand is close\n    lid.write(0);    // open\n    delay(3000);     // stay open for 3 seconds\n    lid.write(90);   // close\n    delay(1000);\n  }\n  delay(100);\n}\n",
+      "text": "Join the sensor and the servo. The bin measures, and **if** a hand is close it opens the lid, waits, and closes it.\n\n`cm > 0` stops a failed reading (0) from being mistaken for a hand.\n\n**Your task:** fill in the blank so the lid opens when a hand is closer than **20 cm**.\n",
+      "hints": [
+       "How close should a hand be? 20 cm is about a hand's width.",
+       "`cm < 20` means closer than 20 cm.",
+       "Type `20` in the blank."
+      ],
+      "success": "A hands-free bin! It decides for itself with **if**.",
+      "sim_ms": 7500,
+      "sim_events": [
+       {
+        "at_ms": 0,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 4640
+         }
+        }
+       },
+       {
+        "at_ms": 1000,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 580
+         }
+        }
+       },
+       {
+        "at_ms": 1500,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 4640
+         }
+        }
+       }
+      ],
+      "checks": [
+       {
+        "type": "servo_angle",
+        "label": "The lid starts closed (90 degrees)",
+        "pin": "SERVO_PIN",
+        "angle": 90,
+        "tolerance": 3
+       },
+       {
+        "type": "servo_angle",
+        "label": "A hand opens the lid (0 degrees)",
+        "pin": "SERVO_PIN",
+        "angle": 0,
+        "tolerance": 3
+       },
+       {
+        "type": "code_regex",
+        "label": "It opens for a hand closer than a set distance",
+        "pattern": "cm\\s*<\\s*\\d+"
+       },
+       {
+        "type": "confirm",
+        "label": "The lid opened when my hand came close"
+       }
+      ],
+      "starter_mode": "replace",
+      "demo": "{{pins}}\n#include <Servo.h>\n\nServo lid;\n\nvoid setup() {\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n  lid.attach(SERVO_PIN);\n  lid.write(90);   // start with the lid closed\n}\n\nlong measureCm() {\n  // Send a 10 microsecond ping...\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n  // ...and time how long the echo takes to come back.\n  long duration = pulseIn(ECHO_PIN, HIGH, 30000);\n  return duration / 58;  // sound travels 1 cm there and back in about 58 microseconds\n}\n\nvoid loop() {\n  long cm = measureCm();\n  if (cm > 0 && cm < 20) {   // a hand is close\n    lid.write(0);    // open\n    delay(3000);     // stay open for 3 seconds\n    lid.write(90);   // close\n    delay(1000);\n  }\n  delay(100);\n}\n"
+     },
+     {
+      "title": "Close after a short delay",
+      "support": "brief",
+      "starter": "{{pins}}\n#include <Servo.h>\n\nServo lid;\nconst int NEAR_CM = 20;                 // how close a hand has to be\nconst unsigned long OPEN_MS = ___;      // how long the lid stays open (milliseconds)\n\nvoid setup() {\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n  lid.attach(SERVO_PIN);\n  lid.write(90);\n}\n\nlong measureCm() {\n  // Send a 10 microsecond ping...\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n  // ...and time how long the echo takes to come back.\n  long duration = pulseIn(ECHO_PIN, HIGH, 30000);\n  return duration / 58;  // sound travels 1 cm there and back in about 58 microseconds\n}\n\nvoid loop() {\n  long cm = measureCm();\n  if (cm > 0 && cm < NEAR_CM) {\n    lid.write(0);\n    delay(OPEN_MS);\n    lid.write(90);\n    delay(1000);\n  }\n  delay(100);\n}\n",
+      "text": "**Goal:** the lid stays open for a set time, then closes by itself. Put the numbers at the top, in named constants, so they're easy to change.\n\n`1000` milliseconds is 1 second. Pick a time that gives people long enough to drop their rubbish in.\n",
+      "hints": [
+       "`3000` is 3 seconds.",
+       "Too short and the lid snaps shut on a hand. Too long and the bin stays open."
+      ],
+      "success": "You can change how your bin behaves by changing one number.",
+      "sim_ms": 7500,
+      "sim_events": [
+       {
+        "at_ms": 0,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 4640
+         }
+        }
+       },
+       {
+        "at_ms": 1000,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 580
+         }
+        }
+       },
+       {
+        "at_ms": 1500,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 4640
+         }
+        }
+       }
+      ],
+      "checks": [
+       {
+        "type": "servo_angle",
+        "label": "A hand opens the lid",
+        "pin": "SERVO_PIN",
+        "angle": 0,
+        "tolerance": 3
+       },
+       {
+        "type": "code_regex",
+        "label": "The open time is a number you chose",
+        "pattern": "OPEN_MS\\s*=\\s*\\d+"
+       },
+       {
+        "type": "confirm",
+        "label": "The lid closes by itself after a short time"
+       }
+      ],
+      "starter_mode": "replace",
+      "demo": "{{pins}}\n#include <Servo.h>\n\nServo lid;\nconst int NEAR_CM = 20;                 // how close a hand has to be\nconst unsigned long OPEN_MS = 3000;      // how long the lid stays open (milliseconds)\n\nvoid setup() {\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n  lid.attach(SERVO_PIN);\n  lid.write(90);\n}\n\nlong measureCm() {\n  // Send a 10 microsecond ping...\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n  // ...and time how long the echo takes to come back.\n  long duration = pulseIn(ECHO_PIN, HIGH, 30000);\n  return duration / 58;  // sound travels 1 cm there and back in about 58 microseconds\n}\n\nvoid loop() {\n  long cm = measureCm();\n  if (cm > 0 && cm < NEAR_CM) {\n    lid.write(0);\n    delay(OPEN_MS);\n    lid.write(90);\n    delay(1000);\n  }\n  delay(100);\n}\n"
+     }
+    ],
+    "id": "smart-bin-arduino-b-hand",
+    "tier": "challenge",
+    "boards": [
+     "all"
+    ],
+    "circuit": {
+     "breadboard": "half",
+     "parts": [
+      {
+       "id": "servo",
+       "type": "servo",
+       "label": "lid servo",
+       "offboard": {
+        "x": 340,
+        "y": 70
+       },
+       "step": 1
+      },
+      {
+       "id": "sonar",
+       "type": "hc-sr04",
+       "label": "distance sensor",
+       "at": "J20",
+       "step": 2
+      },
+      {
+       "id": "div1",
+       "type": "resistor-10k",
+       "label": "10kΩ",
+       "at": "E22",
+       "rotate": 270,
+       "when": "3v3",
+       "step": 2
+      },
+      {
+       "id": "div2",
+       "type": "resistor-10k",
+       "label": "10kΩ",
+       "at": "D22",
+       "when": "3v3",
+       "step": 2
+      }
+     ],
+     "wires": [
+      {
+       "from": "board:GND",
+       "to": "BN1",
+       "step": 1
+      },
+      {
+       "from": "board:VCC",
+       "to": "BP1",
+       "step": 1
+      },
+      {
+       "from": "part:servo:signal",
+       "to": "pin:SERVO_PIN",
+       "step": 1
+      },
+      {
+       "from": "part:servo:power",
+       "to": "BP15",
+       "when": "5v",
+       "step": 1
+      },
+      {
+       "from": "part:servo:power",
+       "to": "board:5V",
+       "when": "3v3",
+       "step": 1
+      },
+      {
+       "from": "part:servo:gnd",
+       "to": "BN18",
+       "step": 1
+      },
+      {
+       "from": "F20",
+       "to": "BP17",
+       "when": "5v",
+       "step": 2
+      },
+      {
+       "from": "F20",
+       "to": "board:5V",
+       "when": "3v3",
+       "step": 2
+      },
+      {
+       "from": "pin:TRIG_PIN",
+       "to": "G21",
+       "step": 2
+      },
+      {
+       "from": "pin:ECHO_PIN",
+       "to": "H22",
+       "when": "5v",
+       "step": 2
+      },
+      {
+       "from": "F23",
+       "to": "BN20",
+       "step": 2
+      },
+      {
+       "from": "pin:ECHO_PIN",
+       "to": "C22",
+       "when": "3v3",
+       "step": 2
+      },
+      {
+       "from": "A26",
+       "to": "BN22",
+       "when": "3v3",
+       "step": 2
+      }
+     ]
+    },
+    "wiring_steps": [
+     {
+      "title": "The lid servo",
+      "text": "Unplug the USB cable before you change any wires. Plug it back in when you're done. Start with the power rails: a black wire from GND on your board to the blue (−) rail at the bottom of the breadboard, and a red wire from {{VCC}} to the red (+) rail. The servo is the motor that lifts the lid. In your bin it is already fitted in the top unit D: plug its three wires into your board. Brown (or black) goes to the blue (−) rail, orange (or yellow) goes to {{pin:SERVO_PIN}}, and red is power. This part needs 5V. On a 5V board (Uno, Nano, Mega) it uses the red (+) rail. On an ESP board the rail is only 3.3V, so its red wire goes straight to {{5V}} on the board."
+     },
+     {
+      "title": "The ultrasonic distance sensor",
+      "text": "Push the distance sensor's four pins into J20 to J23, facing out from the breadboard. (In your bin it is attachment E: ask your facilitator which way it points.) Wire {{pin:TRIG_PIN}} to G21 (Trig) and a black wire from F23 (Gnd) to the blue (−) rail. The sensor needs 5V: on a 5V board a red wire goes from F20 to the red (+) rail, and Echo goes straight to {{pin:ECHO_PIN}} from H22. ⚠ On an ESP board, the red wire goes from F20 to {{5V}}, and Echo's 5V would hurt the pin, so it goes through two 10kΩ resistors that halve it: one from G22 across the gap to E22, one from D22 to D26, a black wire from A26 to the blue (−) rail, and a wire from C22 to {{pin:ECHO_PIN}}."
+     }
+    ],
+    "parts": [
+     {
+      "type": "servo"
+     },
+     {
+      "type": "hc-sr04"
+     },
+     {
+      "type": "resistor-10k",
+      "count": 2,
+      "note": "only for 3.3V boards"
+     }
+    ]
+   }
+  },
+  "c-fill": {
+   "kind": "project",
+   "title": "c) Fill level",
+   "summary": "Measure how full the bin is, and warn when it needs emptying.",
+   "project": {
+    "title": "c) Fill level",
+    "minutes": 40,
+    "concepts": [
+     "distance sensor",
+     "maths",
+     "constrain",
+     "LED"
+    ],
+    "intro": "Use the distance sensor to sense how full the bin is. The sensor needs to face into the bin.",
+    "outro": "You turned a **distance** into a **percentage** with a little maths, and made the bin tell people when it's full. The more rubbish in the bin, the shorter the distance: that's the loop.",
+    "steps": [
+     {
+      "title": "How far to the rubbish?",
+      "support": "guided",
+      "starter": "{{pins}}\nvoid setup() {\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n  Serial.begin(9600);\n}\n\nlong measureCm() {\n  // Send a 10 microsecond ping...\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n  // ...and time how long the echo takes to come back.\n  long duration = pulseIn(ECHO_PIN, HIGH, 30000);\n  return duration / 58;  // sound travels 1 cm there and back in about 58 microseconds\n}\n\nvoid loop() {\n  long cm = measureCm();\n  Serial.print(\"Distance to the rubbish: \");\n  Serial.print(___);\n  Serial.println(\" cm\");\n  delay(500);\n}\n",
+      "text": "**Turn the sensor to face into the bin**, so it looks down at the rubbish. An empty bin gives a **long** distance. A full bin gives a **short** one.\n\n**Your task:** fill in the blank so the Serial Monitor shows the distance, then Run. (In the simulator, drag the distance slider to pretend the bin is filling.)\n",
+      "hints": [
+       "The distance is saved in `cm`.",
+       "Type `cm` in the blank."
+      ],
+      "success": "Your bin can see how much room is left.",
+      "sim_ms": 3000,
+      "sim_events": [
+       {
+        "at_ms": 0,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 4640
+         }
+        }
+       },
+       {
+        "at_ms": 1000,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 1160
+         }
+        }
+       },
+       {
+        "at_ms": 2000,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 290
+         }
+        }
+       }
+      ],
+      "checks": [
+       {
+        "type": "serial_contains",
+        "label": "It measures 80 cm (empty)",
+        "text": "80 cm"
+       },
+       {
+        "type": "serial_contains",
+        "label": "It measures 5 cm (nearly full)",
+        "text": "5 cm"
+       },
+       {
+        "type": "confirm",
+        "label": "The distance gets smaller as I put things in my bin"
+       }
+      ],
+      "starter_mode": "replace",
+      "demo": "{{pins}}\nvoid setup() {\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n  Serial.begin(9600);\n}\n\nlong measureCm() {\n  // Send a 10 microsecond ping...\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n  // ...and time how long the echo takes to come back.\n  long duration = pulseIn(ECHO_PIN, HIGH, 30000);\n  return duration / 58;  // sound travels 1 cm there and back in about 58 microseconds\n}\n\nvoid loop() {\n  long cm = measureCm();\n  Serial.print(\"Distance to the rubbish: \");\n  Serial.print(cm);\n  Serial.println(\" cm\");\n  delay(500);\n}\n"
+     },
+     {
+      "title": "Work out the percentage",
+      "support": "scaffolded",
+      "starter": "{{pins}}\nconst int BIN_DEPTH_CM = 40;   // from the sensor to the bottom of an empty bin\n\nvoid setup() {\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n  Serial.begin(9600);\n}\n\nlong measureCm() {\n  // Send a 10 microsecond ping...\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n  // ...and time how long the echo takes to come back.\n  long duration = pulseIn(ECHO_PIN, HIGH, 30000);\n  return duration / 58;  // sound travels 1 cm there and back in about 58 microseconds\n}\n\nvoid loop() {\n  long cm = measureCm();\n  // The less room there is, the fuller the bin.\n  int percentFull = (BIN_DEPTH_CM - ___) * 100 / BIN_DEPTH_CM;\n  percentFull = constrain(percentFull, 0, 100);   // never less than 0 or more than 100\n  Serial.print(percentFull);\n  Serial.println(\"% full\");\n  delay(500);\n}\n",
+      "text": "A percentage is easier to understand than centimetres. If the bin is **40 cm** deep and the rubbish is **20 cm** from the sensor, the bin is half full:\n\n`(40 - 20) * 100 / 40 = 50`\n\n`constrain(x, 0, 100)` keeps a number between 0 and 100, so a silly reading can't give \"-100% full\".\n\n**Your task:** fill in the blank in the sum, then check the bin shows 0%, 50% and 87% as you change the distance. Measure **your** bin and change `BIN_DEPTH_CM` to match.\n",
+      "hints": [
+       "The sum needs the distance the sensor measured.",
+       "Type `cm` in the blank."
+      ],
+      "success": "Your bin reports how full it is, as a percentage.",
+      "sim_ms": 3000,
+      "sim_events": [
+       {
+        "at_ms": 0,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 4640
+         }
+        }
+       },
+       {
+        "at_ms": 1000,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 1160
+         }
+        }
+       },
+       {
+        "at_ms": 2000,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 290
+         }
+        }
+       }
+      ],
+      "checks": [
+       {
+        "type": "serial_contains",
+        "label": "An empty bin shows 0% full",
+        "text": "0% full"
+       },
+       {
+        "type": "serial_contains",
+        "label": "20 cm of space shows 50% full",
+        "text": "50% full"
+       },
+       {
+        "type": "serial_contains",
+        "label": "5 cm of space shows 87% full",
+        "text": "87% full"
+       },
+       {
+        "type": "confirm",
+        "label": "The percentage goes up as my bin fills"
+       }
+      ],
+      "starter_mode": "replace",
+      "demo": "{{pins}}\nconst int BIN_DEPTH_CM = 40;   // from the sensor to the bottom of an empty bin\n\nvoid setup() {\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n  Serial.begin(9600);\n}\n\nlong measureCm() {\n  // Send a 10 microsecond ping...\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n  // ...and time how long the echo takes to come back.\n  long duration = pulseIn(ECHO_PIN, HIGH, 30000);\n  return duration / 58;  // sound travels 1 cm there and back in about 58 microseconds\n}\n\nvoid loop() {\n  long cm = measureCm();\n  // The less room there is, the fuller the bin.\n  int percentFull = (BIN_DEPTH_CM - cm) * 100 / BIN_DEPTH_CM;\n  percentFull = constrain(percentFull, 0, 100);   // never less than 0 or more than 100\n  Serial.print(percentFull);\n  Serial.println(\"% full\");\n  delay(500);\n}\n"
+     },
+     {
+      "title": "Bin full: light up",
+      "support": "brief",
+      "starter": "{{pins}}\nconst int BIN_DEPTH_CM = 40;\nconst int FULL_PERCENT = 80;   // the bin counts as full at this percentage\n\nvoid setup() {\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n  pinMode(LED_PIN, OUTPUT);\n  Serial.begin(9600);\n}\n\nlong measureCm() {\n  // Send a 10 microsecond ping...\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n  // ...and time how long the echo takes to come back.\n  long duration = pulseIn(ECHO_PIN, HIGH, 30000);\n  return duration / 58;  // sound travels 1 cm there and back in about 58 microseconds\n}\n\nvoid loop() {\n  long cm = measureCm();\n  int percentFull = constrain((BIN_DEPTH_CM - cm) * 100 / BIN_DEPTH_CM, 0, 100);\n  Serial.print(percentFull);\n  Serial.println(\"% full\");\n  // TODO: if percentFull is at least FULL_PERCENT, turn the LED on and say \"Bin is full!\"\n  // TODO: otherwise turn the LED off\n  delay(500);\n}\n",
+      "demo": "{{pins}}\nconst int BIN_DEPTH_CM = 40;\nconst int FULL_PERCENT = 80;   // the bin counts as full at this percentage\n\nvoid setup() {\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n  pinMode(LED_PIN, OUTPUT);\n  Serial.begin(9600);\n}\n\nlong measureCm() {\n  // Send a 10 microsecond ping...\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n  // ...and time how long the echo takes to come back.\n  long duration = pulseIn(ECHO_PIN, HIGH, 30000);\n  return duration / 58;  // sound travels 1 cm there and back in about 58 microseconds\n}\n\nvoid loop() {\n  long cm = measureCm();\n  int percentFull = constrain((BIN_DEPTH_CM - cm) * 100 / BIN_DEPTH_CM, 0, 100);\n  Serial.print(percentFull);\n  Serial.println(\"% full\");\n  if (percentFull >= FULL_PERCENT) {\n    digitalWrite(LED_PIN, HIGH);\n    Serial.println(\"Bin is full!\");\n  } else {\n    digitalWrite(LED_PIN, LOW);\n  }\n  delay(500);\n}\n",
+      "text": "**Goal:** when the bin is **80% full or more**, the LED lights up and the Serial Monitor says `Bin is full!`. When it isn't, the LED is off.\n\nThe LED's pin is already set up in `setup()`. Use an `if` and an `else`, and the `percentFull` number you already have.\n",
+      "hints": [
+       "`if (percentFull >= FULL_PERCENT) { ... } else { ... }`",
+       "`digitalWrite(LED_PIN, HIGH);` turns the LED on, and `LOW` turns it off.",
+       "`Serial.println(\"Bin is full!\");` says it."
+      ],
+      "success": "Your bin tells people when it needs emptying. That's **feedback** a person can see.",
+      "sim_ms": 3000,
+      "sim_events": [
+       {
+        "at_ms": 0,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 4640
+         }
+        }
+       },
+       {
+        "at_ms": 1000,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 1160
+         }
+        }
+       },
+       {
+        "at_ms": 2000,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 290
+         }
+        }
+       }
+      ],
+      "checks": [
+       {
+        "type": "pin_seen",
+        "label": "The LED turns on when the bin is nearly full",
+        "pin": "LED_PIN",
+        "value": "HIGH"
+       },
+       {
+        "type": "pin_seen",
+        "label": "The LED is off when there's room",
+        "pin": "LED_PIN",
+        "value": "LOW"
+       },
+       {
+        "type": "serial_contains",
+        "label": "It says Bin is full!",
+        "text": "Bin is full!"
+       },
+       {
+        "type": "confirm",
+        "label": "The light comes on when my bin is nearly full"
+       }
+      ],
+      "starter_mode": "replace"
+     }
+    ],
+    "id": "smart-bin-arduino-c-fill",
+    "tier": "challenge",
+    "boards": [
+     "all"
+    ],
+    "circuit": {
+     "breadboard": "half",
+     "parts": [
+      {
+       "id": "sonar",
+       "type": "hc-sr04",
+       "label": "distance sensor",
+       "at": "J20",
+       "step": 1
+      },
+      {
+       "id": "div1",
+       "type": "resistor-10k",
+       "label": "10kΩ",
+       "at": "E22",
+       "rotate": 270,
+       "when": "3v3",
+       "step": 1
+      },
+      {
+       "id": "div2",
+       "type": "resistor-10k",
+       "label": "10kΩ",
+       "at": "D22",
+       "when": "3v3",
+       "step": 1
+      },
+      {
+       "id": "led",
+       "type": "led",
+       "color": "red",
+       "label": "LED",
+       "at": "H2",
+       "step": 2
+      },
+      {
+       "id": "r-led",
+       "type": "resistor-220",
+       "label": "220Ω",
+       "at": "E2",
+       "rotate": 270,
+       "step": 2
+      }
+     ],
+     "wires": [
+      {
+       "from": "board:GND",
+       "to": "BN1",
+       "step": 1
+      },
+      {
+       "from": "board:VCC",
+       "to": "BP1",
+       "step": 1
+      },
+      {
+       "from": "F20",
+       "to": "BP17",
+       "when": "5v",
+       "step": 1
+      },
+      {
+       "from": "F20",
+       "to": "board:5V",
+       "when": "3v3",
+       "step": 1
+      },
+      {
+       "from": "pin:TRIG_PIN",
+       "to": "G21",
+       "step": 1
+      },
+      {
+       "from": "pin:ECHO_PIN",
+       "to": "H22",
+       "when": "5v",
+       "step": 1
+      },
+      {
+       "from": "F23",
+       "to": "BN20",
+       "step": 1
+      },
+      {
+       "from": "pin:ECHO_PIN",
+       "to": "C22",
+       "when": "3v3",
+       "step": 1
+      },
+      {
+       "from": "A26",
+       "to": "BN22",
+       "when": "3v3",
+       "step": 1
+      },
+      {
+       "from": "pin:LED_PIN",
+       "to": "J3",
+       "step": 2
+      },
+      {
+       "from": "A2",
+       "to": "BN2",
+       "step": 2
+      }
+     ]
+    },
+    "wiring_steps": [
+     {
+      "title": "The ultrasonic distance sensor",
+      "text": "Unplug the USB cable before you change any wires. Plug it back in when you're done. Start with the power rails: a black wire from GND on your board to the blue (−) rail at the bottom of the breadboard, and a red wire from {{VCC}} to the red (+) rail. Push the distance sensor's four pins into J20 to J23, facing out from the breadboard. (In your bin it is attachment E: ask your facilitator which way it points.) Wire {{pin:TRIG_PIN}} to G21 (Trig) and a black wire from F23 (Gnd) to the blue (−) rail. The sensor needs 5V: on a 5V board a red wire goes from F20 to the red (+) rail, and Echo goes straight to {{pin:ECHO_PIN}} from H22. ⚠ On an ESP board, the red wire goes from F20 to {{5V}}, and Echo's 5V would hurt the pin, so it goes through two 10kΩ resistors that halve it: one from G22 across the gap to E22, one from D22 to D26, a black wire from A26 to the blue (−) rail, and a wire from C22 to {{pin:ECHO_PIN}}."
+     },
+     {
+      "title": "The LED",
+      "text": "Push the LED into holes H2 and H3, with the long leg (+) in H3. Put a 220Ω resistor from G2 across the gap to E2. Add a wire from {{pin:LED_PIN}} to J3, and a black wire from A2 to the blue (−) rail at the bottom."
+     }
+    ],
+    "parts": [
+     {
+      "type": "hc-sr04"
+     },
+     {
+      "type": "resistor-10k",
+      "count": 2,
+      "note": "only for 3.3V boards"
+     },
+     {
+      "type": "led"
+     },
+     {
+      "type": "resistor-220"
+     }
+    ]
+   }
+  },
+  "d-combine": {
+   "kind": "project",
+   "title": "d) Combine and extend",
+   "summary": "Put it all together, then make it your own.",
+   "project": {
+    "title": "d) Combine and extend",
+    "minutes": 55,
+    "concepts": [
+     "combining inputs",
+     "counting",
+     "buzzer",
+     "design"
+    ],
+    "intro": "Combine your systems into one bin: a hand or a button opens it, and it tells people when it needs emptying. Then add your own ideas.",
+    "outro": "Your bin has **two inputs** (a hand and a button), a **process** that remembers how many times it opened, and **outputs** you can see and hear. Real products are made by combining small systems exactly like this.",
+    "steps": [
+     {
+      "title": "A hand or a button",
+      "support": "scaffolded",
+      "starter": "{{pins}}\n#include <Servo.h>\n\nServo lid;\nconst int NEAR_CM = 20;\nconst unsigned long OPEN_MS = 1000;\nint lastButton = HIGH;\n\nvoid setup() {\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n  pinMode(BUTTON_PIN, INPUT_PULLUP);\n  lid.attach(SERVO_PIN);\n  lid.write(90);\n}\n\nlong measureCm() {\n  // Send a 10 microsecond ping...\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n  // ...and time how long the echo takes to come back.\n  long duration = pulseIn(ECHO_PIN, HIGH, 30000);\n  return duration / 58;  // sound travels 1 cm there and back in about 58 microseconds\n}\n\nvoid openAndClose() {\n  lid.write(0);\n  delay(OPEN_MS);\n  lid.write(90);\n  delay(500);\n}\n\nvoid loop() {\n  long cm = measureCm();\n  int button = digitalRead(BUTTON_PIN);\n  bool handNear = cm > 0 && cm < NEAR_CM;\n  bool buttonPressed = (button == LOW && lastButton == HIGH);\n  if (handNear || ___) {\n    openAndClose();\n  }\n  lastButton = button;\n  delay(100);\n}\n",
+      "text": "Join your two systems. The lid should open for a **hand** *or* a **button press**. In code, \"or\" is `||`.\n\n`openAndClose()` is a **function**: it holds the steps in one place so you can use them wherever you like.\n\n**Your task:** fill in the blank so a button press opens the lid too.\n",
+      "hints": [
+       "`handNear || buttonPressed` is true if either one is true.",
+       "Type `buttonPressed` in the blank."
+      ],
+      "success": "Two inputs, one bin. You've combined systems.",
+      "sim_ms": 6000,
+      "sim_events": [
+       {
+        "at_ms": 0,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 4640
+         }
+        }
+       },
+       {
+        "at_ms": 500,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 580
+         }
+        }
+       },
+       {
+        "at_ms": 900,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 4640
+         }
+        }
+       },
+       {
+        "at_ms": 3000,
+        "set": {
+         "digital": {
+          "BUTTON_PIN": 0
+         }
+        }
+       },
+       {
+        "at_ms": 3200,
+        "set": {
+         "digital": {
+          "BUTTON_PIN": null
+         }
+        }
+       }
+      ],
+      "checks": [
+       {
+        "type": "servo_angle",
+        "label": "The lid opens",
+        "pin": "SERVO_PIN",
+        "angle": 0,
+        "tolerance": 3
+       },
+       {
+        "type": "code_contains",
+        "label": "It uses || (or)",
+        "text": "||"
+       },
+       {
+        "type": "confirm",
+        "label": "A hand opens it, and so does the button"
+       }
+      ],
+      "starter_mode": "replace",
+      "demo": "{{pins}}\n#include <Servo.h>\n\nServo lid;\nconst int NEAR_CM = 20;\nconst unsigned long OPEN_MS = 1000;\nint lastButton = HIGH;\n\nvoid setup() {\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n  pinMode(BUTTON_PIN, INPUT_PULLUP);\n  lid.attach(SERVO_PIN);\n  lid.write(90);\n}\n\nlong measureCm() {\n  // Send a 10 microsecond ping...\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n  // ...and time how long the echo takes to come back.\n  long duration = pulseIn(ECHO_PIN, HIGH, 30000);\n  return duration / 58;  // sound travels 1 cm there and back in about 58 microseconds\n}\n\nvoid openAndClose() {\n  lid.write(0);\n  delay(OPEN_MS);\n  lid.write(90);\n  delay(500);\n}\n\nvoid loop() {\n  long cm = measureCm();\n  int button = digitalRead(BUTTON_PIN);\n  bool handNear = cm > 0 && cm < NEAR_CM;\n  bool buttonPressed = (button == LOW && lastButton == HIGH);\n  if (handNear || buttonPressed) {\n    openAndClose();\n  }\n  lastButton = button;\n  delay(100);\n}\n"
+     },
+     {
+      "title": "Full means full",
+      "support": "scaffolded",
+      "starter": "{{pins}}\n#include <Servo.h>\n\nServo lid;\nconst int NEAR_CM = 20;\nconst unsigned long OPEN_MS = 1000;\nconst int FULL_AFTER = 3;     // how many times the bin opens before it's \"full\"\nint openings = 0;\nint lastButton = HIGH;\n\nvoid setup() {\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n  pinMode(BUTTON_PIN, INPUT_PULLUP);\n  pinMode(LED_PIN, OUTPUT);\n  lid.attach(SERVO_PIN);\n  lid.write(90);\n}\n\nlong measureCm() {\n  // Send a 10 microsecond ping...\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n  // ...and time how long the echo takes to come back.\n  long duration = pulseIn(ECHO_PIN, HIGH, 30000);\n  return duration / 58;  // sound travels 1 cm there and back in about 58 microseconds\n}\n\nvoid openAndClose() {\n  lid.write(0);\n  delay(OPEN_MS);\n  lid.write(90);\n  delay(500);\n}\n\nvoid loop() {\n  long cm = measureCm();\n  int button = digitalRead(BUTTON_PIN);\n  bool handNear = cm > 0 && cm < NEAR_CM;\n  bool buttonPressed = (button == LOW && lastButton == HIGH);\n  bool full = openings >= FULL_AFTER;\n\n  if (full) {\n    digitalWrite(LED_PIN, HIGH);        // full: light on, and the lid stays shut\n    if (buttonPressed) {\n      openings = ___;                   // someone emptied the bin\n      digitalWrite(LED_PIN, LOW);\n    }\n  } else if (handNear || buttonPressed) {\n    openAndClose();\n    openings = openings + 1;\n  }\n  lastButton = button;\n  delay(100);\n}\n",
+      "text": "One sensor can't look two ways, so this bin works out how full it is a different way: it **counts how many times it has opened**. After a few openings it decides it's full: the LED lights up and the lid stays shut. Pressing the button means \"I emptied the bin\", and the count starts again.\n\n**Your task:** fill in the blank so the count goes back to the start when the bin is emptied.\n\n*(If your kit has a second distance sensor, you could use your fill-level code from c) instead. Which is better? Why?)*\n",
+      "hints": [
+       "The count goes back to where it started.",
+       "Type `0` in the blank."
+      ],
+      "success": "A bin that knows when it is full, and a person who can tell it they've emptied it. That's feedback in both directions.",
+      "sim_ms": 12000,
+      "sim_events": [
+       {
+        "at_ms": 0,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 4640
+         }
+        }
+       },
+       {
+        "at_ms": 500,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 580
+         }
+        }
+       },
+       {
+        "at_ms": 900,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 4640
+         }
+        }
+       },
+       {
+        "at_ms": 2500,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 580
+         }
+        }
+       },
+       {
+        "at_ms": 2900,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 4640
+         }
+        }
+       },
+       {
+        "at_ms": 4500,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 580
+         }
+        }
+       },
+       {
+        "at_ms": 4900,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 4640
+         }
+        }
+       },
+       {
+        "at_ms": 6500,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 580
+         }
+        }
+       },
+       {
+        "at_ms": 6900,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 4640
+         }
+        }
+       },
+       {
+        "at_ms": 8000,
+        "set": {
+         "digital": {
+          "BUTTON_PIN": 0
+         }
+        }
+       },
+       {
+        "at_ms": 8200,
+        "set": {
+         "digital": {
+          "BUTTON_PIN": null
+         }
+        }
+       }
+      ],
+      "checks": [
+       {
+        "type": "pin_seen",
+        "label": "The LED turns on when the bin is full",
+        "pin": "LED_PIN",
+        "value": "HIGH"
+       },
+       {
+        "type": "pin_seen",
+        "label": "The LED goes off when the bin is emptied",
+        "pin": "LED_PIN",
+        "value": "LOW"
+       },
+       {
+        "type": "code_regex",
+        "label": "It counts the openings",
+        "pattern": "openings\\s*=\\s*openings\\s*\\+\\s*1|openings\\+\\+|openings\\s*\\+=\\s*1"
+       },
+       {
+        "type": "confirm",
+        "label": "After a few openings the light comes on and the lid stays shut"
+       }
+      ],
+      "starter_mode": "replace",
+      "demo": "{{pins}}\n#include <Servo.h>\n\nServo lid;\nconst int NEAR_CM = 20;\nconst unsigned long OPEN_MS = 1000;\nconst int FULL_AFTER = 3;     // how many times the bin opens before it's \"full\"\nint openings = 0;\nint lastButton = HIGH;\n\nvoid setup() {\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n  pinMode(BUTTON_PIN, INPUT_PULLUP);\n  pinMode(LED_PIN, OUTPUT);\n  lid.attach(SERVO_PIN);\n  lid.write(90);\n}\n\nlong measureCm() {\n  // Send a 10 microsecond ping...\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n  // ...and time how long the echo takes to come back.\n  long duration = pulseIn(ECHO_PIN, HIGH, 30000);\n  return duration / 58;  // sound travels 1 cm there and back in about 58 microseconds\n}\n\nvoid openAndClose() {\n  lid.write(0);\n  delay(OPEN_MS);\n  lid.write(90);\n  delay(500);\n}\n\nvoid loop() {\n  long cm = measureCm();\n  int button = digitalRead(BUTTON_PIN);\n  bool handNear = cm > 0 && cm < NEAR_CM;\n  bool buttonPressed = (button == LOW && lastButton == HIGH);\n  bool full = openings >= FULL_AFTER;\n\n  if (full) {\n    digitalWrite(LED_PIN, HIGH);        // full: light on, and the lid stays shut\n    if (buttonPressed) {\n      openings = 0;                   // someone emptied the bin\n      digitalWrite(LED_PIN, LOW);\n    }\n  } else if (handNear || buttonPressed) {\n    openAndClose();\n    openings = openings + 1;\n  }\n  lastButton = button;\n  delay(100);\n}\n"
+     },
+     {
+      "title": "A warning beep",
+      "support": "brief",
+      "starter": "{{pins}}\n#include <Servo.h>\n\nServo lid;\nconst int NEAR_CM = 20;\nconst unsigned long OPEN_MS = 1000;\nconst int FULL_AFTER = 3;\nint openings = 0;\nint lastButton = HIGH;\n\nvoid setup() {\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n  pinMode(BUTTON_PIN, INPUT_PULLUP);\n  pinMode(LED_PIN, OUTPUT);\n  pinMode(BUZZER_PIN, OUTPUT);\n  lid.attach(SERVO_PIN);\n  lid.write(90);\n}\n\nlong measureCm() {\n  // Send a 10 microsecond ping...\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n  // ...and time how long the echo takes to come back.\n  long duration = pulseIn(ECHO_PIN, HIGH, 30000);\n  return duration / 58;  // sound travels 1 cm there and back in about 58 microseconds\n}\n\nvoid openAndClose() {\n  lid.write(0);\n  delay(OPEN_MS);\n  lid.write(90);\n  delay(500);\n}\n\nvoid loop() {\n  long cm = measureCm();\n  int button = digitalRead(BUTTON_PIN);\n  bool handNear = cm > 0 && cm < NEAR_CM;\n  bool buttonPressed = (button == LOW && lastButton == HIGH);\n  bool full = openings >= FULL_AFTER;\n\n  if (full) {\n    digitalWrite(LED_PIN, HIGH);\n    // TODO: if a hand comes near while the bin is full, make the buzzer beep (tone) so people know why it won't open\n    if (buttonPressed) {\n      openings = 0;\n      digitalWrite(LED_PIN, LOW);\n    }\n  } else if (handNear || buttonPressed) {\n    openAndClose();\n    openings = openings + 1;\n  }\n  lastButton = button;\n  delay(100);\n}\n",
+      "demo": "{{pins}}\n#include <Servo.h>\n\nServo lid;\nconst int NEAR_CM = 20;\nconst unsigned long OPEN_MS = 1000;\nconst int FULL_AFTER = 3;\nint openings = 0;\nint lastButton = HIGH;\n\nvoid setup() {\n  pinMode(TRIG_PIN, OUTPUT);\n  pinMode(ECHO_PIN, INPUT);\n  pinMode(BUTTON_PIN, INPUT_PULLUP);\n  pinMode(LED_PIN, OUTPUT);\n  pinMode(BUZZER_PIN, OUTPUT);\n  lid.attach(SERVO_PIN);\n  lid.write(90);\n}\n\nlong measureCm() {\n  // Send a 10 microsecond ping...\n  digitalWrite(TRIG_PIN, LOW);\n  delayMicroseconds(2);\n  digitalWrite(TRIG_PIN, HIGH);\n  delayMicroseconds(10);\n  digitalWrite(TRIG_PIN, LOW);\n  // ...and time how long the echo takes to come back.\n  long duration = pulseIn(ECHO_PIN, HIGH, 30000);\n  return duration / 58;  // sound travels 1 cm there and back in about 58 microseconds\n}\n\nvoid openAndClose() {\n  lid.write(0);\n  delay(OPEN_MS);\n  lid.write(90);\n  delay(500);\n}\n\nvoid loop() {\n  long cm = measureCm();\n  int button = digitalRead(BUTTON_PIN);\n  bool handNear = cm > 0 && cm < NEAR_CM;\n  bool buttonPressed = (button == LOW && lastButton == HIGH);\n  bool full = openings >= FULL_AFTER;\n\n  if (full) {\n    digitalWrite(LED_PIN, HIGH);\n    if (handNear) {\n      tone(BUZZER_PIN, 880, 300);   // beep: \"I'm full\"\n    }\n    if (buttonPressed) {\n      openings = 0;\n      digitalWrite(LED_PIN, LOW);\n    }\n  } else if (handNear || buttonPressed) {\n    openAndClose();\n    openings = openings + 1;\n  }\n  lastButton = button;\n  delay(100);\n}\n",
+      "text": "**Goal:** when the bin is full and a hand comes near, the **buzzer beeps** so people know why the lid won't open.\n\nLook for the `TODO` comment. `tone(pin, frequency, milliseconds)` plays a sound, for example `tone(BUZZER_PIN, 880, 300);`.\n",
+      "hints": [
+       "Inside `if (full) { ... }`, add another `if` that checks `handNear`.",
+       "`tone(BUZZER_PIN, 880, 300);` is a short beep."
+      ],
+      "success": "Your bin explains itself with a sound as well as a light.",
+      "sim_ms": 12000,
+      "sim_events": [
+       {
+        "at_ms": 0,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 4640
+         }
+        }
+       },
+       {
+        "at_ms": 500,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 580
+         }
+        }
+       },
+       {
+        "at_ms": 900,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 4640
+         }
+        }
+       },
+       {
+        "at_ms": 2500,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 580
+         }
+        }
+       },
+       {
+        "at_ms": 2900,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 4640
+         }
+        }
+       },
+       {
+        "at_ms": 4500,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 580
+         }
+        }
+       },
+       {
+        "at_ms": 4900,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 4640
+         }
+        }
+       },
+       {
+        "at_ms": 6500,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 580
+         }
+        }
+       },
+       {
+        "at_ms": 6900,
+        "set": {
+         "pulse": {
+          "ECHO_PIN": 4640
+         }
+        }
+       }
+      ],
+      "checks": [
+       {
+        "type": "tone_seen",
+        "label": "The buzzer beeps when a hand comes near a full bin"
+       },
+       {
+        "type": "confirm",
+        "label": "A full bin beeps and doesn't open"
+       }
+      ],
+      "starter_mode": "replace"
+     },
+     {
+      "title": "Make it yours",
+      "support": "brief",
+      "starter": "{{pins}}\n// Your own idea goes here. Ideas to try:\n//  - a different light or sound for each thing the bin does\n//  - the lid stays open longer for a slow hand\n//  - a second button that locks the lid\n//  - radio control with a second board (ask a facilitator)\n\nvoid setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  Serial.println(\"Hello from my bin\");\n  delay(1000);\n}\n",
+      "text": "**Goal:** add **one idea of your own** to the bin, and write down what it does.\n\nThink about the **input, process, output and feedback** for your idea. Test it a little at a time.\n",
+      "hints": [
+       "Start from your last step's code and change one thing.",
+       "Test after every change."
+      ],
+      "success": "A bin that does something nobody told you to make it do. Well done.",
+      "sim_ms": 2000,
+      "checks": [
+       {
+        "type": "compiles",
+        "label": "Your code has no clues (errors)"
+       },
+       {
+        "type": "confirm",
+        "label": "I added an idea of my own, and I can say what it does"
+       }
+      ],
+      "starter_mode": "replace",
+      "demo": "{{pins}}\n// Your own idea goes here. Ideas to try:\n//  - a different light or sound for each thing the bin does\n//  - the lid stays open longer for a slow hand\n//  - a second button that locks the lid\n//  - radio control with a second board (ask a facilitator)\n\nvoid setup() {\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  Serial.println(\"Hello from my bin\");\n  delay(1000);\n}\n"
+     }
+    ],
+    "id": "smart-bin-arduino-d-combine",
+    "tier": "challenge",
+    "boards": [
+     "all"
+    ],
+    "circuit": {
+     "breadboard": "half",
+     "parts": [
+      {
+       "id": "servo",
+       "type": "servo",
+       "label": "lid servo",
+       "offboard": {
+        "x": 340,
+        "y": 70
+       },
+       "step": 1
+      },
+      {
+       "id": "sonar",
+       "type": "hc-sr04",
+       "label": "distance sensor",
+       "at": "J20",
+       "step": 2
+      },
+      {
+       "id": "div1",
+       "type": "resistor-10k",
+       "label": "10kΩ",
+       "at": "E22",
+       "rotate": 270,
+       "when": "3v3",
+       "step": 2
+      },
+      {
+       "id": "div2",
+       "type": "resistor-10k",
+       "label": "10kΩ",
+       "at": "D22",
+       "when": "3v3",
+       "step": 2
+      },
+      {
+       "id": "b1",
+       "type": "button",
+       "label": "button",
+       "at": "F14",
+       "step": 3
+      },
+      {
+       "id": "led",
+       "type": "led",
+       "color": "red",
+       "label": "LED",
+       "at": "H2",
+       "step": 4
+      },
+      {
+       "id": "r-led",
+       "type": "resistor-220",
+       "label": "220Ω",
+       "at": "E2",
+       "rotate": 270,
+       "step": 4
+      },
+      {
+       "id": "bz",
+       "type": "buzzer",
+       "label": "buzzer",
+       "offboard": {
+        "x": 350,
+        "y": 0
+       },
+       "step": 5
+      }
+     ],
+     "wires": [
+      {
+       "from": "board:GND",
+       "to": "BN1",
+       "step": 1
+      },
+      {
+       "from": "board:VCC",
+       "to": "BP1",
+       "step": 1
+      },
+      {
+       "from": "part:servo:signal",
+       "to": "pin:SERVO_PIN",
+       "step": 1
+      },
+      {
+       "from": "part:servo:power",
+       "to": "BP15",
+       "when": "5v",
+       "step": 1
+      },
+      {
+       "from": "part:servo:power",
+       "to": "board:5V",
+       "when": "3v3",
+       "step": 1
+      },
+      {
+       "from": "part:servo:gnd",
+       "to": "BN18",
+       "step": 1
+      },
+      {
+       "from": "F20",
+       "to": "BP17",
+       "when": "5v",
+       "step": 2
+      },
+      {
+       "from": "F20",
+       "to": "board:5V",
+       "when": "3v3",
+       "step": 2
+      },
+      {
+       "from": "pin:TRIG_PIN",
+       "to": "G21",
+       "step": 2
+      },
+      {
+       "from": "pin:ECHO_PIN",
+       "to": "H22",
+       "when": "5v",
+       "step": 2
+      },
+      {
+       "from": "F23",
+       "to": "BN20",
+       "step": 2
+      },
+      {
+       "from": "pin:ECHO_PIN",
+       "to": "C22",
+       "when": "3v3",
+       "step": 2
+      },
+      {
+       "from": "A26",
+       "to": "BN22",
+       "when": "3v3",
+       "step": 2
+      },
+      {
+       "from": "pin:BUTTON_PIN",
+       "to": "J14",
+       "step": 3
+      },
+      {
+       "from": "A16",
+       "to": "BN14",
+       "step": 3
+      },
+      {
+       "from": "pin:LED_PIN",
+       "to": "J3",
+       "step": 4
+      },
+      {
+       "from": "A2",
+       "to": "BN2",
+       "step": 4
+      },
+      {
+       "from": "part:bz:positive",
+       "to": "pin:BUZZER_PIN",
+       "step": 5
+      },
+      {
+       "from": "part:bz:negative",
+       "to": "BN21",
+       "step": 5
+      }
+     ]
+    },
+    "wiring_steps": [
+     {
+      "title": "The lid servo",
+      "text": "Unplug the USB cable before you change any wires. Plug it back in when you're done. Start with the power rails: a black wire from GND on your board to the blue (−) rail at the bottom of the breadboard, and a red wire from {{VCC}} to the red (+) rail. The servo is the motor that lifts the lid. In your bin it is already fitted in the top unit D: plug its three wires into your board. Brown (or black) goes to the blue (−) rail, orange (or yellow) goes to {{pin:SERVO_PIN}}, and red is power. This part needs 5V. On a 5V board (Uno, Nano, Mega) it uses the red (+) rail. On an ESP board the rail is only 3.3V, so its red wire goes straight to {{5V}} on the board."
+     },
+     {
+      "title": "The ultrasonic distance sensor",
+      "text": "Push the distance sensor's four pins into J20 to J23, facing out from the breadboard. (In your bin it is attachment E: ask your facilitator which way it points.) Wire {{pin:TRIG_PIN}} to G21 (Trig) and a black wire from F23 (Gnd) to the blue (−) rail. The sensor needs 5V: on a 5V board a red wire goes from F20 to the red (+) rail, and Echo goes straight to {{pin:ECHO_PIN}} from H22. ⚠ On an ESP board, the red wire goes from F20 to {{5V}}, and Echo's 5V would hurt the pin, so it goes through two 10kΩ resistors that halve it: one from G22 across the gap to E22, one from D22 to D26, a black wire from A26 to the blue (−) rail, and a wire from C22 to {{pin:ECHO_PIN}}."
+     },
+     {
+      "title": "The push-button",
+      "text": "Press the button into the middle of the breadboard so it sits across the gap: its legs go in F14, F16, E14 and E16. Add a wire from {{pin:BUTTON_PIN}} to J14, and a black wire from A16 to the blue (−) rail. (The code turns on the pin's pull-up, so no resistor is needed.)"
+     },
+     {
+      "title": "The LED",
+      "text": "Push the LED into holes H2 and H3, with the long leg (+) in H3. Put a 220Ω resistor from G2 across the gap to E2. Add a wire from {{pin:LED_PIN}} to J3, and a black wire from A2 to the blue (−) rail at the bottom."
+     },
+     {
+      "title": "The buzzer",
+      "text": "The buzzer sits beside the breadboard. Connect its + leg (the red wire, or the leg marked +) to {{pin:BUZZER_PIN}}, and its − leg (the black wire) to the blue (−) rail."
+     }
+    ],
+    "parts": [
+     {
+      "type": "servo"
+     },
+     {
+      "type": "hc-sr04"
+     },
+     {
+      "type": "resistor-10k",
+      "count": 2,
+      "note": "only for 3.3V boards"
+     },
+     {
+      "type": "button"
+     },
+     {
+      "type": "led"
+     },
+     {
+      "type": "resistor-220"
+     },
+     {
+      "type": "buzzer"
+     }
+    ]
+   }
+  },
+  "pack-up": {
+   "kind": "guide",
+   "title": "Pack up",
+   "summary": "Save, photograph, put everything away.",
+   "guide": {
+    "steps": [
+     {
+      "title": "Save and photograph",
+      "text": "- Your work is saved on this Pi as you go. Press **Menu > Save my work to a file** on the start screen if you want a copy on a USB stick.\n- Take a **photo** of your finished bin.\n",
+      "check": "I saved my work and took a photo"
+     },
+     {
+      "title": "Put everything away",
+      "text": "1. **Unplug** the power and the USB cable.\n2. Return all the electronics and tools to the kits and trays.\n3. Tidy your workstation.\n4. Leave your bin where your facilitator tells you.\n",
+      "check": "Everything is back in the kit"
+     }
+    ]
+   }
+  },
+  "reflect": {
+   "kind": "guide",
+   "title": "Reflect and survey",
+   "summary": "Show a partner, and tell BNTS what you thought.",
+   "guide": {
+    "steps": [
+     {
+      "title": "Demo to a partner",
+      "text": "Show your bin to a partner or a small group.\n\n**Talk about:**\n- Which **inputs** control your bin, and what is the **output**?\n- What **feedback** does your system use? How does the bin know what happened?\n- What did you try that didn't work the first time? What did you change?\n",
+      "check": "I showed my bin and talked about it"
+     },
+     {
+      "title": "The BNTS student survey",
+      "text": "Your facilitator will show you the **BNTS student survey** (a QR code or a link). It takes a couple of minutes, and it helps make the next workshop better.\n",
+      "check": "I did the survey"
+     }
+    ]
+   }
+  }
+ }
+}

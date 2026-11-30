@@ -49,7 +49,7 @@ export async function workspaceScreen(root, { lessonId, onHome, openSettings, lo
   let runKind = "run";
   // sim: the Simulator in this browser. pi: the student's own Raspberry Pi (on a Pi
   // opened from its own shortcut, that's where programs run unless the student chose otherwise).
-  // (a laptop on the school server has no Pi Link: programs run in the Simulator)
+  // (a computer that is not a Pi has no Pi Link: programs run in the Simulator)
   let where = piLink && (settings().run_where === "pi" || (!settings().run_where && thisPi())) ? "pi" : "sim";
   let piRun = false; // a program is running on the Pi right now
   const pi = getPi();
@@ -97,14 +97,13 @@ export async function workspaceScreen(root, { lessonId, onHome, openSettings, lo
   const stepsBar = h("div", { class: "steps-bar" });
 
   const bar = h("div", { class: "bar" },
-    h("button", { class: "btn", type: "button", onclick: async () => { await leave(); onHome(); }, text: "◂ Activities" }),
+    h("button", { class: "btn", type: "button", onclick: async () => { await leave(); onHome(); }, text: "◂ Back" }),
     h("b", { text: isFree ? (state.config.free_play_name ?? "Free Play") : les.title }),
     h("span", { class: "spacer" }),
     h("label", { class: "small" }, "Help: ", levelSel),
     piLink ? h("label", { class: "small" }, "Run on: ", whereSel) : null, piLink ? piChip : null,
     runBtn, goalBtn, isFree ? null : resetBtn,
-    h("button", { class: "btn", type: "button", onclick: openSettings, text: "Settings" }),
-    h("button", { class: "btn", type: "button", onclick: async () => { await leave(); logOut(); }, text: "Log out" }));
+    h("button", { class: "btn", type: "button", onclick: openSettings, text: "Settings" }));
 
   const guidePanel = h("section", { class: "win panel", "aria-label": "Instructions" },
     h("div", { class: "titlebar" }, h("span", { class: "logo" }), h("span", { class: "title", id: "guide-title" })), stepsBar, guide);
@@ -362,7 +361,7 @@ export async function workspaceScreen(root, { lessonId, onHome, openSettings, lo
       h("p", { text: msg }),
       markdown(les.outro),
       level === "advanced" && project?.stretch?.length ? h("div", {}, h("h3", { text: "Level up" }), h("ul", {}, project.stretch.map((t) => h("li", { text: t })))) : null,
-      h("p", {}, h("button", { class: "btn default", type: "button", id: "back", text: "◂ Back to activities", onclick: async () => { await leave(); onHome(); } }), " ",
+      h("p", {}, h("button", { class: "btn default", type: "button", id: "back", text: "◂ Back", onclick: async () => { await leave(); onHome(); } }), " ",
         next ? h("button", { class: "btn", type: "button", text: `Next: ${next.title} ▶`, onclick: async () => { await leave(); nextActivity(true); } }) : null));
   }
 

@@ -1,0 +1,941 @@
+# Smart Bin: ESP WiFi, scaffolded (Moderate). From the BNTS Smart Bin master run sheets, no. 3.
+
+id = "smart-bin-esp-guided"
+title = "Smart Bin: ESP WiFi (scaffolded)"
+subtitle = "Starter code with clear blanks"
+author = "Banyule Nillumbik Tech School"
+level = "moderate"
+hardware = ["esp"]
+minutes = 270
+summary = "Give your ESP board its own WiFi and control a smart bin from a phone: switch LEDs, open the lid, and see how full the bin is. You get starter code and test sketches to build on."
+learning_intention = "To create a closed-loop system using a range of inputs to control the operation of a smart bin."
+kit = [
+  "Your ESP WiFi board and a USB cable",
+  "LEDs, resistors, a breadboard and jumper wires",
+  "A phone or laptop to open the web app (your facilitator will say which)",
+  "The smart bin kit (parts A to F) and the assembly sheet",
+  "The servo in the top unit D, and the ultrasonic sensor (attachment E)",
+]
+
+[[section]]
+id = "skill-up"
+title = "Skill up"
+minutes = 75
+blurb = "What a WiFi board adds, how a web server works, and a walk through the starter code."
+
+[[section]]
+id = "leds"
+title = "LEDs and the web app"
+minutes = 55
+blurb = "Wire LEDs, upload the starter code, and switch the LEDs on and off from your phone."
+
+[[section]]
+id = "build"
+title = "Build the bin"
+minutes = 15
+
+[[section]]
+id = "smart-bin"
+title = "Build up the smart bin"
+minutes = 60
+blurb = "Connect and test one part at a time, then bring them together in one web app."
+
+[[section]]
+id = "wrap-up"
+title = "Pack up and reflect"
+minutes = 25
+
+# ---------------------------------------------------------------- SKILL UP
+
+[[item]]
+id = "wifi-intro"
+section = "skill-up"
+kind = "guide"
+title = "What a WiFi board adds"
+summary = "Networks, web servers, and the closed loop."
+  [item.guide]
+  [[item.guide.steps]]
+  title = "A board on a network"
+  text = """
+An **ESP board** is a microcontroller with **WiFi** built in. That means it can join a network, or make its own.
+
+Your board will make its **own WiFi network** (a *hotspot*). Your phone joins it, just like joining a home WiFi. There's no internet involved: the phone talks straight to the board.
+"""
+  [[item.guide.steps]]
+  title = "How a web server on a board works"
+  text = """
+When you open a web page, your phone sends a **request** ("please send me the page called `/on`"). The board runs a **web server**, so it can answer.
+
+1. The phone **requests** `/on`
+2. The board runs the code you linked to `/on`: it switches an LED on
+3. The board **responds** with a page that has the buttons
+
+So every button on the page is a link: a request that makes the board *do* something.
+"""
+  tip = "The web address of your board's page is printed in the Serial Monitor."
+  [[item.guide.steps]]
+  title = "The closed loop, with a phone"
+  text = """
+Remember the closed loop: **input, process, output, feedback**.
+
+With WiFi, the **phone is an input** (you press a button on the page), the board's code is the **process**, an LED or the servo is the **output**, and the page showing the result is the **feedback**.
+
+**Talk to a partner:** what else could a phone tell a smart bin to do? What could the bin tell the phone?
+"""
+
+[[item]]
+id = "starter-code"
+section = "skill-up"
+kind = "guide"
+title = "Walk through the starter code"
+summary = "Where to change pin numbers, network details and button labels."
+  [item.guide]
+  [[item.guide.steps]]
+  title = "Pins have names"
+  text = """
+In the starter code you'll see names like `LED_GREEN` and `SERVO_PIN`, not numbers. The top of the code (made for your board) says which pin each name is:
+
+```
+#define LED_GREEN 25
+```
+
+To use a different pin, change the number there. The **Wiring Wizard** always tells you which pin to plug into.
+"""
+  [[item.guide.steps]]
+  title = "Your board's own WiFi"
+  text = """
+These two lines are the name and password of the WiFi your board makes:
+
+```
+#define MY_WIFI_NAME "ArduinoPath-k3qx"
+#define MY_WIFI_PASSWORD "abcdefgh23"
+```
+
+They were made just for you. Your phone joins that network. You can change them, but the password needs at least **8 characters**.
+"""
+  [[item.guide.steps]]
+  title = "The page and its buttons"
+  text = """
+The web page is HTML inside the code:
+
+```
+<button>ON</button>
+```
+
+The text between the tags is the **button label**: change it to change what the button says. The `href="/on"` part says which request the button sends.
+
+Next up: wire two LEDs and switch them from your phone.
+"""
+  check = "I know where to change a pin, the WiFi name and a button label"
+
+# ---------------------------------------------------------------- LEDS AND THE WEB APP
+
+[[item]]
+id = "a-leds"
+section = "leds"
+kind = "project"
+title = "a) LEDs and the web app"
+summary = "Switch LEDs on and off from a phone."
+  [item.project]
+  title = "a) LEDs and the web app"
+  boards = ["esp"]
+  minutes = 55
+  concepts = ["WiFi", "web server", "HTML", "LED"]
+  intro = "Wire two LEDs, upload the starter code, and switch them on and off from your phone or laptop."
+  modules = ["led_green", "led_red"]
+  outro = "Your board is a **web server**: your phone asks for a page, the board sends back **HTML**, and links like **/on** run your code. That's how smart lights and smart plugs work."
+    [[item.project.steps]]
+    title = "Make a hotspot"
+    support = "guided"
+    starter = '''
+{{pins}}
+#include <WiFi.h>
+
+void setup() {
+  Serial.begin(115200);
+  WiFi.___(MY_WIFI_NAME, MY_WIFI_PASSWORD);  // make your board's own WiFi
+  Serial.print("Join my WiFi, then open http://");
+  Serial.println(WiFi.softAPIP());
+}
+
+void loop() {
+}
+'''
+    fill = ["softAP"]
+    text = """
+`WiFi.softAP(name, password)` makes your board's **own WiFi network**. `softAPIP()` is its address.
+
+**Your task:** fill in the blank so the board makes a hotspot. Then Run, and join the WiFi from your phone (in the simulator, the phone panel does this for you).
+"""
+    hints = ["The command starts with `soft` and ends with `AP`.", "Type `softAP` in the blank."]
+    success = "Your board has its own WiFi."
+    sim_ms = 500
+      [[item.project.steps.checks]]
+      type = "uses_function"
+      label = "It starts a hotspot"
+      name = "softAP"
+      [[item.project.steps.checks]]
+      type = "serial_contains"
+      label = "It shows the address"
+      text = "192.168.4.1"
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "I can see my board's WiFi on a phone"
+
+    [[item.project.steps]]
+    title = "ON and OFF buttons"
+    support = "scaffolded"
+    starter = '''
+{{pins}}
+#include <WiFi.h>
+#include <WebServer.h>
+
+WebServer server(80);
+
+const char PAGE[] = R"(
+<!DOCTYPE html>
+<html>
+<head><meta name="viewport" content="width=device-width"></head>
+<body style="font-family: sans-serif; text-align: center">
+  <h1>My lights</h1>
+  <p><a href="/on"><button style="font-size: 2em">ON</button></a></p>
+  <p><a href="/off"><button style="font-size: 2em">OFF</button></a></p>
+</body>
+</html>
+)";
+
+void homePage() {
+  server.send(200, "text/html", PAGE);
+}
+
+void turnOn() {
+  digitalWrite(LED_GREEN, HIGH);
+  Serial.println("LED on");
+  server.send(200, "text/html", PAGE);
+}
+
+void turnOff() {
+  digitalWrite(LED_GREEN, LOW);
+  Serial.println("LED off");
+  server.send(200, "text/html", PAGE);
+}
+
+void setup() {
+  pinMode(LED_GREEN, OUTPUT);
+  Serial.begin(115200);
+  WiFi.softAP(MY_WIFI_NAME, MY_WIFI_PASSWORD);
+  server.on("/", homePage);
+  server.on("/on", ___);
+  server.on("___", turnOff);
+  server.begin();
+  Serial.print("Open http://");
+  Serial.println(WiFi.softAPIP());
+}
+
+void loop() {
+  server.handleClient();
+}
+'''
+    fill = ["turnOn", "/off"]
+    text = """
+`server.on("/on", turnOn)` says: when a phone asks for `/on`, run the function `turnOn`.
+
+**Your task:** fill in the two blanks so `/on` runs `turnOn` and `/off` runs `turnOff`. Run it, then press the buttons on the phone.
+"""
+    hints = ["The first blank is the name of the function that turns the LED on.", "The second blank is the page the OFF button asks for.", "Type `turnOn`, then `/off`."]
+    success = "Your phone controls a light across the room."
+    sim_ms = 1000
+    sim_events = [ { at_ms = 300, http = { method = "GET", path = "/on", query = {} } }, { at_ms = 600, http = { method = "GET", path = "/off", query = {} } } ]
+      [[item.project.steps.checks]]
+      type = "pin_seen"
+      label = "ON turns the LED on"
+      pin = "LED_GREEN"
+      value = "HIGH"
+      [[item.project.steps.checks]]
+      type = "pin_seen"
+      label = "OFF turns it off"
+      pin = "LED_GREEN"
+      value = "LOW"
+      [[item.project.steps.checks]]
+      type = "serial_contains"
+      label = "It says what happened"
+      text = "LED off"
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "My phone turns the LED on and off"
+
+    [[item.project.steps]]
+    title = "Rename the buttons"
+    support = "scaffolded"
+    starter = '''
+{{pins}}
+#include <WiFi.h>
+#include <WebServer.h>
+
+WebServer server(80);
+
+const char PAGE[] = R"(
+<!DOCTYPE html>
+<html>
+<head><meta name="viewport" content="width=device-width"></head>
+<body style="font-family: sans-serif; text-align: center">
+  <h1>My lights</h1>
+  <p><a href="/on"><button style="font-size: 2em">___</button></a></p>
+  <p><a href="/off"><button style="font-size: 2em">___</button></a></p>
+</body>
+</html>
+)";
+
+void homePage() {
+  server.send(200, "text/html", PAGE);
+}
+
+void turnOn() {
+  digitalWrite(LED_GREEN, HIGH);
+  server.send(200, "text/html", PAGE);
+}
+
+void turnOff() {
+  digitalWrite(LED_GREEN, LOW);
+  server.send(200, "text/html", PAGE);
+}
+
+void setup() {
+  pinMode(LED_GREEN, OUTPUT);
+  Serial.begin(115200);
+  WiFi.softAP(MY_WIFI_NAME, MY_WIFI_PASSWORD);
+  server.on("/", homePage);
+  server.on("/on", turnOn);
+  server.on("/off", turnOff);
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+}
+'''
+    fill = ["Light on", "Light off"]
+    text = """
+Make the page your own. The words between `<button ...>` and `</button>` are what the button says.
+
+**Your task:** replace each `___` with a label you like (for example **Light on** and **Light off**). Change the heading too. Then Run, and look at your page.
+"""
+    hints = ["Keep the label between the `>` and the `<`.", "Don't touch the `href=\"/on\"` part: it tells the board what to do."]
+    success = "A page that says what you want it to say."
+    sim_ms = 1000
+    sim_events = [ { at_ms = 300, http = { method = "GET", path = "/on", query = {} } }, { at_ms = 600, http = { method = "GET", path = "/off", query = {} } } ]
+      [[item.project.steps.checks]]
+      type = "code_regex"
+      label = "Both buttons have a label"
+      pattern = '<button[^>]*>[^<_]+</button>[\s\S]*<button[^>]*>[^<_]+</button>'
+      [[item.project.steps.checks]]
+      type = "pin_seen"
+      label = "The buttons still work"
+      pin = "LED_GREEN"
+      value = "HIGH"
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "My buttons say what I chose"
+
+    [[item.project.steps]]
+    title = "Add a second LED"
+    support = "brief"
+    starter = '''
+{{pins}}
+#include <WiFi.h>
+#include <WebServer.h>
+
+WebServer server(80);
+
+const char PAGE[] = R"(
+<!DOCTYPE html>
+<html>
+<head><meta name="viewport" content="width=device-width"></head>
+<body style="font-family: sans-serif; text-align: center">
+  <h1>My lights</h1>
+  <p><a href="/on"><button style="font-size: 2em">Green on</button></a></p>
+  <p><a href="/off"><button style="font-size: 2em">Green off</button></a></p>
+  <!-- TODO: add two more buttons for the red LED: /on2 and /off2 -->
+</body>
+</html>
+)";
+
+void homePage() {
+  server.send(200, "text/html", PAGE);
+}
+
+void turnOn() {
+  digitalWrite(LED_GREEN, HIGH);
+  server.send(200, "text/html", PAGE);
+}
+
+void turnOff() {
+  digitalWrite(LED_GREEN, LOW);
+  server.send(200, "text/html", PAGE);
+}
+
+// TODO: write turnOn2 and turnOff2 for LED_RED
+
+void setup() {
+  pinMode(LED_GREEN, OUTPUT);
+  pinMode(LED_RED, OUTPUT);
+  Serial.begin(115200);
+  WiFi.softAP(MY_WIFI_NAME, MY_WIFI_PASSWORD);
+  server.on("/", homePage);
+  server.on("/on", turnOn);
+  server.on("/off", turnOff);
+  // TODO: link /on2 and /off2 to your new functions
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+}
+'''
+    demo = '''
+{{pins}}
+#include <WiFi.h>
+#include <WebServer.h>
+
+WebServer server(80);
+
+const char PAGE[] = R"(
+<!DOCTYPE html>
+<html>
+<head><meta name="viewport" content="width=device-width"></head>
+<body style="font-family: sans-serif; text-align: center">
+  <h1>My lights</h1>
+  <p><a href="/on"><button style="font-size: 2em">Green on</button></a></p>
+  <p><a href="/off"><button style="font-size: 2em">Green off</button></a></p>
+  <p><a href="/on2"><button style="font-size: 2em">Red on</button></a></p>
+  <p><a href="/off2"><button style="font-size: 2em">Red off</button></a></p>
+</body>
+</html>
+)";
+
+void homePage() {
+  server.send(200, "text/html", PAGE);
+}
+
+void turnOn() {
+  digitalWrite(LED_GREEN, HIGH);
+  server.send(200, "text/html", PAGE);
+}
+
+void turnOff() {
+  digitalWrite(LED_GREEN, LOW);
+  server.send(200, "text/html", PAGE);
+}
+
+void turnOn2() {
+  digitalWrite(LED_RED, HIGH);
+  server.send(200, "text/html", PAGE);
+}
+
+void turnOff2() {
+  digitalWrite(LED_RED, LOW);
+  server.send(200, "text/html", PAGE);
+}
+
+void setup() {
+  pinMode(LED_GREEN, OUTPUT);
+  pinMode(LED_RED, OUTPUT);
+  Serial.begin(115200);
+  WiFi.softAP(MY_WIFI_NAME, MY_WIFI_PASSWORD);
+  server.on("/", homePage);
+  server.on("/on", turnOn);
+  server.on("/off", turnOff);
+  server.on("/on2", turnOn2);
+  server.on("/off2", turnOff2);
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+}
+'''
+    text = """
+**Goal:** the page switches a **second LED** (the red one) on and off, with its own two buttons.
+
+Copy what you did for the first LED. Look for the `TODO` comments: there are three places to change.
+"""
+    hints = ["Copy `turnOn` and `turnOff`, rename them, and use `LED_RED`.", "Add two buttons to the page that ask for `/on2` and `/off2`.", "Then `server.on(\"/on2\", turnOn2);` in `setup()`."]
+    success = "Two LEDs, one phone. The same idea controls anything you can wire to a pin."
+    sim_ms = 1500
+    sim_events = [ { at_ms = 300, http = { method = "GET", path = "/on2", query = {} } }, { at_ms = 700, http = { method = "GET", path = "/off2", query = {} } } ]
+      [[item.project.steps.checks]]
+      type = "pin_seen"
+      label = "The red LED turns on"
+      pin = "LED_RED"
+      value = "HIGH"
+      [[item.project.steps.checks]]
+      type = "pin_seen"
+      label = "The red LED turns off"
+      pin = "LED_RED"
+      value = "LOW"
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "My phone controls both LEDs"
+
+# ---------------------------------------------------------------- BUILD
+
+[[item]]
+id = "assemble"
+section = "build"
+kind = "guide"
+title = "Build the bin"
+summary = "Follow the assembly sheet: about 15 minutes."
+guide_ref = "assemble_e"
+
+# ---------------------------------------------------------------- BUILD UP THE SMART BIN
+
+[[item]]
+id = "b-servo-test"
+section = "smart-bin"
+kind = "project"
+title = "Test sketch: the servo (lid)"
+summary = "Connect the servo and check it works before adding anything else."
+  [item.project]
+  title = "Test sketch: the servo (lid)"
+  boards = ["esp"]
+  minutes = 10
+  concepts = ["servo", "testing"]
+  intro = "Test one part at a time. First the servo: connect it, run this test sketch, and watch the lid."
+  modules = ["servo"]
+  outro = "A part that passes its own test is one less thing to worry about when you put everything together."
+    [[item.project.steps]]
+    title = "Open and close the lid"
+    support = "guided"
+    starter = '''
+{{pins}}
+#include <Servo.h>
+
+Servo lid;
+
+void setup() {
+  lid.attach(SERVO_PIN);
+}
+
+void loop() {
+  lid.write(0);     // open
+  delay(2000);
+  lid.write(90);    // closed
+  delay(2000);
+}
+'''
+    text = """
+This **test sketch** is finished for you. **Your task:** Run it (or Upload it to your board) and check the lid opens and closes.
+
+If the lid moves the wrong way or doesn't open fully, change the angles. Write down the angles that work for **your** bin: you'll need them later.
+"""
+    hints = ["If nothing moves, check the servo's three wires.", "On an ESP board the servo's red wire goes to the 5V pin."]
+    success = "The servo works. One part tested."
+    sim_ms = 4500
+      [[item.project.steps.checks]]
+      type = "servo_angle"
+      label = "The lid opens"
+      pin = "SERVO_PIN"
+      angle = 0
+      tolerance = 3
+      [[item.project.steps.checks]]
+      type = "servo_angle"
+      label = "The lid closes"
+      pin = "SERVO_PIN"
+      angle = 90
+      tolerance = 3
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "The real lid opens and closes"
+
+[[item]]
+id = "b-sonar-test"
+section = "smart-bin"
+kind = "project"
+title = "Test sketch: the ultrasonic sensor"
+summary = "Connect the sensor and check it measures distance."
+  [item.project]
+  title = "Test sketch: the ultrasonic sensor"
+  boards = ["esp"]
+  minutes = 10
+  concepts = ["distance sensor", "testing"]
+  intro = "Next the ultrasonic sensor. Connect it, run this test sketch, and watch the numbers."
+  modules = ["sonar"]
+  outro = "Now you know your sensor works, and what numbers it gives for near and far."
+    [[item.project.steps]]
+    title = "Measure the distance"
+    support = "guided"
+    starter = '''
+{{pins}}
+void setup() {
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  Serial.begin(115200);
+}
+
+{{snip:measure_cm}}
+void loop() {
+  long cm = measureCm();
+  Serial.print(cm);
+  Serial.println(" cm");
+  delay(300);
+}
+'''
+    text = """
+This **test sketch** is finished for you. **Your task:** Run it (or Upload it) and move your hand towards the sensor. Watch the Serial Monitor.
+
+⚠ On an ESP board, the sensor's Echo wire goes through the two 10k resistors. Without them, 5V could hurt your board.
+"""
+    hints = ["No numbers? Check the Trig and Echo wires aren't swapped.", "A reading of 0 means the echo never came back."]
+    success = "The sensor works. Two parts tested."
+    sim_ms = 3000
+    sim_events = [ { at_ms = 0, set = { pulse = { ECHO_PIN = 4640 } } }, { at_ms = 1000, set = { pulse = { ECHO_PIN = 1740 } } }, { at_ms = 2000, set = { pulse = { ECHO_PIN = 580 } } } ]
+      [[item.project.steps.checks]]
+      type = "serial_contains"
+      label = "It measures 80 cm"
+      text = "80 cm"
+      [[item.project.steps.checks]]
+      type = "serial_contains"
+      label = "It measures 10 cm"
+      text = "10 cm"
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "The numbers change when I move my hand"
+
+[[item]]
+id = "b-integrate"
+section = "smart-bin"
+kind = "project"
+title = "Bring it together"
+summary = "Remote open and close, hand sensing, and the fill level in the app."
+  [item.project]
+  title = "Bring it together"
+  boards = ["esp"]
+  minutes = 40
+  concepts = ["web server", "servo", "distance sensor", "integration"]
+  intro = "Add one feature at a time: open and close from the app, then hand sensing, then the fill level on the page."
+  modules = ["servo", "sonar"]
+  outro = "You integrated **three** features: remote control, a sensor that reacts, and a page that tells you what the bin is doing. Adding WiFi changed the **input** (a phone as well as a hand) and the **feedback** (a page as well as a lid)."
+    [[item.project.steps]]
+    title = "Open and close from the app"
+    support = "scaffolded"
+    starter = '''
+{{pins}}
+#include <WiFi.h>
+#include <WebServer.h>
+#include <Servo.h>
+
+WebServer server(80);
+Servo lid;
+
+const char PAGE[] = R"(
+<!DOCTYPE html>
+<html>
+<head><meta name="viewport" content="width=device-width"></head>
+<body style="font-family: sans-serif; text-align: center">
+  <h1>My smart bin</h1>
+  <p><a href="/open"><button style="font-size: 2em">Open lid</button></a></p>
+  <p><a href="/close"><button style="font-size: 2em">Close lid</button></a></p>
+</body>
+</html>
+)";
+
+void homePage() {
+  server.send(200, "text/html", PAGE);
+}
+
+void openLid() {
+  lid.write(___);     // the angle for open
+  server.send(200, "text/html", PAGE);
+}
+
+void closeLid() {
+  lid.write(___);     // the angle for closed
+  server.send(200, "text/html", PAGE);
+}
+
+void setup() {
+  lid.attach(SERVO_PIN);
+  lid.write(90);
+  WiFi.softAP(MY_WIFI_NAME, MY_WIFI_PASSWORD);
+  server.on("/", homePage);
+  server.on("/open", openLid);
+  server.on("/close", closeLid);
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+}
+'''
+    fill = ["0", "90"]
+    text = """
+Add a button to the web app that opens and closes the lid. Use the angles you found in the servo test.
+
+**Your task:** fill in the two angles. Run it, then press **Open lid** and **Close lid** on the phone.
+"""
+    hints = ["Open is usually 0 and closed is 90.", "Use the angles from your servo test."]
+    success = "Your phone is a remote control for the bin."
+    sim_ms = 1500
+    sim_events = [ { at_ms = 400, http = { method = "GET", path = "/open", query = {} } }, { at_ms = 900, http = { method = "GET", path = "/close", query = {} } } ]
+      [[item.project.steps.checks]]
+      type = "servo_angle"
+      label = "Open lid opens it"
+      pin = "SERVO_PIN"
+      angle = 0
+      tolerance = 3
+      [[item.project.steps.checks]]
+      type = "servo_angle"
+      label = "Close lid closes it"
+      pin = "SERVO_PIN"
+      angle = 90
+      tolerance = 3
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "My phone opens and closes the real lid"
+
+    [[item.project.steps]]
+    title = "Add hand sensing"
+    support = "scaffolded"
+    starter = '''
+{{pins}}
+#include <WiFi.h>
+#include <WebServer.h>
+#include <Servo.h>
+
+WebServer server(80);
+Servo lid;
+const unsigned long OPEN_MS = 1000;
+
+const char PAGE[] = R"(
+<!DOCTYPE html>
+<html>
+<head><meta name="viewport" content="width=device-width"></head>
+<body style="font-family: sans-serif; text-align: center">
+  <h1>My smart bin</h1>
+  <p><a href="/open"><button style="font-size: 2em">Open lid</button></a></p>
+  <p><a href="/close"><button style="font-size: 2em">Close lid</button></a></p>
+</body>
+</html>
+)";
+
+void homePage() {
+  server.send(200, "text/html", PAGE);
+}
+
+void openLid() {
+  lid.write(0);
+  server.send(200, "text/html", PAGE);
+}
+
+void closeLid() {
+  lid.write(90);
+  server.send(200, "text/html", PAGE);
+}
+
+{{snip:measure_cm}}
+void setup() {
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  lid.attach(SERVO_PIN);
+  lid.write(90);
+  WiFi.softAP(MY_WIFI_NAME, MY_WIFI_PASSWORD);
+  server.on("/", homePage);
+  server.on("/open", openLid);
+  server.on("/close", closeLid);
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();        // keep answering the phone
+  long cm = measureCm();
+  if (cm > 0 && cm < ___) {     // TODO: a hand is close
+    lid.write(0);
+    delay(OPEN_MS);
+    lid.write(90);
+  }
+  delay(100);
+}
+'''
+    fill = ["20"]
+    text = """
+Now give the bin its own senses. The loop does **two jobs**: it answers the phone (`server.handleClient()`) *and* it checks for a hand.
+
+**Your task:** fill in the distance for a hand. Then test: the app buttons still work, **and** a hand opens the lid.
+"""
+    hints = ["20 cm is about a hand's width.", "Keep `server.handleClient()` at the top of `loop()`, or the phone stops working."]
+    success = "The bin reacts to a hand and to a phone."
+    sim_ms = 6000
+    sim_events = [ { at_ms = 0, set = { pulse = { ECHO_PIN = 4640 } } }, { at_ms = 500, http = { method = "GET", path = "/open", query = {} } }, { at_ms = 1500, http = { method = "GET", path = "/close", query = {} } }, { at_ms = 2500, set = { pulse = { ECHO_PIN = 580 } } }, { at_ms = 3000, set = { pulse = { ECHO_PIN = 4640 } } } ]
+      [[item.project.steps.checks]]
+      type = "servo_angle"
+      label = "The lid opens"
+      pin = "SERVO_PIN"
+      angle = 0
+      tolerance = 3
+      [[item.project.steps.checks]]
+      type = "code_regex"
+      label = "It opens for a hand closer than a set distance"
+      pattern = 'cm\s*<\s*\d+'
+      [[item.project.steps.checks]]
+      type = "code_contains"
+      label = "It still answers the phone in the loop"
+      text = "handleClient"
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "A hand opens the lid, and the app still works"
+
+    [[item.project.steps]]
+    title = "Show the fill level in the app"
+    support = "brief"
+    starter = '''
+{{pins}}
+#include <WiFi.h>
+#include <WebServer.h>
+#include <Servo.h>
+
+WebServer server(80);
+Servo lid;
+const int BIN_DEPTH_CM = 40;   // from the sensor to the bottom of an empty bin
+
+{{snip:measure_cm}}
+void homePage() {
+  // TODO: measure the distance and work out how full the bin is (a percentage)
+  // TODO: build the page as a String, and add a line that says "NN% full"
+  // TODO: print "Page sent: NN% full" in the Serial Monitor so you can check it
+  server.send(200, "text/html", "<h1>My smart bin</h1>");
+}
+
+void openLid() {
+  lid.write(0);
+  homePage();
+}
+
+void closeLid() {
+  lid.write(90);
+  homePage();
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  lid.attach(SERVO_PIN);
+  lid.write(90);
+  WiFi.softAP(MY_WIFI_NAME, MY_WIFI_PASSWORD);
+  server.on("/", homePage);
+  server.on("/open", openLid);
+  server.on("/close", closeLid);
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+}
+'''
+    demo = '''
+{{pins}}
+#include <WiFi.h>
+#include <WebServer.h>
+#include <Servo.h>
+
+WebServer server(80);
+Servo lid;
+const int BIN_DEPTH_CM = 40;   // from the sensor to the bottom of an empty bin
+
+{{snip:measure_cm}}
+void homePage() {
+  long cm = measureCm();
+  int percentFull = constrain((BIN_DEPTH_CM - cm) * 100 / BIN_DEPTH_CM, 0, 100);
+  String page = "<!DOCTYPE html><html><head><meta name=\"viewport\" content=\"width=device-width\"></head>";
+  page += "<body style=\"font-family: sans-serif; text-align: center\"><h1>My smart bin</h1>";
+  page += "<p style=\"font-size: 2em\">" + String(percentFull) + "% full</p>";
+  page += "<p><a href=\"/open\"><button style=\"font-size: 2em\">Open lid</button></a></p>";
+  page += "<p><a href=\"/close\"><button style=\"font-size: 2em\">Close lid</button></a></p>";
+  page += "</body></html>";
+  Serial.print("Page sent: ");
+  Serial.print(percentFull);
+  Serial.println("% full");
+  server.send(200, "text/html", page);
+}
+
+void openLid() {
+  lid.write(0);
+  homePage();
+}
+
+void closeLid() {
+  lid.write(90);
+  homePage();
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(TRIG_PIN, OUTPUT);
+  pinMode(ECHO_PIN, INPUT);
+  lid.attach(SERVO_PIN);
+  lid.write(90);
+  WiFi.softAP(MY_WIFI_NAME, MY_WIFI_PASSWORD);
+  server.on("/", homePage);
+  server.on("/open", openLid);
+  server.on("/close", closeLid);
+  server.begin();
+}
+
+void loop() {
+  server.handleClient();
+}
+'''
+    text = """
+**Goal:** the web page shows **how full the bin is**, for example `50% full`, and keeps the Open and Close buttons.
+
+Follow the `TODO` comments. Use the maths from the fill-level challenge: `(BIN_DEPTH_CM - cm) * 100 / BIN_DEPTH_CM`. Build the page as a `String` and add the percentage with `+`.
+
+Also print `Page sent: 50% full` (with your number) in the Serial Monitor, so you can check what the page said.
+"""
+    hints = ["`String page = \"<h1>...\";` then `page += \"...\";` adds more.", "`String(percentFull)` turns the number into text.", "`constrain(x, 0, 100)` keeps it between 0 and 100."]
+    success = "A bin you can check from across the room: lid control, hand sensing and fill level in one app."
+    sim_ms = 2000
+    sim_events = [ { at_ms = 0, set = { pulse = { ECHO_PIN = 1160 } } }, { at_ms = 600, http = { method = "GET", path = "/", query = {} } } ]
+      [[item.project.steps.checks]]
+      type = "serial_contains"
+      label = "The page says 50% full when there's 20 cm of space"
+      text = "Page sent: 50% full"
+      [[item.project.steps.checks]]
+      type = "code_contains"
+      label = "The page is built as a String"
+      text = "String page"
+      [[item.project.steps.checks]]
+      type = "confirm"
+      label = "My phone shows how full the bin is"
+
+# ---------------------------------------------------------------- WRAP UP
+
+[[item]]
+id = "pack-up"
+section = "wrap-up"
+kind = "guide"
+title = "Pack up"
+summary = "Save, photograph, put everything away."
+guide_ref = "pack_up"
+
+[[item]]
+id = "reflect"
+section = "wrap-up"
+kind = "guide"
+title = "Reflect and survey"
+summary = "Show your bin, controlled from a phone."
+  [item.guide]
+  [[item.guide.steps]]
+  title = "Demo your bin"
+  text = """
+Show your bin to a partner or your group, **controlling it from a phone**.
+
+**Talk about:** how did adding WiFi change the **input** and the **feedback** in your system?
+"""
+  check = "I showed my bin and talked about it"
+  [[item.guide.steps]]
+  title = "The BNTS student survey"
+  text = """
+Your facilitator will show you the **BNTS student survey** (a QR code or a link). It takes a couple of minutes, and it helps make the next workshop better.
+"""
+  check = "I did the survey"

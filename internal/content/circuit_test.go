@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
@@ -182,8 +183,58 @@ func TestProjectCircuits(t *testing.T) {
 		t.Error(p)
 	}
 	parts, bb := loadParts(t)
-	placeholder := regexp.MustCompile(`\{\{([^}]*)\}\}`)
 	for _, p := range c.Projects {
+		checkProjectCircuit(t, c, p, parts, bb)
+	}
+}
+
+// The projects inside the courses that come with Circuit Pathways get exactly the same checks.
+func TestCourseProjectCircuits(t *testing.T) {
+	c, problems := Load(os.DirFS("../../content/arduinopath"))
+	for _, p := range problems {
+		t.Error(p)
+	}
+	parts, bb := loadParts(t)
+	files, _ := filepath.Glob("../../content/courses/*.json")
+	if len(files) == 0 {
+		t.Fatal("no courses found")
+	}
+	n := 0
+	for _, f := range files {
+		raw, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var course struct {
+			Items map[string]struct {
+				Project json.RawMessage `json:"project"`
+			} `json:"items"`
+		}
+		if err := json.Unmarshal(raw, &course); err != nil {
+			t.Fatal(err)
+		}
+		for _, it := range course.Items {
+			if len(it.Project) == 0 {
+				continue
+			}
+			if err := c.ValidateProject(it.Project); err != nil {
+				t.Errorf("%s: %v", filepath.Base(f), err)
+			}
+			var sum ProjectSummary
+			json.Unmarshal(it.Project, &sum)
+			checkProjectCircuit(t, c, Project{ProjectSummary: sum, Raw: it.Project}, parts, bb)
+			n++
+		}
+	}
+	if n < 15 {
+		t.Errorf("only %d course projects were checked", n)
+	}
+}
+
+func checkProjectCircuit(t *testing.T, c *Catalogue, p Project, parts map[string]partDef, bb breadboardDef) {
+	t.Helper()
+	placeholder := regexp.MustCompile(`\{\{([^}]*)\}\}`)
+	{
 		var pc projectCircuit
 		if err := json.Unmarshal(p.Raw, &pc); err != nil {
 			t.Fatal(err)
@@ -193,10 +244,10 @@ func TestProjectCircuits(t *testing.T) {
 				Kit string `json:"kit"`
 			}
 			if json.Unmarshal(p.Raw, &kit) == nil && kit.Kit == "grove" {
-				continue // a Grove project's circuit is made from its modules (tests/js/grove.test.js checks them)
+				return // a Grove project's circuit is made from its modules (tests/js/grove.test.js checks them)
 			}
 			t.Errorf("%s: no circuit", p.ID)
-			continue
+			return
 		}
 		if len(pc.WiringSteps) == 0 {
 			t.Errorf("%s: no wiring steps", p.ID)

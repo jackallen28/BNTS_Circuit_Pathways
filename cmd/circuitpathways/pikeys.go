@@ -43,7 +43,7 @@ func secretIn(dir, name string) (string, error) {
 	return s, os.WriteFile(p, []byte(s+"\n"), 0o600)
 }
 
-// thisPiKey is a student Pi's own Pi Link key, made and kept in its data folder (the same key every time).
+// thisPiKey is this Pi's own Pi Link key, made and kept in its data folder (the same key every time).
 func thisPiKey(dir string) (string, error) {
 	secret, err := secretIn(dir, "pi-key-secret")
 	if err != nil {

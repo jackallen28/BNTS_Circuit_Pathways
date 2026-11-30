@@ -1,7 +1,6 @@
 // "Run on my Pi": the page's link to the student's Raspberry Pi, shared by every screen.
 // The Pi ID is only the label on the Pi (like K7M2-QX9P). It is remembered in this browser only.
 import { PiRemote } from "/pipath/remote/pi-remote.js";
-import { getAccess } from "/shared/access.js";
 
 const KEY = "pipath.pi_id";
 let pi;
@@ -19,8 +18,6 @@ export function rememberPiId(id) {
 /** True once the Pi is linked and its app allows running programs. */
 export const piReady = () => getPi().state === "connected" && getPi().canRun;
 
-/** Can this browser reach a Pi? (Always: a class isn't needed. Kept for the callers that ask.) */
-export const hasClass = () => Boolean(getAccess());
 
 /** The helper modules a program imports, which the Pi gets from the website. */
 export function supportFor(code) {
