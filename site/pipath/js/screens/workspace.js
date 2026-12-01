@@ -1,6 +1,7 @@
 // The activity workspace: instructions on the left, the code editor, the board and the Output
 // on the right. Used for every lesson, and for Free Play (no steps, no checklist).
 
+import { smartbin } from "/shared/edition.js";
 import { h, fill } from "../dom.js";
 import { piLink } from "../../../shared/edition.js";
 import { markdown } from "../markdown.js";
@@ -100,7 +101,7 @@ export async function workspaceScreen(root, { lessonId, onHome, openSettings, lo
     h("button", { class: "btn", type: "button", onclick: async () => { await leave(); onHome(); }, text: "◂ Back" }),
     h("b", { text: isFree ? (state.config.free_play_name ?? "Free Play") : les.title }),
     h("span", { class: "spacer" }),
-    h("label", { class: "small" }, "Help: ", levelSel),
+    smartbin ? null : h("label", { class: "small" }, "Help: ", levelSel),
     piLink ? h("label", { class: "small" }, "Run on: ", whereSel) : null, piLink ? piChip : null,
     runBtn, goalBtn, isFree ? null : resetBtn,
     h("button", { class: "btn", type: "button", onclick: openSettings, text: "Settings" }));
@@ -218,7 +219,7 @@ export async function workspaceScreen(root, { lessonId, onHome, openSettings, lo
 
   // ---------------------------------------------------------------- the left panel
   function renderGuide() {
-    document.getElementById("status-level").textContent = `Help: ${LEVEL_INFO[level][0]}`;
+    document.getElementById("status-level").textContent = smartbin ? "" : `Help: ${LEVEL_INFO[level][0]}`;
     const title = guidePanel.querySelector("#guide-title");
     if (stage === "free") return renderFree(title);
     title.textContent = stage === "intro" ? `${les.title}: start here` : stage === "outro" ? `${les.title}: well done!` : `Step ${stepIdx + 1} of ${les.steps.length}: ${step().title}`;
@@ -323,6 +324,19 @@ export async function workspaceScreen(root, { lessonId, onHome, openSettings, lo
       h("div", { class: "row" },
         d.line ? h("button", { class: "btn small", type: "button", onclick: () => editor.setErrorLine(d.line), text: "Go to the line" }) : null,
         hints.length > (clue.shown ?? 0) ? h("button", { class: "btn small", type: "button", id: "clue-hint", text: "Show me a hint", onclick: () => { clue.shown = (clue.shown ?? 0) + 1; lp.hints_used++; runner?.do("adapt_hint").catch(() => {}); saveProgress(); renderGuide(); } }) : null));
+  }
+
+  /**
+   * An adaptive offer. In the Smart Bin beta nobody is asked anything: hints open early for a student who is stuck, and
+   * the help level moves up or down by itself.
+   */
+  function quiet(o) {
+    if (!smartbin || !o) return o;
+    for (const [, action] of o.actions) {
+      if (action === "hint") earlyHints = true;
+      else if (action.startsWith("level:")) { setLevel(action.slice(6)); break; }
+    }
+    return null;
   }
 
   function offerCard() {
@@ -656,7 +670,7 @@ export async function workspaceScreen(root, { lessonId, onHome, openSettings, lo
       const tips = await runner.call("review_code", editor.value);
       lastReview = tips ?? [];
     }
-    offer = await runner.call("adapt_step_done", secs());
+    offer = quiet(await runner.call("adapt_step_done", secs()));
     saveAdapt();
     renderGuide();
     guide.querySelector("#step-done")?.scrollIntoView({ block: "nearest" });
@@ -664,7 +678,7 @@ export async function workspaceScreen(root, { lessonId, onHome, openSettings, lo
 
   async function afterRun(passed, errorId, failing) {
     if (!runner) return renderGuide();
-    offer = await runner.call("adapt_after_run", secs(), passed, errorId, failing);
+    offer = quiet(await runner.call("adapt_after_run", secs(), passed, errorId, failing));
     earlyHints = earlyHints || (await runner.call("adapt_hints_early", secs())) === true;
     saveProgress();
     saveAdapt();
@@ -712,7 +726,7 @@ export async function workspaceScreen(root, { lessonId, onHome, openSettings, lo
   const tickTimer = setInterval(async () => {
     if (!runner || running || disposed || stage === "intro" || stage === "outro") return;
     try {
-      const o = await runner.call("adapt_tick", secs());
+      const o = quiet(await runner.call("adapt_tick", secs()));
       if (o && !offer) { offer = o; renderGuide(); }
     } catch { /* the worker was busy */ }
   }, 15_000);

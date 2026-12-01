@@ -352,3 +352,56 @@ func TestInfoSaysWhichPiThisIs(t *testing.T) {
 		t.Error("an ID was given out with Pi Link off")
 	}
 }
+
+// The Smart Bin beta is the same program in its locked-down edition: its own front door, and only its own courses.
+func TestSmartBinEdition(t *testing.T) {
+	cat, problems := content.Load(circuitpathways.Content())
+	if len(problems) > 0 {
+		t.Fatal(problems[0])
+	}
+	site := fstest.MapFS{
+		"index.html":          {Data: []byte("<h1>home</h1>")},
+		"smartbin/index.html": {Data: []byte("<h1>smart bin</h1>")},
+	}
+	mgr := courses.New(circuitpathways.Courses(), t.TempDir(), func(raw json.RawMessage) error { return cat.ValidateProject(raw) })
+	mgr.Edition = courses.EditionSmartBin
+	s := New(Config{Site: site, Catalogue: cat, Courses: mgr, Edition: courses.EditionSmartBin})
+
+	w := httptest.NewRecorder()
+	s.ServeHTTP(w, httptest.NewRequest("GET", "/", nil))
+	if w.Code != http.StatusFound || w.Header().Get("Location") != "/smartbin/" {
+		t.Errorf("the front door: %d %q", w.Code, w.Header().Get("Location"))
+	}
+	w = httptest.NewRecorder()
+	s.ServeHTTP(w, httptest.NewRequest("GET", "/smartbin", nil))
+	if w.Code != http.StatusMovedPermanently {
+		t.Errorf("/smartbin should get its trailing slash: %d", w.Code)
+	}
+	w = httptest.NewRecorder()
+	s.ServeHTTP(w, httptest.NewRequest("GET", "/api/info", nil))
+	if got := decode(t, w); got["smartbin"] != true {
+		t.Errorf("info should say this is the Smart Bin beta: %v", got)
+	}
+	// only the Smart Bin beta's courses are listed
+	w = httptest.NewRecorder()
+	s.ServeHTTP(w, httptest.NewRequest("GET", "/api/courses", nil))
+	for _, c := range decode(t, w)["courses"].([]any) {
+		if c.(map[string]any)["edition"] != "smartbin" {
+			t.Errorf("an ordinary course is listed in the Smart Bin beta: %v", c)
+		}
+	}
+
+	// ...and the ordinary edition lists none of them, and keeps its own front door
+	ordinary := courses.New(circuitpathways.Courses(), t.TempDir(), nil)
+	for _, c := range ordinary.List() {
+		if c.Edition == courses.EditionSmartBin {
+			t.Errorf("a Smart Bin beta course is listed in Circuit Pathways: %s", c.ID)
+		}
+	}
+	o := New(Config{Site: site, Catalogue: cat, Courses: ordinary})
+	w = httptest.NewRecorder()
+	o.ServeHTTP(w, httptest.NewRequest("GET", "/", nil))
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "home") {
+		t.Errorf("the ordinary front door: %d %q", w.Code, w.Body.String())
+	}
+}

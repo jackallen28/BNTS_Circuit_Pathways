@@ -284,3 +284,36 @@ func TestSharedPiKeepsAddedCourseFiles(t *testing.T) {
 		t.Error("the course file was deleted on a shared Pi")
 	}
 }
+
+// A course for the Smart Bin beta is only listed in that edition (and the other courses only in the ordinary one).
+func TestEditionFiltersTheList(t *testing.T) {
+	m, _ := realManager(t)
+	bin := miniCourse("bin-beta")
+	bin["edition"] = "smartbin"
+	if _, err := m.Add(marshal(t, bin)); err != nil {
+		t.Fatal(err)
+	}
+	has := func(id string) bool {
+		for _, c := range m.List() {
+			if c.ID == id {
+				return true
+			}
+		}
+		return false
+	}
+	if has("bin-beta") || !has("smart-bin-pi-ml") {
+		t.Error("the ordinary edition should list ordinary courses only")
+	}
+	m.Edition = EditionSmartBin
+	if !has("bin-beta") || has("smart-bin-pi-ml") {
+		t.Error("the Smart Bin beta should list its own courses only")
+	}
+	if _, ok := m.Get("smart-bin-pi-ml"); !ok {
+		t.Error("a course can still be opened by id")
+	}
+	bad := miniCourse("bin-bad")
+	bad["edition"] = "teacher-edition"
+	if _, err := m.Add(marshal(t, bad)); err == nil || !strings.Contains(err.Error(), "edition") {
+		t.Errorf("an unknown edition should be refused: %v", err)
+	}
+}

@@ -16,6 +16,9 @@ export const info = await ask();
 /** Pi Link is on: PiPath can run programs on a Raspberry Pi's pins. */
 export const piLink = info.relay === "sse" || info.relay === "ws";
 
+/** This is the Smart Bin beta app (locked down: the program adapts the help quietly and asks nothing). */
+export const smartbin = info.smartbin === true;
+
 /** Which build this is, for About boxes and bug reports. */
 export const build = {
   edition: info.edition ?? "",

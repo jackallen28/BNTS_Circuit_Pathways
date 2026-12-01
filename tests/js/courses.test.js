@@ -10,10 +10,15 @@ import { ROOT, boards } from "./sim/helpers.js";
 import { runHeadless } from "../../site/arduinopath/js/sim/headless.js";
 import { expandPins, projectSuits } from "../../site/arduinopath/js/sim/pins.js";
 import { evaluate, isAutomatic } from "../../site/arduinopath/js/sim/checks.js";
+import { withGrove } from "../../site/shared/grove/grove.js";
+
+const grove = JSON.parse(fs.readFileSync(path.join(ROOT, "site/shared/grove/grove.json"), "utf8"));
 
 const CLOCK = Date.UTC(2026, 9, 22, 3, 4, 5);
 const dir = path.join(ROOT, "content/courses");
 const courses = fs.readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")));
+// A Grove project says which modules go in which ports, and the app works out the circuit when it opens it: do the same.
+for (const c of courses) for (const it of Object.values(c.items)) if (it.kind === "project" && it.project.grove) it.project = withGrove(it.project, grove);
 
 function checkStep(project, step, board) {
   const code = expandPins(step.demo, project, board);
@@ -24,9 +29,13 @@ function checkStep(project, step, board) {
 }
 
 test("there are five courses, one for each way the day runs", () => {
-  assert.deepEqual(courses.map((c) => c.id).sort(), [
+  assert.deepEqual(courses.filter((c) => !c.edition).map((c) => c.id).sort(), [
     "smart-bin-arduino", "smart-bin-esp-guided", "smart-bin-esp-inquiry", "smart-bin-microbit", "smart-bin-pi-ml",
   ]);
+});
+
+test("the Smart Bin beta has one course for each of Arduino, ESP and the Raspberry Pi, and no others", () => {
+  assert.deepEqual(courses.filter((c) => c.edition === "smartbin").map((c) => c.id).sort(), ["smartbin-arduino", "smartbin-esp", "smartbin-pi"]);
 });
 
 for (const course of courses) {
@@ -51,7 +60,9 @@ for (const course of courses) {
   for (const [key, it] of Object.entries(course.items)) {
     if (it.kind !== "project") continue;
     const project = it.project;
-    const suits = Object.values(boards).filter((b) => projectSuits(project, b));
+    // a Grove project only suits the boards its shield fits (the ESP32 adapter is for the ESP32, not the C3 SuperMini)
+    const fits = (b) => !project.grove || grove.shields[project.grove.shield].boards.includes(b.id);
+    const suits = Object.values(boards).filter((b) => projectSuits(project, b) && fits(b));
     project.steps.forEach((step, i) => {
       test(`${course.id}/${key} step ${i + 1} (${step.title}): the demo passes its checks on ${suits.map((b) => b.id).join(", ")}`, () => {
         const problems = [];

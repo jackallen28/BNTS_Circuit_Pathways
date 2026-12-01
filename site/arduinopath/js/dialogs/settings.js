@@ -2,6 +2,7 @@
 // work; Curriculum; About. Students can open it from every screen.
 
 import { api } from "../api.js";
+import { smartbin } from "/shared/edition.js";
 import { h, icon, joinNames, download } from "../dom.js";
 import { openDialog, messageBox } from "../widgets/window.js";
 import { aboutContent } from "./about.js";
@@ -96,7 +97,7 @@ export function openSettings({ tab = "me", onSaved = () => {}, projectId = null 
     }
     renderVariant();
     return h("div", {},
-      h("fieldset", { class: "groupbox" },
+      smartbin ? null : h("fieldset", { class: "groupbox" },
         h("legend", { text: "How much help would you like?" }),
         optionCards({ name: "help", options: HELP_LEVELS, value: settings.help_level, onChange: (v) => { settings.help_level = v; } })),
       h("fieldset", { class: "groupbox" },
@@ -107,7 +108,7 @@ export function openSettings({ tab = "me", onSaved = () => {}, projectId = null 
       h("fieldset", { class: "groupbox" },
         h("legend", { text: "How do you like to write code?" }),
         optionCards({ name: "coding", options: CODING_STYLES, value: settings.coding || "text", className: "compact", onChange: (v) => { settings.coding = v; } })),
-      h("fieldset", { class: "groupbox" },
+      smartbin ? null : h("fieldset", { class: "groupbox" },
         h("legend", { text: "The Coach" }),
         h("label", { class: "check" },
           h("input", { type: "checkbox", checked: settings.nudges, onchange: (e) => { settings.nudges = e.target.checked; } }),

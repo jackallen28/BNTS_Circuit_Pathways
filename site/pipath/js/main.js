@@ -1,4 +1,5 @@
 // PiPath in the browser: signs in the student from the start screen (no login), routing and start-up.
+import "/shared/smartbin-bar.js";
 import { h, fill } from "./dom.js";
 import { state } from "./state.js";
 import { api, catalog, config, storageIsTemporary } from "./api.js";

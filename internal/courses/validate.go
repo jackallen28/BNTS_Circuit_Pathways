@@ -23,6 +23,7 @@ type file struct {
 	Hardware []string `json:"hardware"`
 	Minutes  int      `json:"minutes"`
 	Summary  string   `json:"summary"`
+	Edition  string   `json:"edition"`
 	Sections []struct {
 		ID    string   `json:"id"`
 		Title string   `json:"title"`
@@ -94,6 +95,9 @@ func (m *Manager) parse(raw []byte) (*course, error) {
 		if !slices.Contains(Hardware, h) {
 			return bad("hardware %q isn't one of %s", h, strings.Join(Hardware, ", "))
 		}
+	}
+	if f.Edition != "" && !slices.Contains(Editions, f.Edition) {
+		return bad("edition should be left out, or be one of %s", strings.Join(Editions, ", "))
 	}
 	if f.Minutes < 5 || f.Minutes > 1000 {
 		return bad("minutes should be between 5 and 1000")
@@ -186,7 +190,7 @@ func (m *Manager) parse(raw []byte) (*course, error) {
 	}
 	c.Summary = Summary{
 		ID: f.ID, Title: f.Title, Subtitle: f.Subtitle, Author: f.Author, Level: f.Level,
-		Hardware: f.Hardware, Minutes: f.Minutes, Summary: f.Summary, Tasks: tasks, Source: "added",
+		Hardware: f.Hardware, Minutes: f.Minutes, Summary: f.Summary, Tasks: tasks, Source: "added", Edition: f.Edition,
 	}
 	return c, nil
 }

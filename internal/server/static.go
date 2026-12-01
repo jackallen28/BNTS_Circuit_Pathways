@@ -34,7 +34,7 @@ func (s *Server) staticHandler() http.Handler {
 	tags := etags(s.Site)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p := r.URL.Path
-		if p == "/arduinopath" || p == "/pipath" {
+		if p == "/arduinopath" || p == "/pipath" || p == "/smartbin" {
 			http.Redirect(w, r, p+"/", http.StatusMovedPermanently)
 			return
 		}

@@ -24,5 +24,12 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 180_000,
     },
+    {
+      // the Smart Bin beta: the same program in its locked-down edition (tests/e2e/smartbin.spec.js)
+      command: `go run ./cmd/circuitpathways -dev -edition smartbin -addr :${PORT + 1}`,
+      url: `http://localhost:${PORT + 1}/healthz`,
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
   ],
 });

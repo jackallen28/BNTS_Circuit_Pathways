@@ -102,6 +102,31 @@ if grep -q "#who=" <<<"$OPENED"; then echo "the launcher invented a student" >&2
 HOME="$WORK/home" CP_ETC="$WORK/etc" CP_APP="$WORK/root/usr/local/lib/circuitpathways/circuitpathways" "$WORK/root/usr/local/bin/circuitpathways" version | grep -q "^circuitpathways "
 echo "ok"
 
+step "3c. the Smart Bin beta: a locked-down edition, opened full screen"
+mkdir -p "$WORK/pkg2" "$WORK/root2"
+cp "$WORK/pkg/circuitpathways-linux-$ARCH" "$WORK/pkg/install.sh" "$WORK/pkg2/"
+CP_PREFIX="$WORK/root2" CP_MACHINE="$M" CP_TOOLS=no CP_EDITION=smartbin CP_NAME="Bin Pi" bash "$WORK/pkg2/install.sh" > "$WORK/install2.log" 2>&1 || { cat "$WORK/install2.log"; exit 1; }
+grep -q "^CP_EDITION=smartbin" "$WORK/root2/etc/default/circuitpathways"
+grep -q "Environment=CP_EDITION=smartbin" "$WORK/root2/etc/systemd/system/circuitpathways.service"
+grep -q "^Name=Smart Bin (beta)" "$WORK/root2/usr/share/applications/circuitpathways.desktop"
+[[ "$(cat "$WORK/root2/etc/circuitpathways-pi.edition")" == smartbin ]]
+"$WORK/root2/usr/local/lib/circuitpathways/circuitpathways" -addr "127.0.0.1:$((PORT + 1))" -data "$WORK/root2/var/lib/circuitpathways" -tools "$WORK/no-tools" -edition smartbin > "$WORK/bin.log" 2>&1 &
+PIDS+=($!)
+wait_for "http://localhost:$((PORT + 1))/healthz"
+curl -fsS "http://localhost:$((PORT + 1))/api/info" | grep -q '"smartbin":true'
+IDS="$(curl -fsS "http://localhost:$((PORT + 1))/api/courses" | python3 -c 'import json,sys; print(",".join(sorted(c["id"] for c in json.load(sys.stdin)["courses"])))')"
+[[ "$IDS" == "smartbin-arduino,smartbin-esp,smartbin-pi" ]] || { echo "the Smart Bin beta lists: $IDS" >&2; exit 1; }
+[[ "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "http://localhost:$((PORT + 1))/")" == "302 http://localhost:$((PORT + 1))/smartbin/" ]]
+mkdir -p "$WORK/etc2" "$WORK/home2/.config/circuitpathways"
+cp "$WORK/root2/etc/circuitpathways-pi.id" "$WORK/root2/etc/circuitpathways-pi.edition" "$WORK/etc2/"
+echo "http://localhost:$((PORT + 1))" > "$WORK/etc2/circuitpathways-pi.site"
+echo '{"first":"Mia","class":"9B"}' > "$WORK/home2/.config/circuitpathways/student.json"
+OPENED="$(HOME="$WORK/home2" CP_ETC="$WORK/etc2" PATH="$WORK/fakebin:$PATH" "$WORK/root2/usr/local/bin/circuitpathways" home)"
+grep -q -- "^--kiosk$" <<<"$OPENED" || { echo "the Smart Bin beta didn't open full screen: $OPENED" >&2; exit 1; }
+grep -q -- "--app=http://localhost:$((PORT + 1))/smartbin/" <<<"$OPENED" || { echo "the Smart Bin beta opened the wrong page: $OPENED" >&2; exit 1; }
+if grep -q "#who=" <<<"$OPENED"; then echo "the Smart Bin beta passed a student on: it asks for no name" >&2; exit 1; fi
+echo "ok"
+
 step "4. Pi Link connects (real Pi app, pretend pins), then the preflight"
 KEY="$(sed -n 's/^KEY=//p' "$WORK/root/etc/circuitpathways-pi.conf")"
 RUNAS=(); [[ "$(id -u)" == 0 ]] && RUNAS=(--run-user nobody)

@@ -15,11 +15,11 @@ import (
 func TestCourseCheck(t *testing.T) {
 	dir := t.TempDir()
 	good, _ := filepath.Glob("../../content/courses/*.json")
-	if len(good) != 5 {
+	if len(good) != 8 { // the five Smart Bin days and the three Smart Bin beta courses
 		t.Fatalf("%d bundled courses", len(good))
 	}
 	// a copy of a built-in course keeps its id, and the Pi would refuse it: the check says so (exit 1)
-	if err := checkCourses(good); err == nil || !strings.Contains(err.Error(), "5 file(s)") {
+	if err := checkCourses(good); err == nil || !strings.Contains(err.Error(), "8 file(s)") {
 		t.Fatalf("an unchanged copy of the bundled courses should be refused: %v", err)
 	}
 	// ...with a new id (the courses/ examples in the download are for copying) it is fine

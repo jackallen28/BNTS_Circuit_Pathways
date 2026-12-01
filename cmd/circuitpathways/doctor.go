@@ -57,6 +57,7 @@ func doctor(server, data, tools string, asJSON bool) error {
 			Version string `json:"version"`
 			PiID    string `json:"pi_id"`
 			Relay   string `json:"relay"`
+			Smart   bool   `json:"smartbin"`
 		}
 		if b, err := get("/api/info"); err == nil && json.Unmarshal(b, &info) == nil {
 			switch {
@@ -71,6 +72,10 @@ func doctor(server, data, tools string, asJSON bool) error {
 				add("this Pi's ID", true, info.PiID)
 			}
 		}
+		want := 5 // the Smart Bin beta has three courses (one for each microcontroller)
+		if info.Smart {
+			want = 3
+		}
 		var list struct {
 			Courses []struct {
 				ID, Source string
@@ -83,7 +88,7 @@ func doctor(server, data, tools string, asJSON bool) error {
 			for _, c := range list.Courses {
 				n[c.Source]++
 			}
-			add("courses", n["built-in"] >= 5, fmt.Sprintf("%d built in, %d from this Pi's system folder, %d added by students", n["built-in"], n["system"], n["added"]))
+			add("courses", n["built-in"] >= want, fmt.Sprintf("%d built in, %d from this Pi's system folder, %d added by students", n["built-in"], n["system"], n["added"]))
 		}
 	}
 

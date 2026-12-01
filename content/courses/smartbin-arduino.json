@@ -1,0 +1,1225 @@
+{
+ "format": "circuitpathways-course",
+ "version": 1,
+ "id": "smartbin-arduino",
+ "title": "Smart Bin: Arduino",
+ "subtitle": "Grove kit, one project at a time",
+ "author": "Banyule Nillumbik Tech School",
+ "level": "beginner",
+ "hardware": [
+  "arduino"
+ ],
+ "minutes": 200,
+ "summary": "Blink an LED, then teach a smart bin to open for a button and a hand, and to tell how full it is. Each project starts with help and fades it as you go.",
+ "learning_intention": "To create a closed-loop system using a range of inputs to control the operation of a smart bin.",
+ "kit": [
+  "An Arduino Uno (or Mega) with a Grove Base Shield",
+  "A Grove LED, a Grove Button, a Grove Servo and a Grove Ultrasonic Ranger",
+  "The smart bin kit and its assembly sheet",
+  "Grove cables"
+ ],
+ "edition": "smartbin",
+ "sections": [
+  {
+   "id": "start",
+   "title": "Getting started",
+   "blurb": "Your first program: make a light blink.",
+   "items": [
+    "led"
+   ]
+  },
+  {
+   "id": "bin",
+   "title": "The smart bin",
+   "blurb": "Each project starts with a worked example and fades the help as you go.",
+   "items": [
+    "button",
+    "hand",
+    "fill"
+   ]
+  }
+ ],
+ "items": {
+  "led": {
+   "kind": "project",
+   "title": "Blink an LED",
+   "summary": "Make a light blink. Your first program.",
+   "project": {
+    "title": "Blink an LED",
+    "tier": "grove",
+    "kit": "grove",
+    "minutes": 20,
+    "concepts": [
+     "pinMode",
+     "digitalWrite",
+     "delay"
+    ],
+    "intro": "Your first program: make the Grove LED blink. The LED plugs into port **D4** with one cable.",
+    "outro": "You made a light blink with **pinMode**, **digitalWrite** and **delay**. Every smart bin starts here.",
+    "stretch": [
+     "Make the LED flash your initials in Morse code.",
+     "Make it blink faster and faster.",
+     "Plug a second LED into another port and make them take turns."
+    ],
+    "parts": [
+     {
+      "type": "grove-led"
+     }
+    ],
+    "boards": [
+     "uno",
+     "mega"
+    ],
+    "grove": {
+     "shield": "base-shield",
+     "modules": [
+      {
+       "id": "led",
+       "type": "grove-led",
+       "port": "D4",
+       "role": "LED_PIN",
+       "label": "light",
+       "color": "blue"
+      }
+     ]
+    },
+    "steps": [
+     {
+      "title": "Watch it work",
+      "support": "guided",
+      "starter_mode": "replace",
+      "starter": "{{pins}}\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);   // the LED is an output: the board sends power out\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);   // on\n  delay(500);                    // wait half a second\n  digitalWrite(LED_PIN, LOW);    // off\n  delay(500);\n}\n",
+      "demo": "{{pins}}\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);   // the LED is an output: the board sends power out\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);   // on\n  delay(500);                    // wait half a second\n  digitalWrite(LED_PIN, LOW);    // off\n  delay(500);\n}\n",
+      "sim_ms": 2500,
+      "text": "**Goal:** make the LED blink.\n\n**How it works:**\n- `pinMode` says the pin sends power *out*.\n- `digitalWrite` turns the LED on (`HIGH`) or off (`LOW`).\n- `delay(500)` waits half a second (500 milliseconds).\n- `loop()` runs again and again.\n\n**Your turn:** press **Run** and watch the LED blink.\n",
+      "hints": [
+       "Look at the LED in the picture. It should blink.",
+       "If nothing happens, check the code has no red clues."
+      ],
+      "success": "Your LED is blinking. That's your first program!",
+      "checks": [
+       {
+        "type": "compiles",
+        "label": "Your code has no clues (errors)"
+       },
+       {
+        "type": "pin_seen",
+        "label": "The LED turns on",
+        "pin": "LED_PIN",
+        "value": "HIGH"
+       },
+       {
+        "type": "pin_seen",
+        "label": "The LED turns off",
+        "pin": "LED_PIN",
+        "value": "LOW"
+       },
+       {
+        "type": "confirm",
+        "label": "I saw the LED blink"
+       }
+      ]
+     },
+     {
+      "title": "Fill the gaps",
+      "support": "scaffolded",
+      "starter_mode": "replace",
+      "starter": "{{pins}}\nvoid setup() {\n  pinMode(LED_PIN, ___);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, ___);\n  delay(500);\n  digitalWrite(LED_PIN, LOW);\n  delay(___);\n}\n",
+      "sim_ms": 2500,
+      "text": "**Goal:** blink the LED again, but this time you finish the code.\n\n**Your turn:** fill in the three blanks, then press **Run**.\n- The LED sends power *out*. What mode is that?\n- What turns an LED on?\n- How long should it wait? 500 is half a second.\n",
+      "hints": [
+       "The pin sends power out: `OUTPUT`.",
+       "On is `HIGH`.",
+       "Use `500` so the blink is steady."
+      ],
+      "success": "You finished the program yourself.",
+      "checks": [
+       {
+        "type": "compiles",
+        "label": "Your code has no clues (errors)"
+       },
+       {
+        "type": "pin_seen",
+        "label": "The LED turns on",
+        "pin": "LED_PIN",
+        "value": "HIGH"
+       },
+       {
+        "type": "pin_seen",
+        "label": "The LED turns off",
+        "pin": "LED_PIN",
+        "value": "LOW"
+       },
+       {
+        "type": "confirm",
+        "label": "I saw the LED blink"
+       }
+      ],
+      "demo": "{{pins}}\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(500);\n  digitalWrite(LED_PIN, LOW);\n  delay(500);\n}\n"
+     },
+     {
+      "title": "Build with hints",
+      "support": "scaffolded",
+      "starter_mode": "replace",
+      "starter": "// Goal: blink the LED. On for half a second, then off for half a second.\n//\n// 1. Choose your pin. Look at the port the LED is plugged into.\n//    The number in the port's name is the pin: D4 is pin 4.\nconst int LED_PIN = 0;   // change this number\n\nvoid setup() {\n  // 2. Tell the board the LED pin is an output\n}\n\nvoid loop() {\n  // 3. Turn the LED on, wait, turn it off, wait\n}\n",
+      "demo": "const int LED_PIN = 4;\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  digitalWrite(LED_PIN, HIGH);\n  delay(500);\n  digitalWrite(LED_PIN, LOW);\n  delay(500);\n}\n",
+      "sim_ms": 2500,
+      "text": "**Goal:** blink the LED. This time you choose the pin and write the lines.\n\n**Your turn:**\n1. Pick your pin: the number in the port's name.\n2. Set it up in `setup()`.\n3. Blink it in `loop()`.\n\nIf you get stuck, open a hint.\n",
+      "hints": [
+       "Which port is the LED in? The number in the port's name is the pin your code uses: D4 means pin 4.",
+       "Your LED is in D4, so its pin is 4. (If you plugged it into a different port, use that port's number.)",
+       "`pinMode(LED_PIN, OUTPUT);` goes in `setup()`. In `loop()`: on, `delay(500)`, off, `delay(500)`."
+      ],
+      "success": "You picked the pin and wrote it yourself.",
+      "checks": [
+       {
+        "type": "compiles",
+        "label": "Your code has no clues (errors)"
+       },
+       {
+        "type": "pin_seen",
+        "label": "The LED turns on",
+        "pin": "LED_PIN",
+        "value": "HIGH"
+       },
+       {
+        "type": "pin_seen",
+        "label": "The LED turns off",
+        "pin": "LED_PIN",
+        "value": "LOW"
+       },
+       {
+        "type": "confirm",
+        "label": "I saw the LED blink"
+       }
+      ]
+     },
+     {
+      "title": "On your own",
+      "support": "brief",
+      "starter_mode": "replace",
+      "starter": "// Goal: make the LED flash three quick times, then rest for a second. Then do it again.\n//\n// Pick your pin and write the whole program yourself.\n",
+      "demo": "const int LED_PIN = 4;\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n}\n\nvoid loop() {\n  for (int i = 0; i < 3; i++) {\n    digitalWrite(LED_PIN, HIGH);\n    delay(150);\n    digitalWrite(LED_PIN, LOW);\n    delay(150);\n  }\n  delay(1000);\n}\n",
+      "sim_ms": 4500,
+      "text": "**Goal:** make the LED flash **three quick times**, then rest for **one second**. Then do it again.\n\n**Your turn:** write the whole program. You've done every part of it before.\n",
+      "hints": [
+       "A `for` loop can repeat the flash: `for (int i = 0; i < 3; i++) { ... }`",
+       "A quick flash is about 150 milliseconds on, 150 off.",
+       "Put the one-second rest after the loop."
+      ],
+      "success": "Your own light pattern. You wrote that from scratch.",
+      "checks": [
+       {
+        "type": "compiles",
+        "label": "Your code has no clues (errors)"
+       },
+       {
+        "type": "pin_seen",
+        "label": "The LED turns on",
+        "pin": "LED_PIN",
+        "value": "HIGH"
+       },
+       {
+        "type": "pin_seen",
+        "label": "The LED turns off",
+        "pin": "LED_PIN",
+        "value": "LOW"
+       },
+       {
+        "type": "confirm",
+        "label": "Three quick flashes, then a rest"
+       }
+      ]
+     }
+    ],
+    "id": "smartbin-arduino-led"
+   }
+  },
+  "button": {
+   "kind": "project",
+   "title": "Button opens the lid",
+   "summary": "Press a button and the lid opens.",
+   "project": {
+    "title": "Button opens the lid",
+    "tier": "grove",
+    "kit": "grove",
+    "minutes": 35,
+    "concepts": [
+     "digitalRead",
+     "if",
+     "Servo"
+    ],
+    "intro": "A smart bin that opens when you press its button. The button is in port **D2** and the lid servo is in port **D5**.",
+    "outro": "You used a **button** as an input and a **servo** as an output, with an **if** to decide. That's a closed loop: input, process, output.",
+    "stretch": [
+     "Light the LED while the lid is open.",
+     "Count how many times the lid has opened.",
+     "Make a long press hold the lid open."
+    ],
+    "parts": [
+     {
+      "type": "grove-button"
+     },
+     {
+      "type": "grove-servo"
+     }
+    ],
+    "boards": [
+     "uno",
+     "mega"
+    ],
+    "grove": {
+     "shield": "base-shield",
+     "modules": [
+      {
+       "id": "button",
+       "type": "grove-button",
+       "port": "D2",
+       "role": "BUTTON_PIN",
+       "label": "button"
+      },
+      {
+       "id": "servo",
+       "type": "grove-servo",
+       "port": "D5",
+       "role": "SERVO_PIN",
+       "label": "lid servo"
+      }
+     ]
+    },
+    "steps": [
+     {
+      "title": "Watch it work",
+      "support": "guided",
+      "starter_mode": "replace",
+      "starter": "{{pins}}\n#include <Servo.h>\n\nServo lid;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT);   // the button is an input\n  lid.attach(SERVO_PIN);\n  lid.write(90);                // closed\n}\n\nvoid loop() {\n  if (digitalRead(BUTTON_PIN) == HIGH) {   // pressed?\n    lid.write(0);                          // open\n    delay(2000);\n    lid.write(90);                         // closed\n  }\n}\n",
+      "demo": "{{pins}}\n#include <Servo.h>\n\nServo lid;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT);   // the button is an input\n  lid.attach(SERVO_PIN);\n  lid.write(90);                // closed\n}\n\nvoid loop() {\n  if (digitalRead(BUTTON_PIN) == HIGH) {   // pressed?\n    lid.write(0);                          // open\n    delay(2000);\n    lid.write(90);                         // closed\n  }\n}\n",
+      "sim_ms": 4500,
+      "sim_events": [
+       {
+        "at_ms": 0,
+        "set": {
+         "digital": {
+          "BUTTON_PIN": 0
+         }
+        }
+       },
+       {
+        "at_ms": 600,
+        "set": {
+         "digital": {
+          "BUTTON_PIN": 1
+         }
+        }
+       },
+       {
+        "at_ms": 1000,
+        "set": {
+         "digital": {
+          "BUTTON_PIN": 0
+         }
+        }
+       }
+      ],
+      "text": "**Goal:** open the lid when the button is pressed.\n\n**How it works:**\n- The button is an **input**. It reads `HIGH` while you press it.\n- `if` makes a decision: *if* the button is pressed, open the lid.\n- The servo turns to an angle: `0` is open and `90` is closed.\n\n**Your turn:** press **Run**, then press the button in the picture.\n",
+      "hints": [
+       "Click and hold the button in the picture.",
+       "Your lid may need different angles. You'll test them on the real bin."
+      ],
+      "success": "Your bin opens when you press the button.",
+      "checks": [
+       {
+        "type": "compiles",
+        "label": "Your code has no clues (errors)"
+       },
+       {
+        "type": "servo_angle",
+        "label": "The lid opens when you press",
+        "pin": "SERVO_PIN",
+        "angle": 0,
+        "tolerance": 3
+       },
+       {
+        "type": "servo_angle",
+        "label": "The lid closes again",
+        "pin": "SERVO_PIN",
+        "angle": 90,
+        "tolerance": 3
+       },
+       {
+        "type": "confirm",
+        "label": "The lid opened when I pressed the button"
+       }
+      ]
+     },
+     {
+      "title": "Fill the gaps",
+      "support": "scaffolded",
+      "starter_mode": "replace",
+      "starter": "{{pins}}\n#include <Servo.h>\n\nServo lid;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, ___);   // the button is an input\n  lid.attach(SERVO_PIN);\n  lid.write(90);                // closed\n}\n\nvoid loop() {\n  if (digitalRead(BUTTON_PIN) == ___) {   // pressed?\n    lid.write(___);                          // open\n    delay(2000);\n    lid.write(90);                         // closed\n  }\n}\n",
+      "sim_ms": 4500,
+      "sim_events": [
+       {
+        "at_ms": 0,
+        "set": {
+         "digital": {
+          "BUTTON_PIN": 0
+         }
+        }
+       },
+       {
+        "at_ms": 600,
+        "set": {
+         "digital": {
+          "BUTTON_PIN": 1
+         }
+        }
+       },
+       {
+        "at_ms": 1000,
+        "set": {
+         "digital": {
+          "BUTTON_PIN": 0
+         }
+        }
+       }
+      ],
+      "text": "**Goal:** the same bin, but you finish the code.\n\n**Your turn:** fill in the three blanks, press **Run**, then press the button.\n- Is the button an input or an output?\n- What does the button read while it's pressed?\n- Which angle opens the lid?\n",
+      "hints": [
+       "The button sends a signal *in*: `INPUT`.",
+       "A Grove button reads `HIGH` while pressed.",
+       "Open is `0`."
+      ],
+      "success": "You finished the controller yourself.",
+      "checks": [
+       {
+        "type": "compiles",
+        "label": "Your code has no clues (errors)"
+       },
+       {
+        "type": "servo_angle",
+        "label": "The lid opens when you press",
+        "pin": "SERVO_PIN",
+        "angle": 0,
+        "tolerance": 3
+       },
+       {
+        "type": "servo_angle",
+        "label": "The lid closes again",
+        "pin": "SERVO_PIN",
+        "angle": 90,
+        "tolerance": 3
+       },
+       {
+        "type": "confirm",
+        "label": "The lid opened when I pressed the button"
+       }
+      ],
+      "demo": "{{pins}}\n#include <Servo.h>\n\nServo lid;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT);   // the button is an input\n  lid.attach(SERVO_PIN);\n  lid.write(90);                // closed\n}\n\nvoid loop() {\n  if (digitalRead(BUTTON_PIN) == HIGH) {   // pressed?\n    lid.write(0);                          // open\n    delay(2000);\n    lid.write(90);                         // closed\n  }\n}\n"
+     },
+     {
+      "title": "Build with hints",
+      "support": "scaffolded",
+      "starter_mode": "replace",
+      "starter": "#include <Servo.h>\n\n// Goal: press the button and the lid opens for two seconds, then closes.\n//\n// 1. Choose your pins from the ports in the wiring picture (D2 is pin 2).\nconst int BUTTON_PIN = 0;   // change this number\nconst int SERVO_PIN = 0;    // change this number\n\nServo lid;\n\nvoid setup() {\n  // 2. Set up the button as an input, attach the servo, start with the lid closed (90)\n}\n\nvoid loop() {\n  // 3. If the button is pressed: open the lid (0), wait 2 seconds, close it (90)\n}\n",
+      "demo": "#include <Servo.h>\n\nconst int BUTTON_PIN = 2;\nconst int SERVO_PIN = 5;\n\nServo lid;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT);\n  lid.attach(SERVO_PIN);\n  lid.write(90);\n}\n\nvoid loop() {\n  if (digitalRead(BUTTON_PIN) == HIGH) {\n    lid.write(0);\n    delay(2000);\n    lid.write(90);\n  }\n}\n",
+      "sim_ms": 4500,
+      "sim_events": [
+       {
+        "at_ms": 0,
+        "set": {
+         "digital": {
+          "BUTTON_PIN": 0
+         }
+        }
+       },
+       {
+        "at_ms": 600,
+        "set": {
+         "digital": {
+          "BUTTON_PIN": 1
+         }
+        }
+       },
+       {
+        "at_ms": 1000,
+        "set": {
+         "digital": {
+          "BUTTON_PIN": 0
+         }
+        }
+       }
+      ],
+      "text": "**Goal:** press the button and the lid opens for two seconds.\n\n**Your turn:** choose your two pins, then write the setup and the `if`.\n",
+      "hints": [
+       "Which port is the button in? The number in the port's name is the pin your code uses: D4 means pin 4.",
+       "Your button is in D2, so its pin is 2. (If you plugged it into a different port, use that port's number.)",
+       "The servo is in D5, so its pin is 5. Then: `if (digitalRead(BUTTON_PIN) == HIGH) { ... }`"
+      ],
+      "success": "You wired it in your head and wrote it yourself.",
+      "checks": [
+       {
+        "type": "compiles",
+        "label": "Your code has no clues (errors)"
+       },
+       {
+        "type": "servo_angle",
+        "label": "The lid opens when you press",
+        "pin": "SERVO_PIN",
+        "angle": 0,
+        "tolerance": 3
+       },
+       {
+        "type": "servo_angle",
+        "label": "The lid closes again",
+        "pin": "SERVO_PIN",
+        "angle": 90,
+        "tolerance": 3
+       },
+       {
+        "type": "confirm",
+        "label": "The lid opened when I pressed the button"
+       }
+      ]
+     },
+     {
+      "title": "On your own",
+      "support": "brief",
+      "starter_mode": "replace",
+      "starter": "#include <Servo.h>\n\n// Goal: one press opens the lid. The next press closes it.\n// (The bin has to remember if the lid is open.)\n",
+      "demo": "#include <Servo.h>\n\nconst int BUTTON_PIN = 2;\nconst int SERVO_PIN = 5;\n\nServo lid;\nbool isOpen = false;\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT);\n  lid.attach(SERVO_PIN);\n  lid.write(90);\n}\n\nvoid loop() {\n  if (digitalRead(BUTTON_PIN) == HIGH) {\n    isOpen = !isOpen;\n    lid.write(isOpen ? 0 : 90);\n    while (digitalRead(BUTTON_PIN) == HIGH) {\n      delay(10);\n    }\n    delay(50);\n  }\n}\n",
+      "sim_ms": 4500,
+      "sim_events": [
+       {
+        "at_ms": 0,
+        "set": {
+         "digital": {
+          "BUTTON_PIN": 0
+         }
+        }
+       },
+       {
+        "at_ms": 600,
+        "set": {
+         "digital": {
+          "BUTTON_PIN": 1
+         }
+        }
+       },
+       {
+        "at_ms": 1000,
+        "set": {
+         "digital": {
+          "BUTTON_PIN": 0
+         }
+        }
+       },
+       {
+        "at_ms": 1800,
+        "set": {
+         "digital": {
+          "BUTTON_PIN": 1
+         }
+        }
+       },
+       {
+        "at_ms": 2200,
+        "set": {
+         "digital": {
+          "BUTTON_PIN": 0
+         }
+        }
+       }
+      ],
+      "text": "**Goal:** one press **opens** the lid and the **next** press **closes** it.\n\n**Your turn:** write the whole program. The bin needs to *remember* if the lid is open.\n",
+      "hints": [
+       "A `bool` variable can remember: `bool isOpen = false;`",
+       "Flip it with `isOpen = !isOpen;`",
+       "Wait until the button is let go: `while (digitalRead(BUTTON_PIN) == HIGH) { delay(10); }`"
+      ],
+      "success": "A bin with a memory. That's a toggle.",
+      "checks": [
+       {
+        "type": "compiles",
+        "label": "Your code has no clues (errors)"
+       },
+       {
+        "type": "servo_angle",
+        "label": "The lid opens when you press",
+        "pin": "SERVO_PIN",
+        "angle": 0,
+        "tolerance": 3
+       },
+       {
+        "type": "servo_angle",
+        "label": "The lid closes again",
+        "pin": "SERVO_PIN",
+        "angle": 90,
+        "tolerance": 3
+       },
+       {
+        "type": "confirm",
+        "label": "One press opened it and the next press closed it"
+       }
+      ]
+     }
+    ],
+    "id": "smartbin-arduino-button"
+   }
+  },
+  "hand": {
+   "kind": "project",
+   "title": "Sensor opens the lid",
+   "summary": "Wave a hand and the lid opens by itself.",
+   "project": {
+    "title": "Sensor opens the lid",
+    "tier": "grove",
+    "kit": "grove",
+    "minutes": 40,
+    "concepts": [
+     "distance sensor",
+     "if",
+     "millis"
+    ],
+    "intro": "A bin that opens when a hand comes close. The ultrasonic sensor is in port **D7** and the lid servo is in port **D5**.",
+    "outro": "You used a **distance sensor** to make a bin that opens without touching it. It sends a click and times the echo, like a bat.",
+    "stretch": [
+     "Light the LED while the lid is open.",
+     "Make the lid open wider the closer the hand is.",
+     "Count how many hands the bin has seen."
+    ],
+    "parts": [
+     {
+      "type": "grove-ultrasonic"
+     },
+     {
+      "type": "grove-servo"
+     }
+    ],
+    "boards": [
+     "uno",
+     "mega"
+    ],
+    "grove": {
+     "shield": "base-shield",
+     "modules": [
+      {
+       "id": "ranger",
+       "type": "grove-ultrasonic",
+       "port": "D7",
+       "role": "RANGER_PIN",
+       "label": "distance sensor"
+      },
+      {
+       "id": "servo",
+       "type": "grove-servo",
+       "port": "D5",
+       "role": "SERVO_PIN",
+       "label": "lid servo"
+      }
+     ]
+    },
+    "steps": [
+     {
+      "title": "Watch it work",
+      "support": "guided",
+      "starter_mode": "replace",
+      "starter": "{{pins}}\n#include <Servo.h>\n\nServo lid;\n\n// Grove Ultrasonic Ranger: one pin sends a click, then listens for its echo.\nlong readCm(int pin) {\n  pinMode(pin, OUTPUT);\n  digitalWrite(pin, LOW);\n  delayMicroseconds(2);\n  digitalWrite(pin, HIGH);\n  delayMicroseconds(5);\n  digitalWrite(pin, LOW);\n  pinMode(pin, INPUT);\n  long us = pulseIn(pin, HIGH, 30000UL);\n  return us / 58;\n}\n\nvoid setup() {\n  lid.attach(SERVO_PIN);\n  lid.write(90);   // closed\n}\n\nvoid loop() {\n  long cm = readCm(RANGER_PIN);   // how far away is something?\n  if (cm > 0 && cm < 15) {        // closer than 15 cm: a hand!\n    lid.write(0);                 // open\n    delay(3000);\n    lid.write(90);                // closed\n  }\n  delay(100);\n}\n",
+      "demo": "{{pins}}\n#include <Servo.h>\n\nServo lid;\n\n// Grove Ultrasonic Ranger: one pin sends a click, then listens for its echo.\nlong readCm(int pin) {\n  pinMode(pin, OUTPUT);\n  digitalWrite(pin, LOW);\n  delayMicroseconds(2);\n  digitalWrite(pin, HIGH);\n  delayMicroseconds(5);\n  digitalWrite(pin, LOW);\n  pinMode(pin, INPUT);\n  long us = pulseIn(pin, HIGH, 30000UL);\n  return us / 58;\n}\n\nvoid setup() {\n  lid.attach(SERVO_PIN);\n  lid.write(90);   // closed\n}\n\nvoid loop() {\n  long cm = readCm(RANGER_PIN);   // how far away is something?\n  if (cm > 0 && cm < 15) {        // closer than 15 cm: a hand!\n    lid.write(0);                 // open\n    delay(3000);\n    lid.write(90);                // closed\n  }\n  delay(100);\n}\n",
+      "sim_ms": 6000,
+      "sim_events": [
+       {
+        "at_ms": 0,
+        "set": {
+         "pulse": {
+          "RANGER_PIN": 5800
+         }
+        }
+       },
+       {
+        "at_ms": 500,
+        "set": {
+         "pulse": {
+          "RANGER_PIN": 580
+         }
+        }
+       },
+       {
+        "at_ms": 1400,
+        "set": {
+         "pulse": {
+          "RANGER_PIN": 5800
+         }
+        }
+       }
+      ],
+      "text": "**Goal:** open the lid when a hand comes close.\n\n**How it works:**\n- The ranger sends a click and times the echo. `readCm` turns that time into centimetres.\n- **Closer** means a **smaller** number.\n- `cm > 0` ignores a failed reading (0). `cm < 15` means *closer than 15 cm*.\n\n**Your turn:** press **Run**, then drag the ranger's slider close.\n",
+      "hints": [
+       "The distance slider is next to the picture.",
+       "A hand over a bin is closer than about 15 cm."
+      ],
+      "success": "A bin you don't have to touch.",
+      "checks": [
+       {
+        "type": "compiles",
+        "label": "Your code has no clues (errors)"
+       },
+       {
+        "type": "servo_angle",
+        "label": "The lid opens for a hand",
+        "pin": "SERVO_PIN",
+        "angle": 0,
+        "tolerance": 3
+       },
+       {
+        "type": "servo_angle",
+        "label": "The lid closes again",
+        "pin": "SERVO_PIN",
+        "angle": 90,
+        "tolerance": 3
+       },
+       {
+        "type": "confirm",
+        "label": "The lid opened when my hand came close"
+       }
+      ]
+     },
+     {
+      "title": "Fill the gaps",
+      "support": "scaffolded",
+      "starter_mode": "replace",
+      "starter": "{{pins}}\n#include <Servo.h>\n\nServo lid;\n\n// Grove Ultrasonic Ranger: one pin sends a click, then listens for its echo.\nlong readCm(int pin) {\n  pinMode(pin, OUTPUT);\n  digitalWrite(pin, LOW);\n  delayMicroseconds(2);\n  digitalWrite(pin, HIGH);\n  delayMicroseconds(5);\n  digitalWrite(pin, LOW);\n  pinMode(pin, INPUT);\n  long us = pulseIn(pin, HIGH, 30000UL);\n  return us / 58;\n}\n\nvoid setup() {\n  lid.attach(SERVO_PIN);\n  lid.write(90);   // closed\n}\n\nvoid loop() {\n  long cm = readCm(RANGER_PIN);   // how far away is something?\n  if (cm > 0 && cm < ___) {        // closer than 15 cm: a hand!\n    lid.write(___);                 // open\n    delay(___);\n    lid.write(90);                // closed\n  }\n  delay(100);\n}\n",
+      "sim_ms": 6000,
+      "sim_events": [
+       {
+        "at_ms": 0,
+        "set": {
+         "pulse": {
+          "RANGER_PIN": 5800
+         }
+        }
+       },
+       {
+        "at_ms": 500,
+        "set": {
+         "pulse": {
+          "RANGER_PIN": 580
+         }
+        }
+       },
+       {
+        "at_ms": 1400,
+        "set": {
+         "pulse": {
+          "RANGER_PIN": 5800
+         }
+        }
+       }
+      ],
+      "text": "**Goal:** the same hands-free bin, but you finish the code.\n\n**Your turn:** fill in the three blanks, press **Run**, then bring your hand close.\n- How close counts as a hand?\n- Which angle opens the lid?\n- How long should it stay open? 3000 is three seconds.\n",
+      "hints": [
+       "A hand over a bin is about 15 cm away or less.",
+       "Open is `0`.",
+       "Three seconds is `3000`."
+      ],
+      "success": "You tuned your own sensor bin.",
+      "checks": [
+       {
+        "type": "compiles",
+        "label": "Your code has no clues (errors)"
+       },
+       {
+        "type": "servo_angle",
+        "label": "The lid opens for a hand",
+        "pin": "SERVO_PIN",
+        "angle": 0,
+        "tolerance": 3
+       },
+       {
+        "type": "servo_angle",
+        "label": "The lid closes again",
+        "pin": "SERVO_PIN",
+        "angle": 90,
+        "tolerance": 3
+       },
+       {
+        "type": "confirm",
+        "label": "The lid opened when my hand came close"
+       }
+      ],
+      "demo": "{{pins}}\n#include <Servo.h>\n\nServo lid;\n\n// Grove Ultrasonic Ranger: one pin sends a click, then listens for its echo.\nlong readCm(int pin) {\n  pinMode(pin, OUTPUT);\n  digitalWrite(pin, LOW);\n  delayMicroseconds(2);\n  digitalWrite(pin, HIGH);\n  delayMicroseconds(5);\n  digitalWrite(pin, LOW);\n  pinMode(pin, INPUT);\n  long us = pulseIn(pin, HIGH, 30000UL);\n  return us / 58;\n}\n\nvoid setup() {\n  lid.attach(SERVO_PIN);\n  lid.write(90);   // closed\n}\n\nvoid loop() {\n  long cm = readCm(RANGER_PIN);   // how far away is something?\n  if (cm > 0 && cm < 15) {        // closer than 15 cm: a hand!\n    lid.write(0);                 // open\n    delay(3000);\n    lid.write(90);                // closed\n  }\n  delay(100);\n}\n"
+     },
+     {
+      "title": "Build with hints",
+      "support": "scaffolded",
+      "starter_mode": "replace",
+      "starter": "#include <Servo.h>\n\n// Goal: when a hand comes close, the lid opens for three seconds, then closes.\n//\n// 1. Choose your pins from the ports in the wiring picture.\nconst int RANGER_PIN = 0;   // change this number\nconst int SERVO_PIN = 0;    // change this number\n\nServo lid;\n\n// Grove Ultrasonic Ranger: one pin sends a click, then listens for its echo.\nlong readCm(int pin) {\n  pinMode(pin, OUTPUT);\n  digitalWrite(pin, LOW);\n  delayMicroseconds(2);\n  digitalWrite(pin, HIGH);\n  delayMicroseconds(5);\n  digitalWrite(pin, LOW);\n  pinMode(pin, INPUT);\n  long us = pulseIn(pin, HIGH, 30000UL);\n  return us / 58;\n}\n\nvoid setup() {\n  // 2. Attach the servo and close the lid (90)\n}\n\nvoid loop() {\n  // 3. Measure the distance with readCm(RANGER_PIN).\n  //    If it is more than 0 and less than 15: open (0), wait 3 seconds, close (90).\n  delay(100);\n}\n",
+      "demo": "#include <Servo.h>\n\nconst int RANGER_PIN = 7;\nconst int SERVO_PIN = 5;\n\nServo lid;\n\n// Grove Ultrasonic Ranger: one pin sends a click, then listens for its echo.\nlong readCm(int pin) {\n  pinMode(pin, OUTPUT);\n  digitalWrite(pin, LOW);\n  delayMicroseconds(2);\n  digitalWrite(pin, HIGH);\n  delayMicroseconds(5);\n  digitalWrite(pin, LOW);\n  pinMode(pin, INPUT);\n  long us = pulseIn(pin, HIGH, 30000UL);\n  return us / 58;\n}\n\nvoid setup() {\n  lid.attach(SERVO_PIN);\n  lid.write(90);\n}\n\nvoid loop() {\n  long cm = readCm(RANGER_PIN);\n  if (cm > 0 && cm < 15) {\n    lid.write(0);\n    delay(3000);\n    lid.write(90);\n  }\n  delay(100);\n}\n",
+      "sim_ms": 6000,
+      "sim_events": [
+       {
+        "at_ms": 0,
+        "set": {
+         "pulse": {
+          "RANGER_PIN": 5800
+         }
+        }
+       },
+       {
+        "at_ms": 500,
+        "set": {
+         "pulse": {
+          "RANGER_PIN": 580
+         }
+        }
+       },
+       {
+        "at_ms": 1400,
+        "set": {
+         "pulse": {
+          "RANGER_PIN": 5800
+         }
+        }
+       }
+      ],
+      "text": "**Goal:** a hands-free bin. Choose your pins and write the decision.\n\n**Your turn:** follow the numbered comments.\n",
+      "hints": [
+       "Which port is the ultrasonic sensor in? The number in the port's name is the pin your code uses: D4 means pin 4.",
+       "Your ultrasonic sensor is in D7, so its pin is 7. (If you plugged it into a different port, use that port's number.)",
+       "The servo is in D5, so its pin is 5. Then: `if (cm > 0 && cm < 15) { ... }`"
+      ],
+      "success": "You built the whole sensor bin from a plan.",
+      "checks": [
+       {
+        "type": "compiles",
+        "label": "Your code has no clues (errors)"
+       },
+       {
+        "type": "servo_angle",
+        "label": "The lid opens for a hand",
+        "pin": "SERVO_PIN",
+        "angle": 0,
+        "tolerance": 3
+       },
+       {
+        "type": "servo_angle",
+        "label": "The lid closes again",
+        "pin": "SERVO_PIN",
+        "angle": 90,
+        "tolerance": 3
+       },
+       {
+        "type": "confirm",
+        "label": "The lid opened when my hand came close"
+       }
+      ]
+     },
+     {
+      "title": "On your own",
+      "support": "brief",
+      "starter_mode": "replace",
+      "starter": "#include <Servo.h>\n\n// Goal: the lid opens when a hand comes close, STAYS open while the hand is there,\n// and closes two seconds after the hand goes away.\n//\n// The ranger needs a helper to measure distance. The hints show it.\n",
+      "demo": "#include <Servo.h>\n\nconst int RANGER_PIN = 7;\nconst int SERVO_PIN = 5;\n\nServo lid;\nunsigned long lastSeen = 0;\n\n// Grove Ultrasonic Ranger: one pin sends a click, then listens for its echo.\nlong readCm(int pin) {\n  pinMode(pin, OUTPUT);\n  digitalWrite(pin, LOW);\n  delayMicroseconds(2);\n  digitalWrite(pin, HIGH);\n  delayMicroseconds(5);\n  digitalWrite(pin, LOW);\n  pinMode(pin, INPUT);\n  long us = pulseIn(pin, HIGH, 30000UL);\n  return us / 58;\n}\n\nvoid setup() {\n  lid.attach(SERVO_PIN);\n  lid.write(90);\n}\n\nvoid loop() {\n  long cm = readCm(RANGER_PIN);\n  if (cm > 0 && cm < 15) {\n    lid.write(0);\n    lastSeen = millis();\n  } else if (millis() - lastSeen > 2000) {\n    lid.write(90);\n  }\n  delay(100);\n}\n",
+      "sim_ms": 6500,
+      "sim_events": [
+       {
+        "at_ms": 0,
+        "set": {
+         "pulse": {
+          "RANGER_PIN": 5800
+         }
+        }
+       },
+       {
+        "at_ms": 500,
+        "set": {
+         "pulse": {
+          "RANGER_PIN": 580
+         }
+        }
+       },
+       {
+        "at_ms": 1500,
+        "set": {
+         "pulse": {
+          "RANGER_PIN": 580
+         }
+        }
+       },
+       {
+        "at_ms": 2500,
+        "set": {
+         "pulse": {
+          "RANGER_PIN": 5800
+         }
+        }
+       }
+      ],
+      "text": "**Goal:** the lid **opens** when a hand comes close, **stays open** while the hand is there, and **closes two seconds after** the hand goes.\n\n**Your turn:** write the whole program. You'll need to remember *when* you last saw a hand.\n",
+      "hints": [
+       "Measure with `readCm(pin)`. Copy the helper from the Grove ranger notes if you need it.",
+       "`millis()` is the time in milliseconds. Save it when you see a hand: `lastSeen = millis();`",
+       "Close the lid only when `millis() - lastSeen > 2000`."
+      ],
+      "success": "A bin that waits politely for you to finish.",
+      "checks": [
+       {
+        "type": "compiles",
+        "label": "Your code has no clues (errors)"
+       },
+       {
+        "type": "servo_angle",
+        "label": "The lid opens for a hand",
+        "pin": "SERVO_PIN",
+        "angle": 0,
+        "tolerance": 3
+       },
+       {
+        "type": "servo_angle",
+        "label": "The lid closes again",
+        "pin": "SERVO_PIN",
+        "angle": 90,
+        "tolerance": 3
+       },
+       {
+        "type": "confirm",
+        "label": "The lid stayed open while my hand was there"
+       }
+      ]
+     }
+    ],
+    "id": "smartbin-arduino-hand"
+   }
+  },
+  "fill": {
+   "kind": "project",
+   "title": "Sensor senses fill",
+   "summary": "Work out how full the bin is.",
+   "project": {
+    "title": "Sensor senses fill",
+    "tier": "grove",
+    "kit": "grove",
+    "minutes": 40,
+    "concepts": [
+     "distance sensor",
+     "else if",
+     "Serial"
+    ],
+    "intro": "The sensor looks **down into the bin** and measures how far away the rubbish is. The ultrasonic sensor is in port **D7** and the LED is in port **D4**.",
+    "outro": "You turned a **distance** into a **fill level**. A near rubbish pile means a full bin. Real smart bins tell the council when to collect them.",
+    "stretch": [
+     "Blink the LED when the bin is full.",
+     "Print the fill level as a percentage.",
+     "Only open the lid when the bin isn't full."
+    ],
+    "parts": [
+     {
+      "type": "grove-ultrasonic"
+     },
+     {
+      "type": "grove-led"
+     }
+    ],
+    "boards": [
+     "uno",
+     "mega"
+    ],
+    "grove": {
+     "shield": "base-shield",
+     "modules": [
+      {
+       "id": "ranger",
+       "type": "grove-ultrasonic",
+       "port": "D7",
+       "role": "RANGER_PIN",
+       "label": "distance sensor"
+      },
+      {
+       "id": "led",
+       "type": "grove-led",
+       "port": "D4",
+       "role": "LED_PIN",
+       "label": "light",
+       "color": "blue"
+      }
+     ]
+    },
+    "steps": [
+     {
+      "title": "Watch it work",
+      "support": "guided",
+      "starter_mode": "replace",
+      "starter": "{{pins}}\n\n// Grove Ultrasonic Ranger: one pin sends a click, then listens for its echo.\nlong readCm(int pin) {\n  pinMode(pin, OUTPUT);\n  digitalWrite(pin, LOW);\n  delayMicroseconds(2);\n  digitalWrite(pin, HIGH);\n  delayMicroseconds(5);\n  digitalWrite(pin, LOW);\n  pinMode(pin, INPUT);\n  long us = pulseIn(pin, HIGH, 30000UL);\n  return us / 58;\n}\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  long cm = readCm(RANGER_PIN);   // the sensor looks down into the bin\n  if (cm > 0 && cm < 8) {         // the rubbish is close to the top\n    digitalWrite(LED_PIN, HIGH);  // full light on\n    Serial.println(\"full\");\n  } else {\n    digitalWrite(LED_PIN, LOW);\n    Serial.println(\"room\");\n  }\n  delay(300);\n}\n",
+      "demo": "{{pins}}\n\n// Grove Ultrasonic Ranger: one pin sends a click, then listens for its echo.\nlong readCm(int pin) {\n  pinMode(pin, OUTPUT);\n  digitalWrite(pin, LOW);\n  delayMicroseconds(2);\n  digitalWrite(pin, HIGH);\n  delayMicroseconds(5);\n  digitalWrite(pin, LOW);\n  pinMode(pin, INPUT);\n  long us = pulseIn(pin, HIGH, 30000UL);\n  return us / 58;\n}\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  long cm = readCm(RANGER_PIN);   // the sensor looks down into the bin\n  if (cm > 0 && cm < 8) {         // the rubbish is close to the top\n    digitalWrite(LED_PIN, HIGH);  // full light on\n    Serial.println(\"full\");\n  } else {\n    digitalWrite(LED_PIN, LOW);\n    Serial.println(\"room\");\n  }\n  delay(300);\n}\n",
+      "sim_ms": 3500,
+      "sim_events": [
+       {
+        "at_ms": 0,
+        "set": {
+         "pulse": {
+          "RANGER_PIN": 2320
+         }
+        }
+       },
+       {
+        "at_ms": 1000,
+        "set": {
+         "pulse": {
+          "RANGER_PIN": 290
+         }
+        }
+       },
+       {
+        "at_ms": 2000,
+        "set": {
+         "pulse": {
+          "RANGER_PIN": 2320
+         }
+        }
+       }
+      ],
+      "text": "**Goal:** light an LED when the bin is full.\n\n**How it works:**\n- The sensor faces *into* the bin. An **empty** bin is a **long** distance. A **full** bin is a **short** one.\n- Under 8 cm means the rubbish is nearly at the top: **full**.\n- `Serial.println` writes words to the **Serial Monitor** under the code.\n\n**Your turn:** press **Run**, then drag the slider close and far.\n",
+      "hints": [
+       "Open the Serial Monitor under the code.",
+       "Drag the distance slider short, then long."
+      ],
+      "success": "Your bin knows when it's full.",
+      "checks": [
+       {
+        "type": "compiles",
+        "label": "Your code has no clues (errors)"
+       },
+       {
+        "type": "serial_regex",
+        "label": "It says there's room",
+        "pattern": "(^|\\n)room\\r?\\n"
+       },
+       {
+        "type": "serial_regex",
+        "label": "It says the bin is full",
+        "pattern": "(^|\\n)full\\r?\\n"
+       },
+       {
+        "type": "pin_seen",
+        "label": "The full light comes on",
+        "pin": "LED_PIN",
+        "value": "HIGH"
+       },
+       {
+        "type": "confirm",
+        "label": "The light came on when the bin was full"
+       }
+      ]
+     },
+     {
+      "title": "Fill the gaps",
+      "support": "scaffolded",
+      "starter_mode": "replace",
+      "starter": "{{pins}}\n\n// Grove Ultrasonic Ranger: one pin sends a click, then listens for its echo.\nlong readCm(int pin) {\n  pinMode(pin, OUTPUT);\n  digitalWrite(pin, LOW);\n  delayMicroseconds(2);\n  digitalWrite(pin, HIGH);\n  delayMicroseconds(5);\n  digitalWrite(pin, LOW);\n  pinMode(pin, INPUT);\n  long us = pulseIn(pin, HIGH, 30000UL);\n  return us / 58;\n}\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  long cm = readCm(RANGER_PIN);   // the sensor looks down into the bin\n  if (cm > 0 && cm < ___) {         // the rubbish is close to the top\n    digitalWrite(LED_PIN, ___);  // full light on\n    Serial.println(\"full\");\n  } else {\n    digitalWrite(LED_PIN, LOW);\n    Serial.println(\"___\");\n  }\n  delay(300);\n}\n",
+      "sim_ms": 3500,
+      "sim_events": [
+       {
+        "at_ms": 0,
+        "set": {
+         "pulse": {
+          "RANGER_PIN": 2320
+         }
+        }
+       },
+       {
+        "at_ms": 1000,
+        "set": {
+         "pulse": {
+          "RANGER_PIN": 290
+         }
+        }
+       },
+       {
+        "at_ms": 2000,
+        "set": {
+         "pulse": {
+          "RANGER_PIN": 2320
+         }
+        }
+       }
+      ],
+      "text": "**Goal:** the same full light, but you finish the code.\n\n**Your turn:** fill in the three blanks and press **Run**.\n- How close means *full*? (Your bin's number may be different: you can test it later.)\n- What turns the LED on?\n- What should it print when there's room?\n",
+      "hints": [
+       "The code above says: close to the top is less than 8 cm.",
+       "On is `HIGH`.",
+       "Type `room`, without quote marks. They're already there."
+      ],
+      "success": "You set your own full line.",
+      "checks": [
+       {
+        "type": "compiles",
+        "label": "Your code has no clues (errors)"
+       },
+       {
+        "type": "serial_regex",
+        "label": "It says there's room",
+        "pattern": "(^|\\n)room\\r?\\n"
+       },
+       {
+        "type": "serial_regex",
+        "label": "It says the bin is full",
+        "pattern": "(^|\\n)full\\r?\\n"
+       },
+       {
+        "type": "pin_seen",
+        "label": "The full light comes on",
+        "pin": "LED_PIN",
+        "value": "HIGH"
+       },
+       {
+        "type": "confirm",
+        "label": "The light came on when the bin was full"
+       }
+      ],
+      "demo": "{{pins}}\n\n// Grove Ultrasonic Ranger: one pin sends a click, then listens for its echo.\nlong readCm(int pin) {\n  pinMode(pin, OUTPUT);\n  digitalWrite(pin, LOW);\n  delayMicroseconds(2);\n  digitalWrite(pin, HIGH);\n  delayMicroseconds(5);\n  digitalWrite(pin, LOW);\n  pinMode(pin, INPUT);\n  long us = pulseIn(pin, HIGH, 30000UL);\n  return us / 58;\n}\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  long cm = readCm(RANGER_PIN);   // the sensor looks down into the bin\n  if (cm > 0 && cm < 8) {         // the rubbish is close to the top\n    digitalWrite(LED_PIN, HIGH);  // full light on\n    Serial.println(\"full\");\n  } else {\n    digitalWrite(LED_PIN, LOW);\n    Serial.println(\"room\");\n  }\n  delay(300);\n}\n"
+     },
+     {
+      "title": "Build with hints",
+      "support": "scaffolded",
+      "starter_mode": "replace",
+      "starter": "// Goal: the sensor looks down into the bin. When the rubbish is close to the top\n// (less than 8 cm away), the LED turns on and the bin prints \"full\".\n// Otherwise the LED is off and it prints \"room\".\n//\n// 1. Choose your pins from the ports in the wiring picture.\nconst int RANGER_PIN = 0;   // change this number\nconst int LED_PIN = 0;      // change this number\n\n// Grove Ultrasonic Ranger: one pin sends a click, then listens for its echo.\nlong readCm(int pin) {\n  pinMode(pin, OUTPUT);\n  digitalWrite(pin, LOW);\n  delayMicroseconds(2);\n  digitalWrite(pin, HIGH);\n  delayMicroseconds(5);\n  digitalWrite(pin, LOW);\n  pinMode(pin, INPUT);\n  long us = pulseIn(pin, HIGH, 30000UL);\n  return us / 58;\n}\n\nvoid setup() {\n  // 2. Set up the LED and Serial.begin(9600)\n}\n\nvoid loop() {\n  // 3. Measure. If full: LED on and print full. If not: LED off and print room.\n  delay(300);\n}\n",
+      "demo": "const int RANGER_PIN = 7;\nconst int LED_PIN = 4;\n\n// Grove Ultrasonic Ranger: one pin sends a click, then listens for its echo.\nlong readCm(int pin) {\n  pinMode(pin, OUTPUT);\n  digitalWrite(pin, LOW);\n  delayMicroseconds(2);\n  digitalWrite(pin, HIGH);\n  delayMicroseconds(5);\n  digitalWrite(pin, LOW);\n  pinMode(pin, INPUT);\n  long us = pulseIn(pin, HIGH, 30000UL);\n  return us / 58;\n}\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  long cm = readCm(RANGER_PIN);\n  if (cm > 0 && cm < 8) {\n    digitalWrite(LED_PIN, HIGH);\n    Serial.println(\"full\");\n  } else {\n    digitalWrite(LED_PIN, LOW);\n    Serial.println(\"room\");\n  }\n  delay(300);\n}\n",
+      "sim_ms": 3500,
+      "sim_events": [
+       {
+        "at_ms": 0,
+        "set": {
+         "pulse": {
+          "RANGER_PIN": 2320
+         }
+        }
+       },
+       {
+        "at_ms": 1000,
+        "set": {
+         "pulse": {
+          "RANGER_PIN": 290
+         }
+        }
+       },
+       {
+        "at_ms": 2000,
+        "set": {
+         "pulse": {
+          "RANGER_PIN": 2320
+         }
+        }
+       }
+      ],
+      "text": "**Goal:** the full light, written from a plan.\n\n**Your turn:** choose your pins, then write `setup()` and `loop()`.\n",
+      "hints": [
+       "Which port is the ultrasonic sensor in? The number in the port's name is the pin your code uses: D4 means pin 4.",
+       "Your ultrasonic sensor is in D7, so its pin is 7. (If you plugged it into a different port, use that port's number.)",
+       "The LED is in D4, so its pin is 4. Then: `if (cm > 0 && cm < 8) { ... } else { ... }`"
+      ],
+      "success": "You wrote the whole full-light program.",
+      "checks": [
+       {
+        "type": "compiles",
+        "label": "Your code has no clues (errors)"
+       },
+       {
+        "type": "serial_regex",
+        "label": "It says there's room",
+        "pattern": "(^|\\n)room\\r?\\n"
+       },
+       {
+        "type": "serial_regex",
+        "label": "It says the bin is full",
+        "pattern": "(^|\\n)full\\r?\\n"
+       },
+       {
+        "type": "pin_seen",
+        "label": "The full light comes on",
+        "pin": "LED_PIN",
+        "value": "HIGH"
+       },
+       {
+        "type": "confirm",
+        "label": "The light came on when the bin was full"
+       }
+      ]
+     },
+     {
+      "title": "On your own",
+      "support": "brief",
+      "starter_mode": "replace",
+      "starter": "// Goal: tell people how full the bin is. The sensor looks down into the bin (about 40 cm deep).\n//   more than 25 cm away  -> print \"low\"\n//   between 8 and 25 cm   -> print \"half\"\n//   less than 8 cm        -> print \"full\" and turn the LED on\n//\n// Write the whole program yourself.\n",
+      "demo": "const int RANGER_PIN = 7;\nconst int LED_PIN = 4;\n\n// Grove Ultrasonic Ranger: one pin sends a click, then listens for its echo.\nlong readCm(int pin) {\n  pinMode(pin, OUTPUT);\n  digitalWrite(pin, LOW);\n  delayMicroseconds(2);\n  digitalWrite(pin, HIGH);\n  delayMicroseconds(5);\n  digitalWrite(pin, LOW);\n  pinMode(pin, INPUT);\n  long us = pulseIn(pin, HIGH, 30000UL);\n  return us / 58;\n}\n\nvoid setup() {\n  pinMode(LED_PIN, OUTPUT);\n  Serial.begin(9600);\n}\n\nvoid loop() {\n  long cm = readCm(RANGER_PIN);\n  if (cm > 0 && cm < 8) {\n    digitalWrite(LED_PIN, HIGH);\n    Serial.println(\"full\");\n  } else if (cm >= 8 && cm <= 25) {\n    digitalWrite(LED_PIN, LOW);\n    Serial.println(\"half\");\n  } else {\n    digitalWrite(LED_PIN, LOW);\n    Serial.println(\"low\");\n  }\n  delay(300);\n}\n",
+      "sim_ms": 4500,
+      "sim_events": [
+       {
+        "at_ms": 0,
+        "set": {
+         "pulse": {
+          "RANGER_PIN": 2320
+         }
+        }
+       },
+       {
+        "at_ms": 1000,
+        "set": {
+         "pulse": {
+          "RANGER_PIN": 1160
+         }
+        }
+       },
+       {
+        "at_ms": 2000,
+        "set": {
+         "pulse": {
+          "RANGER_PIN": 290
+         }
+        }
+       }
+      ],
+      "text": "**Goal:** tell people **how** full the bin is: *low*, *half* or *full*.\n\n**Your turn:** write the whole program. It needs three outcomes, not two.\n",
+      "hints": [
+       "`else if` lets you check a second thing.",
+       "Check the full line first: `cm > 0 && cm < 8`.",
+       "Then half: `cm >= 8 && cm <= 25`. Anything else is low."
+      ],
+      "success": "Three levels. That's a real fill-level sensor.",
+      "checks": [
+       {
+        "type": "compiles",
+        "label": "Your code has no clues (errors)"
+       },
+       {
+        "type": "serial_regex",
+        "label": "It says low when the bin is nearly empty",
+        "pattern": "(^|\\n)low\\r?\\n"
+       },
+       {
+        "type": "serial_regex",
+        "label": "It says half",
+        "pattern": "(^|\\n)half\\r?\\n"
+       },
+       {
+        "type": "serial_regex",
+        "label": "It says full",
+        "pattern": "(^|\\n)full\\r?\\n"
+       },
+       {
+        "type": "pin_seen",
+        "label": "The full light comes on",
+        "pin": "LED_PIN",
+        "value": "HIGH"
+       },
+       {
+        "type": "confirm",
+        "label": "It told me low, half and full"
+       }
+      ]
+     }
+    ],
+    "id": "smartbin-arduino-fill"
+   }
+  }
+ }
+}

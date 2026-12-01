@@ -50,6 +50,8 @@ type Config struct {
 	PiID string
 	// Name is what the Pi calls itself (for the pages).
 	Name string
+	// Edition is "" for Circuit Pathways, or "smartbin" for the Smart Bin beta app (locked down: its own start screen).
+	Edition string
 }
 
 // Server is the http.Handler.
@@ -108,6 +110,10 @@ func New(cfg Config) *Server {
 		writeError(w, http.StatusNotFound, "not_found", "There's nothing here.")
 	})
 	s.site = s.staticHandler()
+	if s.Edition == courses.EditionSmartBin {
+		// the Smart Bin beta has its own start screen: the Pi's front door goes there
+		mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/smartbin/", http.StatusFound) })
+	}
 	mux.Handle("/", s.site)
 	s.handler = s.guard(mux)
 	return s
@@ -229,6 +235,9 @@ func (s *Server) handleInfo(w http.ResponseWriter, r *http.Request) {
 	}
 	if s.PiID != "" && s.PiKeys != nil {
 		info["pi_id"] = s.PiID
+	}
+	if s.Edition == courses.EditionSmartBin {
+		info["smartbin"] = true
 	}
 	if f, ok := s.Compiler.(interface{ Families() []string }); ok {
 		info["compile_families"] = f.Families() // which kinds of board this Pi can upload to

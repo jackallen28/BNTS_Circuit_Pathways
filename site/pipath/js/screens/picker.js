@@ -3,6 +3,7 @@ import { h, fill } from "../dom.js";
 import { piLink } from "../../../shared/edition.js";
 import { state } from "../state.js";
 import { api } from "../api.js";
+import { smartbin } from "/shared/edition.js";
 import { LEVELS, LEVEL_INFO, shown, starsFor, NOT_IN_BROWSER, normaliseLevel } from "../progress.js";
 
 export function pickerScreen(root, { openActivity, openSettings, goHome }) {
@@ -47,9 +48,9 @@ export function pickerScreen(root, { openActivity, openSettings, goHome }) {
   draw();
   fill(root, h("div", { class: "win", style: { flex: "1", margin: "0" } },
     h("div", { class: "bar" }, h("button", { class: "btn", type: "button", id: "home-btn", onclick: goHome, text: "◂ Home" }), h("img", { src: "../img/bnts-mark.svg", alt: "", width: 24, height: 24 }), h("b", { text: "Getting started projects" }), h("span", { class: "spacer" }),
-      h("label", { class: "small" }, "Help: ", levelSel),
+      smartbin ? null : h("label", { class: "small" }, "Help: ", levelSel),
       h("button", { class: "btn", type: "button", text: "Settings", onclick: openSettings }), h("span", { class: "small", text: `${state.me.student.names.join(" and ")} · ${state.me.student.school}` })),
     chips,
     h("main", { class: "picker", id: "main" }, h("div", { class: "picker-win" }, grid)),
-    h("div", { class: "statusbar" }, h("span", { text: `Help: ${LEVEL_INFO[normaliseLevel(settings().help_level)][0]}` }), h("span", { style: { flex: "1" } }), piLink ? h("a", { href: "remote/", text: "Pi Link: this Pi's pins" }) : null)));
+    h("div", { class: "statusbar" }, h("span", { text: smartbin ? "" : `Help: ${LEVEL_INFO[normaliseLevel(settings().help_level)][0]}` }), h("span", { style: { flex: "1" } }), piLink ? h("a", { href: "remote/", text: "Pi Link: this Pi's pins" }) : null)));
 }

@@ -177,7 +177,8 @@
         "shield": {
           "enum": [
             "base-shield",
-            "base-hat"
+            "base-hat",
+            "esp32-grove"
           ]
         },
         "modules": {

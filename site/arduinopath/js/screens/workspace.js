@@ -7,6 +7,7 @@
 // Free Play is the same screen without the guide.
 
 import { api } from "../api.js";
+import { smartbin } from "/shared/edition.js";
 import { h, icon, clear, fill, download } from "../dom.js";
 import { appWindow, tool, separator, spacer, messageBox } from "../widgets/window.js";
 import { codeEditor } from "../widgets/editor.js";
@@ -326,6 +327,16 @@ export function workspaceScreen(root, { projectId, openSettings, back }) {
       !st.done && canSkip(lv) && !last ? h("button", { class: "btn", type: "button", onclick: () => goToStep(project.steps.length - 1) }, "Jump to the challenge") : null);
   }
 
+  /**
+   * The Coach's nudge. In the Smart Bin beta nobody is asked anything: the program quietly opens the hints for a
+   * student who is stuck, and moves the help level up or down by itself as they find it easy or hard.
+   */
+  function takeNudge(n) {
+    if (!smartbin) { nudge = n; return; }
+    if (n.kind === "stuck") sState().unlocked = true;
+    else setLevel(n.kind === "flying" ? harder(level()) : easier(level()));
+  }
+
   function nudgeBox() {
     const n = nudge;
     const close = () => { nudge = null; renderGuide(); };
@@ -613,7 +624,7 @@ export function workspaceScreen(root, { projectId, openSettings, back }) {
     st.first_try = (st.failed || 0) === 0;
     if (level() === "advanced") reviewFound = review(code());
     const n = coach.stepDone({ hints: st.hints || 0 });
-    if (n) nudge = n;
+    if (n) takeNudge(n);
     saveProgress();
     renderGuide();
   }
@@ -664,7 +675,7 @@ export function workspaceScreen(root, { projectId, openSettings, back }) {
     const failedCheck = errorId ? null : firstFailing(rowsCache);
     if (errorId) st.failed = (st.failed || 0) + 1;
     const n = coach.ran({ errorId, failedCheck });
-    if (n) nudge = n;
+    if (n) takeNudge(n);
     saveProgress();
   }
 
@@ -1088,7 +1099,7 @@ export function workspaceScreen(root, { projectId, openSettings, back }) {
       if (isFreePlay || !project || nudge) return;
       const n = coach.tick();
       if (n) {
-        nudge = n;
+        takeNudge(n);
         renderGuide();
       }
     }, 30_000);

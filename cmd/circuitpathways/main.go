@@ -55,6 +55,7 @@ func main() {
 	dataDir := flag.String("data", env("CIRCUITPATHWAYS_DATA", defaultData), "where the Pi's key and the courses students added are kept")
 	toolsDir := flag.String("tools", env("TOOLS_DIR", "/opt/circuitpathways"), "folder with the Arduino tools installed by -setup")
 	systemCourses := flag.String("system-courses", env("CP_SYSTEM_COURSES", ""), "courses for every student on this Pi, copied in by whoever looks after it (default: DATA/system-courses)")
+	edition := flag.String("edition", env("CP_EDITION", ""), `"smartbin" runs the Smart Bin beta app (locked down: only the LED and smart bin projects); default is the full Circuit Pathways`)
 	version := flag.Bool("version", false, "print the version and stop")
 	setup := flag.Bool("setup", false, "install arduino-cli, the board cores and libraries into -tools, then stop")
 	warm := flag.Bool("warm", false, "after -setup, compile once for every board so the first upload isn't slow")
@@ -77,7 +78,7 @@ func main() {
 		}
 		return
 	}
-	if err := serve(log, options{addr: *addr, data: *dataDir, tools: *toolsDir, dev: *dev, systemCourses: *systemCourses, shared: truthy(os.Getenv("CP_SHARED"))}); err != nil {
+	if err := serve(log, options{addr: *addr, data: *dataDir, tools: *toolsDir, dev: *dev, systemCourses: *systemCourses, shared: truthy(os.Getenv("CP_SHARED")), edition: *edition}); err != nil {
 		log.Error("Circuit Pathways couldn't start", "err", err)
 		os.Exit(1)
 	}
@@ -86,6 +87,7 @@ func main() {
 type options struct {
 	addr, data, tools string
 	systemCourses     string // "" = DATA/system-courses
+	edition           string // "" or "smartbin"
 	shared            bool   // many students (each with their own login) use this Pi
 	dev               bool
 }
@@ -127,6 +129,10 @@ func serve(log *slog.Logger, o options) error {
 	}
 	mgr := courses.New(circuitpathways.Courses(), filepath.Join(o.data, "courses"), func(raw json.RawMessage) error { return cat.ValidateProject(raw) })
 	mgr.Shared = o.shared
+	if o.edition != "" && o.edition != courses.EditionSmartBin {
+		return fmt.Errorf("the edition %q isn't one I know: use smartbin, or leave it out", o.edition)
+	}
+	mgr.Edition = o.edition
 	if o.systemCourses == "" {
 		o.systemCourses = filepath.Join(o.data, "system-courses")
 	}
@@ -134,7 +140,7 @@ func serve(log *slog.Logger, o options) error {
 	for _, p := range mgr.Problems {
 		log.Error("a course couldn't be used", "problem", p.Error())
 	}
-	cfg := server.Config{Site: circuitpathways.Site(), Catalogue: cat, Courses: mgr, Version: Version, Commit: Commit, Log: log}
+	cfg := server.Config{Site: circuitpathways.Site(), Catalogue: cat, Courses: mgr, Version: Version, Commit: Commit, Log: log, Edition: o.edition}
 	if host, err := os.Hostname(); err == nil {
 		cfg.Name = strings.ToLower(strings.Split(host, ".")[0])
 	}
@@ -177,7 +183,7 @@ func serve(log *slog.Logger, o options) error {
 		}
 	}()
 	log.Info("Circuit Pathways is ready", "listening", srv.Addr, "version", Version, "compile", cfg.Compiler != nil,
-		"courses", len(mgr.List()), "data", o.data, "system_courses", o.systemCourses, "shared_pi", o.shared)
+		"courses", len(mgr.List()), "data", o.data, "system_courses", o.systemCourses, "shared_pi", o.shared, "edition", o.edition)
 	select {
 	case <-ctx.Done():
 	case err := <-errs:

@@ -5,6 +5,7 @@ import { download, joinNames } from "../dom.js";
 import { api } from "../api.js";
 import { state } from "../state.js";
 import { dialog, messageBox } from "../widgets/window.js";
+import { smartbin } from "/shared/edition.js";
 import { LEVELS, LEVEL_INFO, normaliseLevel } from "../progress.js";
 import { markdown } from "../markdown.js";
 
@@ -16,7 +17,7 @@ export function openSettings({ startTab = "help", projectId = null, onChanged = 
   const save = async (patch) => { state.me.settings = { ...s(), ...patch }; await api.saveSettings(state.me.settings); onChanged(); };
 
   const TABS = {
-    help: ["Help", () => [
+    help: ["Help", () => smartbin ? [h("p", { text: "Your help changes by itself as you go." })] : [
       h("p", { text: "How much help do you want?" }),
       ...LEVELS.map((l) => h("label", { class: ["choice", "bevel-out"] }, h("input", { type: "radio", name: "lvl", checked: normaliseLevel(s().help_level) === l, onchange: () => save({ help_level: l }) }), h("b", { text: LEVEL_INFO[l][0] }), h("span", { text: LEVEL_INFO[l][1] }))),
       h("label", { style: { display: "block", marginTop: "8px" } }, h("input", { type: "checkbox", checked: s().adaptive !== false, onchange: (e) => save({ adaptive: e.target.checked }) }), " Offer me nudges and tips when I seem stuck, or when things are going very well"),

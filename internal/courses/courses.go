@@ -37,6 +37,13 @@ const (
 // courses for its family.
 var Hardware = []string{"microbit", "arduino", "esp", "pi"}
 
+// Editions a course can belong to. A course with no edition is for the ordinary Circuit Pathways; one that says
+// "smartbin" is for the Smart Bin beta app (the same program in its locked-down edition, see docs/smartbin.md) and is
+// only listed there.
+const EditionSmartBin = "smartbin"
+
+var Editions = []string{EditionSmartBin}
+
 // Levels are how much help the course gives.
 var Levels = []string{"beginner", "moderate", "advanced"}
 
@@ -63,6 +70,8 @@ type Summary struct {
 	Minutes  int      `json:"minutes"`
 	Summary  string   `json:"summary"`
 	Tasks    int      `json:"tasks"`
+	// Edition is "smartbin" for a course made for the Smart Bin beta app; "" for any other.
+	Edition string `json:"edition,omitempty"`
 	// Source is "built-in" (comes with the program), "system" (a file put in the Pi's system courses folder by
 	// whoever looks after the Pi) or "added" (a file a student added on this Pi).
 	Source string `json:"source"`
@@ -85,6 +94,10 @@ type Manager struct {
 	dir     string // where added courses are kept ("" = nowhere: adding is off)
 	sysDir  string // where the Pi's keeper puts courses for every student ("" = none)
 	check   ProjectCheck
+
+	// Edition says which app this is: "" (ordinary Circuit Pathways: lists every course except the Smart Bin beta's)
+	// or "smartbin" (lists only the Smart Bin beta's).
+	Edition string
 
 	// Shared says this Pi has many students (each with their own login). A course file isn't personal, so the
 	// Reset menu then only forgets the courses in the student's own browser: it never deletes files the next
@@ -242,7 +255,9 @@ func (m *Manager) List() []Summary {
 	defer m.mu.RUnlock()
 	out := make([]Summary, 0, len(m.courses))
 	for _, c := range m.courses {
-		out = append(out, c.Summary)
+		if (c.Edition == EditionSmartBin) == (m.Edition == EditionSmartBin) {
+			out = append(out, c.Summary)
+		}
 	}
 	return out
 }

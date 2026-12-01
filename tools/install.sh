@@ -19,6 +19,8 @@
 #   CP_RUN=no         PiPath can control the pins, but can't run students' Python programs on this Pi
 #   CP_NAME="Pi 7"    a label for this Pi (no student names)
 #   CP_SHARED=yes     many students (each with their own login) share this Pi: Reset never deletes course files
+#   CP_EDITION=smartbin   the Smart Bin beta: a locked-down full-screen app with only the LED and smart bin projects
+#                     (asks for no name; Arduino, ESP or Raspberry Pi; docs/smartbin.md)
 #   CP_DIALOUT=no     don't add the Pi's existing users to the "dialout" group (USB boards). A classroom system that
 #                     makes each student's account adds that group itself.
 # To remove it all (the .deb does this for you when it is removed):   sudo bash install.sh uninstall
@@ -51,6 +53,9 @@ load_settings
 
 TOOLS="${CP_TOOLS:-yes}"
 FAMILIES="${CP_FAMILIES:-all}"
+EDITION="${CP_EDITION:-}"
+[[ "$EDITION" == "" || "$EDITION" == smartbin ]] || die "CP_EDITION must be smartbin, or left out (it is '$EDITION')"
+export CP_EDITION="$EDITION"
 NAME="${CP_NAME:-$(hostname)}"
 if [[ "$PACKAGED" == yes ]]; then
   APP=/usr/lib/circuitpathways/circuitpathways
@@ -129,6 +134,7 @@ CP_RUN=${CP_RUN:-yes}
 CP_NAME="$NAME"
 CP_SHARED=$SHARED
 CP_DIALOUT=$DIALOUT
+CP_EDITION=$EDITION
 SETTINGS_END
   chmod 644 "$ROOT/etc/default/circuitpathways"
 fi
@@ -165,7 +171,8 @@ After=network.target
 [Service]
 User=circuitpathways
 EnvironmentFile=-/etc/default/circuitpathways
-ExecStart=$APP -addr 127.0.0.1:$PORT -data /var/lib/circuitpathways $TOOLFLAG
+${EDITION:+Environment=CP_EDITION=$EDITION
+}ExecStart=$APP -addr 127.0.0.1:$PORT -data /var/lib/circuitpathways $TOOLFLAG
 Restart=always
 RestartSec=3
 NoNewPrivileges=true

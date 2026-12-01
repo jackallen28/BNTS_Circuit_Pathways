@@ -1,0 +1,5 @@
+/* The Smart Bin beta's Home and Reset buttons inside the apps. */
+.smartbin-bar { position: fixed; right: 10px; bottom: 30px; z-index: 2147483000; display: flex; gap: 6px; }
+.smartbin-bar a { padding: 3px 12px; border: 1px solid #98aab8; border-radius: 999px; background: linear-gradient(180deg, #ffffff, #e4edf4); color: #1e395b; font: 12px "Segoe UI", system-ui, sans-serif; text-decoration: none; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25); }
+.smartbin-bar a:hover, .smartbin-bar a:focus-visible { border-color: #19c1ca; box-shadow: 0 0 8px 2px rgba(25, 193, 202, 0.5); outline: none; }
+#sb-reset { color: #8a1c1c; }

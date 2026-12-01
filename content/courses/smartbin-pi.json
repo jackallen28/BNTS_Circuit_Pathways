@@ -1,0 +1,1052 @@
+{
+ "format": "circuitpathways-course",
+ "version": 1,
+ "id": "smartbin-pi",
+ "title": "Smart Bin: Raspberry Pi",
+ "subtitle": "Python, Grove and a camera",
+ "author": "Banyule Nillumbik Tech School",
+ "level": "beginner",
+ "hardware": [
+  "pi"
+ ],
+ "minutes": 230,
+ "summary": "Blink an LED, then teach a smart bin to open for a button and a hand, tell how full it is, and see a box with the camera. Each project starts with help and fades it as you go.",
+ "learning_intention": "To create a closed-loop system using a range of inputs to control the operation of a smart bin.",
+ "kit": [
+  "This Raspberry Pi with a Grove Base Hat",
+  "A Grove LED, a Grove Button, a Grove Servo and a Grove Ultrasonic Ranger",
+  "The Pi camera (attachment F)",
+  "The smart bin kit and its assembly sheet",
+  "Grove cables"
+ ],
+ "edition": "smartbin",
+ "sections": [
+  {
+   "id": "start",
+   "title": "Getting started",
+   "blurb": "Your first program: make a light blink.",
+   "items": [
+    "led"
+   ]
+  },
+  {
+   "id": "bin",
+   "title": "The smart bin",
+   "blurb": "Each project starts with a worked example and fades the help as you go.",
+   "items": [
+    "button",
+    "hand",
+    "fill",
+    "camera"
+   ]
+  }
+ ],
+ "items": {
+  "led": {
+   "kind": "lesson",
+   "title": "Blink an LED",
+   "summary": "Make a light blink. Your first program.",
+   "lesson": {
+    "title": "Blink an LED",
+    "file_name": "grove_led.py",
+    "requires_gpio": true,
+    "kit": "grove",
+    "intro": "## Your first program\n\nMake the **Grove LED** blink. It plugs into port **D5** on the Grove Base Hat with one cable.\n\nIn this project you will use `LED`, `on()`, `off()` and `sleep()`.\n",
+    "outro": "## You made a light blink!\n\nYou used `LED`, `on()`, `off()` and `sleep()`, and a `for` loop to repeat. Every smart bin starts here.\n",
+    "wiring": [
+     {
+      "part": "Grove Base Hat",
+      "connect": "Turn the Pi off. Line the Base Hat's socket up with all 40 pins and press it straight down, gently and evenly."
+     },
+     {
+      "part": "Grove LED",
+      "kind": "led",
+      "pin": 5,
+      "colour": "blue",
+      "connect": "Grove cable: Grove LED → port D5 on the Base Hat. The plugs only fit one way round."
+     }
+    ],
+    "steps": [
+     {
+      "title": "Watch it work",
+      "support": "guided",
+      "starter_mode": "replace",
+      "starter": "from gpiozero import LED\nfrom time import sleep\n\nlight = LED(5)    # the Grove LED is in port D5\n\nfor i in range(5):\n    light.on()\n    print(\"light on\")\n    sleep(0.5)\n    light.off()\n    print(\"light off\")\n    sleep(0.5)\n",
+      "demo": "from gpiozero import LED\nfrom time import sleep\n\nlight = LED(5)    # the Grove LED is in port D5\n\nfor i in range(5):\n    light.on()\n    print(\"light on\")\n    sleep(0.5)\n    light.off()\n    print(\"light off\")\n    sleep(0.5)\n",
+      "demo_seconds": 8,
+      "text": "**Goal:** make the LED blink.\n\n**How it works:**\n- `LED(5)` makes the light. The Grove port D5 is GPIO **5**.\n- `on()` and `off()` switch it.\n- `sleep(0.5)` waits half a second.\n- The `for` loop repeats five times.\n\n**Your turn:** press **Run** and watch the LED.\n",
+      "hints": [
+       "Watch the LED on the board panel.",
+       "If nothing happens, check the program has no red clues."
+      ],
+      "success": "Your LED is blinking. That's your first program!",
+      "checks": [
+       {
+        "type": "runs_ok",
+        "label": "Your program runs"
+       },
+       {
+        "type": "code_regex",
+        "label": "The LED is on GPIO 5 (port D5)",
+        "value": "LED\\(\\s*5\\s*\\)"
+       },
+       {
+        "type": "output_contains",
+        "label": "It switches on",
+        "value": "light on"
+       },
+       {
+        "type": "output_contains",
+        "label": "It switches off",
+        "value": "light off"
+       },
+       {
+        "type": "confirm",
+        "label": "I saw the LED blink"
+       }
+      ],
+      "id": "step1",
+      "error_hints": {}
+     },
+     {
+      "title": "Fill the gaps",
+      "support": "scaffolded",
+      "starter_mode": "replace",
+      "starter": "from gpiozero import LED\nfrom time import sleep\n\nlight = LED(___)    # the Grove LED is in port D5\n\nfor i in range(5):\n    light.___()\n    print(\"light on\")\n    sleep(___)\n    light.off()\n    print(\"light off\")\n    sleep(0.5)\n",
+      "demo_seconds": 8,
+      "text": "**Goal:** blink the LED again, but you finish the code.\n\n**Your turn:** fill in the three blanks, then press **Run**.\n- Which GPIO number is port D5?\n- Which method turns the LED on?\n- How long should it wait? `0.5` is half a second.\n",
+      "hints": [
+       "The port is called D5, so the pin is 5.",
+       "The method is `on`.",
+       "Half a second is `0.5`."
+      ],
+      "success": "You finished the program yourself.",
+      "checks": [
+       {
+        "type": "runs_ok",
+        "label": "Your program runs"
+       },
+       {
+        "type": "code_regex",
+        "label": "The LED is on GPIO 5 (port D5)",
+        "value": "LED\\(\\s*5\\s*\\)"
+       },
+       {
+        "type": "output_contains",
+        "label": "It switches on",
+        "value": "light on"
+       },
+       {
+        "type": "output_contains",
+        "label": "It switches off",
+        "value": "light off"
+       },
+       {
+        "type": "confirm",
+        "label": "I saw the LED blink"
+       }
+      ],
+      "demo": "from gpiozero import LED\nfrom time import sleep\n\nlight = LED(5)    # the Grove LED is in port D5\n\nfor i in range(5):\n    light.on()\n    print(\"light on\")\n    sleep(0.5)\n    light.off()\n    print(\"light off\")\n    sleep(0.5)\n",
+      "id": "step2",
+      "error_hints": {}
+     },
+     {
+      "title": "Build with hints",
+      "support": "scaffolded",
+      "starter_mode": "replace",
+      "starter": "# Goal: blink the Grove LED 5 times: on for half a second, then off for half a second.\n#\n# 1. Import LED from gpiozero, and sleep from time.\n# 2. Make the LED. It is in port D5: the number in the port's name is the pin.\n# 3. Use a for loop to blink it 5 times. Print \"light on\" and \"light off\" as you go.\n",
+      "demo": "from gpiozero import LED\nfrom time import sleep\n\nlight = LED(5)    # the Grove LED is in port D5\n\nfor i in range(5):\n    light.on()\n    print(\"light on\")\n    sleep(0.5)\n    light.off()\n    print(\"light off\")\n    sleep(0.5)\n",
+      "demo_seconds": 8,
+      "text": "**Goal:** blink the LED. You choose the pin and write the lines.\n\n**Your turn:** follow the numbered comments.\n",
+      "hints": [
+       "Look at the wiring card: which port is it in? The number in the port's name is the pin your code uses: D5 means pin 5.",
+       "D16 means pin 16 and D18 means pin 18. The servo's PWM port is pin 12.",
+       "`from gpiozero import LED`",
+       "`light = LED(5)`",
+       "`for i in range(5):` then `light.on()`, `sleep(0.5)`, `light.off()`, `sleep(0.5)`"
+      ],
+      "success": "You picked the pin and wrote it yourself.",
+      "checks": [
+       {
+        "type": "runs_ok",
+        "label": "Your program runs"
+       },
+       {
+        "type": "code_regex",
+        "label": "The LED is on GPIO 5 (port D5)",
+        "value": "LED\\(\\s*5\\s*\\)"
+       },
+       {
+        "type": "code_regex",
+        "label": "You blink it in a loop",
+        "value": "for\\s"
+       },
+       {
+        "type": "output_contains",
+        "label": "It switches on",
+        "value": "light on"
+       },
+       {
+        "type": "output_contains",
+        "label": "It switches off",
+        "value": "light off"
+       },
+       {
+        "type": "confirm",
+        "label": "I saw the LED blink"
+       }
+      ],
+      "id": "step3",
+      "error_hints": {}
+     },
+     {
+      "title": "On your own",
+      "support": "brief",
+      "starter_mode": "replace",
+      "starter": "# Goal: flash the LED three quick times, then rest for one second.\n# Do that pattern 3 times. Print \"flash\" for every flash.\n#\n# Write the whole program yourself.\n",
+      "demo": "from gpiozero import LED\nfrom time import sleep\n\nlight = LED(5)\n\nfor round in range(3):\n    for flash in range(3):\n        light.on()\n        print(\"flash\")\n        sleep(0.15)\n        light.off()\n        sleep(0.15)\n    sleep(1)\n",
+      "demo_seconds": 12,
+      "text": "**Goal:** three quick flashes, then a rest of one second. Do that pattern 3 times.\n\n**Your turn:** write the whole program. You've done every part of it before.\n",
+      "hints": [
+       "One `for` loop inside another can repeat a pattern.",
+       "A quick flash is about 0.15 seconds on and 0.15 off.",
+       "Put the one-second rest after the flashes, inside the outer loop."
+      ],
+      "success": "Your own light pattern, written from scratch.",
+      "checks": [
+       {
+        "type": "runs_ok",
+        "label": "Your program runs"
+       },
+       {
+        "type": "code_regex",
+        "label": "The LED is on GPIO 5 (port D5)",
+        "value": "LED\\(\\s*5\\s*\\)"
+       },
+       {
+        "type": "output_regex",
+        "label": "It flashes nine times in all",
+        "value": "(?s)(flash.*){9}"
+       },
+       {
+        "type": "confirm",
+        "label": "Three quick flashes, a rest, and again"
+       }
+      ],
+      "id": "step4",
+      "error_hints": {}
+     }
+    ],
+    "id": "smartbin_pi_led"
+   }
+  },
+  "button": {
+   "kind": "lesson",
+   "title": "Button opens the lid",
+   "summary": "Press a button and the lid opens.",
+   "lesson": {
+    "title": "Button opens the lid",
+    "file_name": "grove_button.py",
+    "requires_gpio": true,
+    "kit": "grove",
+    "intro": "## A bin with a button\n\nPress the **Grove button** in port **D16** and the **Grove servo** in the **PWM** port lifts the lid.\n\nThe button is an **input** and the servo is an **output**. An `if` decides in between.\n",
+    "outro": "## You made a closed loop!\n\nA button (input), your code (process) and a servo (output). You used `Button`, `AngularServo`, `is_pressed` and `if`.\n",
+    "wiring": [
+     {
+      "part": "Grove Base Hat",
+      "connect": "Turn the Pi off. Line the Base Hat's socket up with all 40 pins and press it straight down, gently and evenly."
+     },
+     {
+      "part": "Grove Button",
+      "kind": "button",
+      "pin": 16,
+      "connect": "Grove cable: Grove Button → port D16."
+     },
+     {
+      "part": "Grove Servo (lid)",
+      "kind": "servo",
+      "pin": 12,
+      "connect": "The servo's Grove plug → the PWM port (it's GPIO 12)."
+     }
+    ],
+    "steps": [
+     {
+      "title": "Watch it work",
+      "support": "guided",
+      "starter_mode": "replace",
+      "starter": "from gpiozero import Button, AngularServo\nfrom time import sleep\n\nbutton = Button(16, pull_up=False)                 # Grove button in port D16\nlid = AngularServo(12, min_angle=0, max_angle=180)    # Grove servo in the PWM port\nlid.angle = 90                                          # closed\n\nfor i in range(40):\n    if button.is_pressed:        # is it being pressed?\n        print(\"open\")\n        lid.angle = 0\n        sleep(2)\n        print(\"closed\")\n        lid.angle = 90\n    sleep(0.1)\nlid.detach()\n",
+      "demo": "from gpiozero import Button, AngularServo\nfrom time import sleep\n\nbutton = Button(16, pull_up=False)                 # Grove button in port D16\nlid = AngularServo(12, min_angle=0, max_angle=180)    # Grove servo in the PWM port\nlid.angle = 90                                          # closed\n\nfor i in range(40):\n    if button.is_pressed:        # is it being pressed?\n        print(\"open\")\n        lid.angle = 0\n        sleep(2)\n        print(\"closed\")\n        lid.angle = 90\n    sleep(0.1)\nlid.detach()\n",
+      "demo_events": [
+       "1 press 16",
+       "1.3 release 16"
+      ],
+      "text": "**Goal:** open the lid when the button is pressed.\n\n**How it works:**\n- A Grove button has its own resistor, so it needs `pull_up=False`.\n- `is_pressed` is `True` while it's held down.\n- `if` decides: *if* it's pressed, open the lid.\n- `lid.angle` is the servo's angle. `0` is open and `90` is closed.\n\n**Your turn:** press **Run**, then press the button in the panel.\n",
+      "hints": [
+       "Click and hold the button on the board panel.",
+       "Your lid may need other angles. You'll test them on the real bin."
+      ],
+      "success": "Your bin opens when you press the button.",
+      "checks": [
+       {
+        "type": "runs_ok",
+        "label": "Your program runs"
+       },
+       {
+        "type": "output_contains",
+        "label": "The lid opens",
+        "value": "open"
+       },
+       {
+        "type": "output_contains",
+        "label": "Then it closes",
+        "value": "closed"
+       },
+       {
+        "type": "confirm",
+        "label": "The lid opened when I pressed the button"
+       }
+      ],
+      "id": "step1",
+      "error_hints": {}
+     },
+     {
+      "title": "Fill the gaps",
+      "support": "scaffolded",
+      "starter_mode": "replace",
+      "starter": "from gpiozero import Button, AngularServo\nfrom time import sleep\n\nbutton = Button(16, pull_up=___)                 # Grove button in port D16\nlid = AngularServo(12, min_angle=0, max_angle=180)    # Grove servo in the PWM port\nlid.angle = 90                                          # closed\n\nfor i in range(40):\n    if button.___:        # is it being pressed?\n        print(\"open\")\n        lid.angle = ___\n        sleep(2)\n        print(\"closed\")\n        lid.angle = 90\n    sleep(0.1)\nlid.detach()\n",
+      "demo_events": [
+       "1 press 16",
+       "1.3 release 16"
+      ],
+      "text": "**Goal:** the same bin, but you finish the code.\n\n**Your turn:** fill in the three blanks, press **Run**, then press the button.\n- Does a Grove button use the Pi's pull-up? (Hint: `False` or `True`.)\n- What tells you the button is being pressed?\n- Which angle opens the lid?\n",
+      "hints": [
+       "A Grove button has its own resistor: no pull-up.",
+       "`button.is_pressed`",
+       "Open is `0`."
+      ],
+      "success": "You finished the controller yourself.",
+      "checks": [
+       {
+        "type": "runs_ok",
+        "label": "Your program runs"
+       },
+       {
+        "type": "code_regex",
+        "label": "The button is set up for Grove (pull_up=False)",
+        "value": "pull_up\\s*=\\s*False"
+       },
+       {
+        "type": "output_contains",
+        "label": "The lid opens",
+        "value": "open"
+       },
+       {
+        "type": "confirm",
+        "label": "The lid opened when I pressed the button"
+       }
+      ],
+      "demo": "from gpiozero import Button, AngularServo\nfrom time import sleep\n\nbutton = Button(16, pull_up=False)                 # Grove button in port D16\nlid = AngularServo(12, min_angle=0, max_angle=180)    # Grove servo in the PWM port\nlid.angle = 90                                          # closed\n\nfor i in range(40):\n    if button.is_pressed:        # is it being pressed?\n        print(\"open\")\n        lid.angle = 0\n        sleep(2)\n        print(\"closed\")\n        lid.angle = 90\n    sleep(0.1)\nlid.detach()\n",
+      "id": "step2",
+      "error_hints": {}
+     },
+     {
+      "title": "Build with hints",
+      "support": "scaffolded",
+      "starter_mode": "replace",
+      "starter": "# Goal: press the button and the lid opens for two seconds, then closes.\n#\n# 1. Make a Button (Grove button, port D16) and an AngularServo (the PWM port, GPIO 12).\n#    A Grove button needs pull_up=False.\n# 2. Close the lid to start: angle 90.\n# 3. Check the button 40 times, 0.1 seconds apart. If it is pressed: print \"open\", angle 0,\n#    wait 2 seconds, print \"closed\", angle 90.\n",
+      "demo": "from gpiozero import Button, AngularServo\nfrom time import sleep\n\nbutton = Button(16, pull_up=False)                 # Grove button in port D16\nlid = AngularServo(12, min_angle=0, max_angle=180)    # Grove servo in the PWM port\nlid.angle = 90                                          # closed\n\nfor i in range(40):\n    if button.is_pressed:        # is it being pressed?\n        print(\"open\")\n        lid.angle = 0\n        sleep(2)\n        print(\"closed\")\n        lid.angle = 90\n    sleep(0.1)\nlid.detach()\n",
+      "demo_events": [
+       "1 press 16",
+       "1.3 release 16"
+      ],
+      "text": "**Goal:** press the button and the lid opens for two seconds.\n\n**Your turn:** follow the numbered comments. You write everything.\n",
+      "hints": [
+       "Look at the wiring card: which port is it in? The number in the port's name is the pin your code uses: D5 means pin 5.",
+       "D16 means pin 16 and D18 means pin 18. The servo's PWM port is pin 12.",
+       "`button = Button(16, pull_up=False)`",
+       "`lid = AngularServo(12, min_angle=0, max_angle=180)`",
+       "`for i in range(40):` then `if button.is_pressed:` ..."
+      ],
+      "success": "You built the whole button bin from a plan.",
+      "checks": [
+       {
+        "type": "runs_ok",
+        "label": "Your program runs"
+       },
+       {
+        "type": "code_regex",
+        "label": "The button is on GPIO 16 (port D16)",
+        "value": "Button\\(\\s*16"
+       },
+       {
+        "type": "code_regex",
+        "label": "The servo is on GPIO 12 (PWM)",
+        "value": "AngularServo\\(\\s*12"
+       },
+       {
+        "type": "output_contains",
+        "label": "The lid opens",
+        "value": "open"
+       },
+       {
+        "type": "output_contains",
+        "label": "Then it closes",
+        "value": "closed"
+       },
+       {
+        "type": "confirm",
+        "label": "The lid opened when I pressed the button"
+       }
+      ],
+      "id": "step3",
+      "error_hints": {}
+     },
+     {
+      "title": "On your own",
+      "support": "brief",
+      "starter_mode": "replace",
+      "starter": "# Goal: one press opens the lid. The next press closes it.\n# The bin has to REMEMBER whether the lid is open. Print \"open\" or \"closed\" each time.\n#\n# Write the whole program yourself.\n",
+      "demo": "from gpiozero import Button, AngularServo\nfrom time import sleep\n\nbutton = Button(16, pull_up=False)\nlid = AngularServo(12, min_angle=0, max_angle=180)\nis_open = False\nlid.angle = 90\n\nfor i in range(60):\n    if button.is_pressed:\n        is_open = not is_open\n        if is_open:\n            lid.angle = 0\n            print(\"open\")\n        else:\n            lid.angle = 90\n            print(\"closed\")\n        while button.is_pressed:\n            sleep(0.05)\n    sleep(0.05)\nlid.detach()\n",
+      "demo_events": [
+       "1 press 16",
+       "1.3 release 16",
+       "2.5 press 16",
+       "2.8 release 16"
+      ],
+      "text": "**Goal:** one press **opens** the lid and the **next** press **closes** it.\n\n**Your turn:** write the whole program. The bin needs to *remember* if the lid is open.\n",
+      "hints": [
+       "A variable can remember: `is_open = False`",
+       "Flip it: `is_open = not is_open`",
+       "Wait until the button is let go: `while button.is_pressed: sleep(0.05)`"
+      ],
+      "success": "A bin with a memory. That's a toggle.",
+      "checks": [
+       {
+        "type": "runs_ok",
+        "label": "Your program runs"
+       },
+       {
+        "type": "output_regex",
+        "label": "The first press opens it",
+        "value": "(?s)open.*closed"
+       },
+       {
+        "type": "confirm",
+        "label": "One press opened it and the next press closed it"
+       }
+      ],
+      "id": "step4",
+      "error_hints": {}
+     }
+    ],
+    "id": "smartbin_pi_button"
+   }
+  },
+  "hand": {
+   "kind": "lesson",
+   "title": "Sensor opens the lid",
+   "summary": "Wave a hand and the lid opens by itself.",
+   "lesson": {
+    "title": "Sensor opens the lid",
+    "file_name": "grove_hand.py",
+    "requires_gpio": true,
+    "kit": "grove",
+    "intro": "## A bin that opens by itself\n\nThe **Grove Ultrasonic Ranger** in port **D18** measures how far away your hand is. When it's close, the lid opens.\n\nThe ranger sends a click and times the echo, like a bat.\n",
+    "outro": "## A hands-free bin!\n\nYou read a **distance**, made a decision with `if`, and moved a **servo**. Closer means a smaller number.\n",
+    "wiring": [
+     {
+      "part": "Grove Base Hat",
+      "connect": "Turn the Pi off. Line the Base Hat's socket up with all 40 pins and press it straight down, gently and evenly."
+     },
+     {
+      "part": "Grove Ultrasonic Ranger",
+      "kind": "distance",
+      "pin": 18,
+      "connect": "Grove cable: Ultrasonic Ranger → port D18."
+     },
+     {
+      "part": "Grove Servo (lid)",
+      "kind": "servo",
+      "pin": 12,
+      "connect": "The servo's Grove plug → the PWM port (it's GPIO 12)."
+     }
+    ],
+    "steps": [
+     {
+      "title": "Watch it work",
+      "support": "guided",
+      "starter_mode": "replace",
+      "starter": "from grove.grove_ultrasonic_ranger import GroveUltrasonicRanger\nfrom gpiozero import AngularServo\nfrom time import sleep\n\nranger = GroveUltrasonicRanger(18)                    # Grove ranger in port D18\nlid = AngularServo(12, min_angle=0, max_angle=180)   # Grove servo in the PWM port\nlid.angle = 90\n\nfor i in range(30):\n    cm = ranger.get_distance()        # how far away is something?\n    if cm < 15:                       # closer than 15 cm: a hand!\n        print(\"open\")\n        lid.angle = 0\n        sleep(3)\n        print(\"closed\")\n        lid.angle = 90\n    sleep(0.2)\nlid.detach()\n",
+      "demo": "from grove.grove_ultrasonic_ranger import GroveUltrasonicRanger\nfrom gpiozero import AngularServo\nfrom time import sleep\n\nranger = GroveUltrasonicRanger(18)                    # Grove ranger in port D18\nlid = AngularServo(12, min_angle=0, max_angle=180)   # Grove servo in the PWM port\nlid.angle = 90\n\nfor i in range(30):\n    cm = ranger.get_distance()        # how far away is something?\n    if cm < 15:                       # closer than 15 cm: a hand!\n        print(\"open\")\n        lid.angle = 0\n        sleep(3)\n        print(\"closed\")\n        lid.angle = 90\n    sleep(0.2)\nlid.detach()\n",
+      "demo_events": [
+       "0.5 distance 18 80",
+       "1 distance 18 10",
+       "1.5 distance 18 80"
+      ],
+      "text": "**Goal:** open the lid when a hand comes close.\n\n**How it works:**\n- `ranger.get_distance()` gives centimetres. **Closer** is a **smaller** number.\n- `if cm < 15` means *closer than 15 cm*.\n\n**Your turn:** press **Run**, then drag the ranger's slider close.\n",
+      "hints": [
+       "The distance slider is next to the ranger on the board panel.",
+       "A hand over a bin is closer than about 15 cm."
+      ],
+      "success": "A bin you don't have to touch.",
+      "checks": [
+       {
+        "type": "runs_ok",
+        "label": "Your program runs"
+       },
+       {
+        "type": "output_contains",
+        "label": "The lid opens for a hand",
+        "value": "open"
+       },
+       {
+        "type": "output_contains",
+        "label": "Then it closes",
+        "value": "closed"
+       },
+       {
+        "type": "confirm",
+        "label": "The lid opened when my hand came close"
+       }
+      ],
+      "id": "step1",
+      "error_hints": {}
+     },
+     {
+      "title": "Fill the gaps",
+      "support": "scaffolded",
+      "starter_mode": "replace",
+      "starter": "from grove.grove_ultrasonic_ranger import GroveUltrasonicRanger\nfrom gpiozero import AngularServo\nfrom time import sleep\n\nranger = GroveUltrasonicRanger(18)                    # Grove ranger in port D18\nlid = AngularServo(12, min_angle=0, max_angle=180)   # Grove servo in the PWM port\nlid.angle = 90\n\nfor i in range(30):\n    cm = ranger.get_distance()        # how far away is something?\n    if cm < ___:                       # closer than 15 cm: a hand!\n        print(\"open\")\n        lid.angle = ___\n        sleep(___)\n        print(\"closed\")\n        lid.angle = 90\n    sleep(0.2)\nlid.detach()\n",
+      "demo_events": [
+       "0.5 distance 18 80",
+       "1 distance 18 10",
+       "1.5 distance 18 80"
+      ],
+      "text": "**Goal:** the same hands-free bin, but you finish the code.\n\n**Your turn:** fill in the three blanks, press **Run**, then bring your hand close.\n- How close counts as a hand?\n- Which angle opens the lid?\n- How many seconds should it stay open?\n",
+      "hints": [
+       "A hand over a bin is about 15 cm away or less.",
+       "Open is `0`.",
+       "Three seconds is `3`."
+      ],
+      "success": "You tuned your own sensor bin.",
+      "checks": [
+       {
+        "type": "runs_ok",
+        "label": "Your program runs"
+       },
+       {
+        "type": "output_contains",
+        "label": "The lid opens for a hand",
+        "value": "open"
+       },
+       {
+        "type": "output_contains",
+        "label": "Then it closes",
+        "value": "closed"
+       },
+       {
+        "type": "code_regex",
+        "label": "It checks the distance",
+        "value": "get_distance\\(\\)"
+       },
+       {
+        "type": "confirm",
+        "label": "The lid opened when my hand came close"
+       }
+      ],
+      "demo": "from grove.grove_ultrasonic_ranger import GroveUltrasonicRanger\nfrom gpiozero import AngularServo\nfrom time import sleep\n\nranger = GroveUltrasonicRanger(18)                    # Grove ranger in port D18\nlid = AngularServo(12, min_angle=0, max_angle=180)   # Grove servo in the PWM port\nlid.angle = 90\n\nfor i in range(30):\n    cm = ranger.get_distance()        # how far away is something?\n    if cm < 15:                       # closer than 15 cm: a hand!\n        print(\"open\")\n        lid.angle = 0\n        sleep(3)\n        print(\"closed\")\n        lid.angle = 90\n    sleep(0.2)\nlid.detach()\n",
+      "id": "step2",
+      "error_hints": {}
+     },
+     {
+      "title": "Build with hints",
+      "support": "scaffolded",
+      "starter_mode": "replace",
+      "starter": "# Goal: when a hand comes close, the lid opens for three seconds, then closes.\n#\n# 1. Make a GroveUltrasonicRanger (port D18) and an AngularServo (the PWM port, GPIO 12).\n#    from grove.grove_ultrasonic_ranger import GroveUltrasonicRanger\n# 2. Close the lid to start (angle 90).\n# 3. Repeat 30 times: measure with ranger.get_distance(). If it is less than 15 cm:\n#    print \"open\", angle 0, wait 3 seconds, print \"closed\", angle 90. Then wait 0.2 seconds.\n",
+      "demo": "from grove.grove_ultrasonic_ranger import GroveUltrasonicRanger\nfrom gpiozero import AngularServo\nfrom time import sleep\n\nranger = GroveUltrasonicRanger(18)                    # Grove ranger in port D18\nlid = AngularServo(12, min_angle=0, max_angle=180)   # Grove servo in the PWM port\nlid.angle = 90\n\nfor i in range(30):\n    cm = ranger.get_distance()        # how far away is something?\n    if cm < 15:                       # closer than 15 cm: a hand!\n        print(\"open\")\n        lid.angle = 0\n        sleep(3)\n        print(\"closed\")\n        lid.angle = 90\n    sleep(0.2)\nlid.detach()\n",
+      "demo_events": [
+       "0.5 distance 18 80",
+       "1 distance 18 10",
+       "1.5 distance 18 80"
+      ],
+      "text": "**Goal:** a hands-free bin. You choose the pins and write the decision.\n\n**Your turn:** follow the numbered comments.\n",
+      "hints": [
+       "Look at the wiring card: which port is it in? The number in the port's name is the pin your code uses: D5 means pin 5.",
+       "D16 means pin 16 and D18 means pin 18. The servo's PWM port is pin 12.",
+       "`ranger = GroveUltrasonicRanger(18)`",
+       "`if ranger.get_distance() < 15:`"
+      ],
+      "success": "You built the sensor bin from a plan.",
+      "checks": [
+       {
+        "type": "runs_ok",
+        "label": "Your program runs"
+       },
+       {
+        "type": "output_contains",
+        "label": "The lid opens for a hand",
+        "value": "open"
+       },
+       {
+        "type": "output_contains",
+        "label": "Then it closes",
+        "value": "closed"
+       },
+       {
+        "type": "code_regex",
+        "label": "The ranger is on port D18",
+        "value": "GroveUltrasonicRanger\\(\\s*18"
+       },
+       {
+        "type": "code_regex",
+        "label": "The servo is on GPIO 12 (PWM)",
+        "value": "AngularServo\\(\\s*12"
+       },
+       {
+        "type": "confirm",
+        "label": "The lid opened when my hand came close"
+       }
+      ],
+      "id": "step3",
+      "error_hints": {}
+     },
+     {
+      "title": "On your own",
+      "support": "brief",
+      "starter_mode": "replace",
+      "starter": "# Goal: the lid opens when a hand comes close, STAYS open while the hand is there,\n# and closes after about 2 seconds with no hand. Print \"open\" and \"closed\".\n#\n# Write the whole program yourself. (Hint: count the loops with no hand.)\n",
+      "demo": "from grove.grove_ultrasonic_ranger import GroveUltrasonicRanger\nfrom gpiozero import AngularServo\nfrom time import sleep\n\nranger = GroveUltrasonicRanger(18)\nlid = AngularServo(12, min_angle=0, max_angle=180)\nlid.angle = 90\nis_open = False\nno_hand = 0\n\nfor i in range(80):\n    if ranger.get_distance() < 15:\n        no_hand = 0\n        if not is_open:\n            lid.angle = 0\n            print(\"open\")\n            is_open = True\n    else:\n        no_hand = no_hand + 1\n        if is_open and no_hand > 20:\n            lid.angle = 90\n            print(\"closed\")\n            is_open = False\n    sleep(0.1)\nlid.detach()\n",
+      "demo_events": [
+       "0.5 distance 18 80",
+       "1 distance 18 10",
+       "3 distance 18 10",
+       "4 distance 18 80"
+      ],
+      "text": "**Goal:** the lid **opens** for a hand, **stays open** while the hand is there, and **closes** about 2 seconds after it goes.\n\n**Your turn:** write the whole program. Count how many loops there has been *no* hand.\n",
+      "hints": [
+       "Count with a variable: `no_hand = no_hand + 1` when there is no hand, `no_hand = 0` when there is.",
+       "Two seconds is 20 loops of 0.1 seconds.",
+       "Only close the lid if it is open: remember with `is_open`."
+      ],
+      "success": "A bin that waits politely for you to finish.",
+      "checks": [
+       {
+        "type": "runs_ok",
+        "label": "Your program runs"
+       },
+       {
+        "type": "output_contains",
+        "label": "The lid opens for a hand",
+        "value": "open"
+       },
+       {
+        "type": "output_contains",
+        "label": "Then it closes",
+        "value": "closed"
+       },
+       {
+        "type": "confirm",
+        "label": "The lid stayed open while my hand was there"
+       }
+      ],
+      "id": "step4",
+      "error_hints": {}
+     }
+    ],
+    "id": "smartbin_pi_hand"
+   }
+  },
+  "fill": {
+   "kind": "lesson",
+   "title": "Sensor senses fill",
+   "summary": "Work out how full the bin is.",
+   "lesson": {
+    "title": "Sensor senses fill",
+    "file_name": "grove_fill.py",
+    "requires_gpio": true,
+    "kit": "grove",
+    "intro": "## How full is the bin?\n\nThe **ranger** (port **D18**) looks **down into the bin** and measures how far away the rubbish is. The **LED** (port **D5**) lights when the bin is full.\n",
+    "outro": "## Your bin knows how full it is!\n\nYou turned a **distance** into a **fill level**. A short distance means a full bin. Real smart bins tell the council when to collect.\n",
+    "wiring": [
+     {
+      "part": "Grove Base Hat",
+      "connect": "Turn the Pi off. Line the Base Hat's socket up with all 40 pins and press it straight down, gently and evenly."
+     },
+     {
+      "part": "Grove Ultrasonic Ranger",
+      "kind": "distance",
+      "pin": 18,
+      "connect": "Grove cable: Ultrasonic Ranger → port D18."
+     },
+     {
+      "part": "Grove LED",
+      "kind": "led",
+      "pin": 5,
+      "colour": "blue",
+      "connect": "Grove cable: Grove LED → port D5 on the Base Hat. The plugs only fit one way round."
+     }
+    ],
+    "steps": [
+     {
+      "title": "Watch it work",
+      "support": "guided",
+      "starter_mode": "replace",
+      "starter": "from grove.grove_ultrasonic_ranger import GroveUltrasonicRanger\nfrom gpiozero import LED\nfrom time import sleep\n\nranger = GroveUltrasonicRanger(18)   # looks down into the bin\nlight = LED(5)\n\nfor i in range(10):\n    cm = ranger.get_distance()\n    if cm < 8:                  # rubbish is close to the top\n        light.on()\n        print(\"full\")\n    else:\n        light.off()\n        print(\"room\")\n    sleep(0.3)\n",
+      "demo": "from grove.grove_ultrasonic_ranger import GroveUltrasonicRanger\nfrom gpiozero import LED\nfrom time import sleep\n\nranger = GroveUltrasonicRanger(18)   # looks down into the bin\nlight = LED(5)\n\nfor i in range(10):\n    cm = ranger.get_distance()\n    if cm < 8:                  # rubbish is close to the top\n        light.on()\n        print(\"full\")\n    else:\n        light.off()\n        print(\"room\")\n    sleep(0.3)\n",
+      "demo_events": [
+       "0.5 distance 18 40",
+       "1.5 distance 18 5",
+       "2.5 distance 18 40"
+      ],
+      "text": "**Goal:** light an LED when the bin is full.\n\n**How it works:**\n- The ranger faces *into* the bin. An **empty** bin is a **long** distance and a **full** bin is a **short** one.\n- Under 8 cm means the rubbish is nearly at the top: **full**.\n\n**Your turn:** press **Run**, then drag the ranger slider close and far.\n",
+      "hints": [
+       "Drag the distance slider short, then long.",
+       "Watch what the program prints."
+      ],
+      "success": "Your bin knows when it's full.",
+      "checks": [
+       {
+        "type": "runs_ok",
+        "label": "Your program runs"
+       },
+       {
+        "type": "output_contains",
+        "label": "It says there's room",
+        "value": "room"
+       },
+       {
+        "type": "output_contains",
+        "label": "It says the bin is full",
+        "value": "full"
+       },
+       {
+        "type": "confirm",
+        "label": "The light came on when the bin was full"
+       }
+      ],
+      "id": "step1",
+      "error_hints": {}
+     },
+     {
+      "title": "Fill the gaps",
+      "support": "scaffolded",
+      "starter_mode": "replace",
+      "starter": "from grove.grove_ultrasonic_ranger import GroveUltrasonicRanger\nfrom gpiozero import LED\nfrom time import sleep\n\nranger = GroveUltrasonicRanger(18)   # looks down into the bin\nlight = LED(5)\n\nfor i in range(10):\n    cm = ranger.get_distance()\n    if cm < ___:                  # rubbish is close to the top\n        light.___()\n        print(\"full\")\n    else:\n        light.off()\n        print(\"___\")\n    sleep(0.3)\n",
+      "demo_events": [
+       "0.5 distance 18 40",
+       "1.5 distance 18 5",
+       "2.5 distance 18 40"
+      ],
+      "text": "**Goal:** the same full light, but you finish the code.\n\n**Your turn:** fill in the three blanks and press **Run**.\n- How close means *full*?\n- Which method turns the LED on?\n- What should it print when there's room?\n",
+      "hints": [
+       "The code says close to the top is less than 8 cm.",
+       "The method is `on`.",
+       "Type `room`, without quote marks. They're already there."
+      ],
+      "success": "You set your own full line.",
+      "checks": [
+       {
+        "type": "runs_ok",
+        "label": "Your program runs"
+       },
+       {
+        "type": "output_contains",
+        "label": "It says there's room",
+        "value": "room"
+       },
+       {
+        "type": "output_contains",
+        "label": "It says the bin is full",
+        "value": "full"
+       },
+       {
+        "type": "confirm",
+        "label": "The light came on when the bin was full"
+       }
+      ],
+      "demo": "from grove.grove_ultrasonic_ranger import GroveUltrasonicRanger\nfrom gpiozero import LED\nfrom time import sleep\n\nranger = GroveUltrasonicRanger(18)   # looks down into the bin\nlight = LED(5)\n\nfor i in range(10):\n    cm = ranger.get_distance()\n    if cm < 8:                  # rubbish is close to the top\n        light.on()\n        print(\"full\")\n    else:\n        light.off()\n        print(\"room\")\n    sleep(0.3)\n",
+      "id": "step2",
+      "error_hints": {}
+     },
+     {
+      "title": "Build with hints",
+      "support": "scaffolded",
+      "starter_mode": "replace",
+      "starter": "# Goal: the ranger looks down into the bin. When the rubbish is close to the top\n# (less than 8 cm away), the LED turns on and the bin prints \"full\". Otherwise the LED\n# is off and it prints \"room\". Check 10 times, 0.3 seconds apart.\n#\n# Ranger: port D18. LED: port D5.\n",
+      "demo": "from grove.grove_ultrasonic_ranger import GroveUltrasonicRanger\nfrom gpiozero import LED\nfrom time import sleep\n\nranger = GroveUltrasonicRanger(18)   # looks down into the bin\nlight = LED(5)\n\nfor i in range(10):\n    cm = ranger.get_distance()\n    if cm < 8:                  # rubbish is close to the top\n        light.on()\n        print(\"full\")\n    else:\n        light.off()\n        print(\"room\")\n    sleep(0.3)\n",
+      "demo_events": [
+       "0.5 distance 18 40",
+       "1.5 distance 18 5",
+       "2.5 distance 18 40"
+      ],
+      "text": "**Goal:** the full light, written from a plan.\n\n**Your turn:** follow the comments and write the whole program.\n",
+      "hints": [
+       "Look at the wiring card: which port is it in? The number in the port's name is the pin your code uses: D5 means pin 5.",
+       "D16 means pin 16 and D18 means pin 18. The servo's PWM port is pin 12.",
+       "`cm = ranger.get_distance()`",
+       "`if cm < 8:` then `light.on()` and print. `else:` the other way."
+      ],
+      "success": "You wrote the whole full-light program.",
+      "checks": [
+       {
+        "type": "runs_ok",
+        "label": "Your program runs"
+       },
+       {
+        "type": "code_regex",
+        "label": "The ranger is on port D18",
+        "value": "GroveUltrasonicRanger\\(\\s*18"
+       },
+       {
+        "type": "output_contains",
+        "label": "It says there's room",
+        "value": "room"
+       },
+       {
+        "type": "output_contains",
+        "label": "It says the bin is full",
+        "value": "full"
+       },
+       {
+        "type": "confirm",
+        "label": "The light came on when the bin was full"
+       }
+      ],
+      "id": "step3",
+      "error_hints": {}
+     },
+     {
+      "title": "On your own",
+      "support": "brief",
+      "starter_mode": "replace",
+      "starter": "# Goal: tell people HOW full the bin is. The ranger looks down into the bin (about 40 cm deep).\n#   less than 8 cm away     -> print \"full\" and turn the LED on\n#   8 to 25 cm away         -> print \"half\"\n#   more than 25 cm away    -> print \"low\"\n#\n# Write the whole program yourself.\n",
+      "demo": "from grove.grove_ultrasonic_ranger import GroveUltrasonicRanger\nfrom gpiozero import LED\nfrom time import sleep\n\nranger = GroveUltrasonicRanger(18)\nlight = LED(5)\n\nfor i in range(10):\n    cm = ranger.get_distance()\n    if cm < 8:\n        light.on()\n        print(\"full\")\n    elif cm <= 25:\n        light.off()\n        print(\"half\")\n    else:\n        light.off()\n        print(\"low\")\n    sleep(0.3)\n",
+      "demo_events": [
+       "0.1 distance 18 40",
+       "1 distance 18 15",
+       "2 distance 18 5"
+      ],
+      "text": "**Goal:** tell people **how** full the bin is: *low*, *half* or *full*.\n\n**Your turn:** write the whole program. It needs three outcomes, not two.\n",
+      "hints": [
+       "`elif` lets you check a second thing.",
+       "Check the full line first: `cm < 8`.",
+       "Then half: `cm <= 25`. Anything else is low."
+      ],
+      "success": "Three levels. That's a real fill-level sensor.",
+      "checks": [
+       {
+        "type": "runs_ok",
+        "label": "Your program runs"
+       },
+       {
+        "type": "output_contains",
+        "label": "It says low when the bin is nearly empty",
+        "value": "low"
+       },
+       {
+        "type": "output_contains",
+        "label": "It says half",
+        "value": "half"
+       },
+       {
+        "type": "output_contains",
+        "label": "It says full",
+        "value": "full"
+       },
+       {
+        "type": "confirm",
+        "label": "It told me low, half and full"
+       }
+      ],
+      "id": "step4",
+      "error_hints": {}
+     }
+    ],
+    "id": "smartbin_pi_fill"
+   }
+  },
+  "camera": {
+   "kind": "lesson",
+   "title": "Camera opens the lid",
+   "summary": "Teach the bin to see a box with the Pi camera.",
+   "lesson": {
+    "title": "Camera opens the lid",
+    "file_name": "grove_camera.py",
+    "requires_gpio": true,
+    "kit": "grove",
+    "intro": "## A bin that can see\n\nTo a computer, a picture is just **numbers**. In this project the Pi camera turns the bin's view into numbers, notices when something is there, and then **learns** what a box looks like. When it sees a box, the lid opens.\n\n**In the Simulator**, choose an object on the camera panel (Ball, Box, Cone, Face or Nothing). On your **Raspberry Pi**, click the camera panel's title and choose **Ribbon**. Use a **plain background**. Only use clean objects your facilitator gave you: never sharp, dirty or hazardous rubbish.\n",
+    "outro": "## A bin that sees and decides\n\nYour **program** controls the lid. The **model** decides *what it is looking at*, from the examples *you* showed it. A model only knows what you showed it: it had never seen a ball, so it had no way to say \"I don't know\".\n",
+    "requires_camera": true,
+    "wiring": [
+     {
+      "part": "Grove Base Hat",
+      "connect": "Turn the Pi off. Line the Base Hat's socket up with all 40 pins and press it straight down, gently and evenly."
+     },
+     {
+      "part": "Grove Servo (lid)",
+      "kind": "servo",
+      "pin": 12,
+      "connect": "The servo's Grove plug → the PWM port (it's GPIO 12)."
+     },
+     {
+      "part": "Pi camera (attachment F)",
+      "connect": "Already fitted in attachment F, on its ribbon cable. Don't connect or disconnect the cable while the Pi is on."
+     }
+    ],
+    "steps": [
+     {
+      "title": "Watch it work",
+      "support": "guided",
+      "starter_mode": "replace",
+      "starter": "from pipath_camera import Camera\nfrom time import sleep\n\ncam = Camera()\nsleep(0.5)                          # let the camera settle\ngrid = cam.capture_grid(16, 16)     # 16 rows, 16 columns: 0 = black, 255 = white\n\nfor row in grid:\n    line = \"\"\n    for value in row:\n        if value < 128:\n            line = line + \"#\"\n        else:\n            line = line + \".\"\n    print(line)\n",
+      "demo": "from pipath_camera import Camera\nfrom time import sleep\n\ncam = Camera()\nsleep(0.5)                          # let the camera settle\ngrid = cam.capture_grid(16, 16)     # 16 rows, 16 columns: 0 = black, 255 = white\n\nfor row in grid:\n    line = \"\"\n    for value in row:\n        if value < 128:\n            line = line + \"#\"\n        else:\n            line = line + \".\"\n    print(line)\n",
+      "demo_events": [
+       "0.1 show ball"
+      ],
+      "text": "**Goal:** see the camera's picture as numbers.\n\n**How it works:**\n- `capture_grid(16, 16)` shrinks the view to **16 × 16 squares** and gives each one's **brightness**: `0` is black and `255` is white.\n- The loop turns the numbers into a little picture: `#` for dark squares and `.` for light ones.\n\n**Your turn:** press **Run**. Can you see the object's shape? (Simulator: try **Ball**, then **Box**.)\n",
+      "hints": [
+       "The grid is 16 rows by 16 columns.",
+       "Change the object on the camera panel and run it again."
+      ],
+      "success": "That's how computers see: every picture is a grid of numbers.",
+      "checks": [
+       {
+        "type": "runs_ok",
+        "label": "Your program runs"
+       },
+       {
+        "type": "output_regex",
+        "label": "You print a picture made of # and .",
+        "value": "^[#.]{16}$"
+       },
+       {
+        "type": "confirm",
+        "label": "I can see the object's shape in the printout"
+       }
+      ],
+      "id": "step1",
+      "error_hints": {}
+     },
+     {
+      "title": "Fill the gaps",
+      "support": "scaffolded",
+      "starter_mode": "replace",
+      "starter": "from pipath_camera import Camera\nfrom time import sleep\n\ncam = Camera()\nsleep(0.5)                          # let the camera settle\ngrid = cam.capture_grid(___, ___)     # 16 rows, 16 columns: 0 = black, 255 = white\n\nfor row in grid:\n    line = \"\"\n    for value in row:\n        if value < ___:\n            line = line + \"#\"\n        else:\n            line = line + \".\"\n    print(line)\n",
+      "demo_events": [
+       "0.1 show ball"
+      ],
+      "text": "**Goal:** the same picture, but you finish the code.\n\n**Your turn:** fill in the blanks and run it.\n- How many rows and columns? (Hint: 16 and 16.)\n- Squares darker than what count as dark? `128` is halfway between black and white.\n",
+      "hints": [
+       "The grid is 16 rows by 16 columns.",
+       "Halfway between 0 and 255 is about `128`."
+      ],
+      "success": "You chose how the bin sees.",
+      "checks": [
+       {
+        "type": "runs_ok",
+        "label": "Your program runs"
+       },
+       {
+        "type": "output_regex",
+        "label": "You print a picture made of # and .",
+        "value": "^[#.]{16}$"
+       },
+       {
+        "type": "confirm",
+        "label": "I can see the object's shape in the printout"
+       }
+      ],
+      "demo": "from pipath_camera import Camera\nfrom time import sleep\n\ncam = Camera()\nsleep(0.5)                          # let the camera settle\ngrid = cam.capture_grid(16, 16)     # 16 rows, 16 columns: 0 = black, 255 = white\n\nfor row in grid:\n    line = \"\"\n    for value in row:\n        if value < 128:\n            line = line + \"#\"\n        else:\n            line = line + \".\"\n    print(line)\n",
+      "id": "step2",
+      "error_hints": {}
+     },
+     {
+      "title": "Build with hints",
+      "support": "scaffolded",
+      "starter_mode": "replace",
+      "starter": "from pipath_camera import Camera\nfrom time import sleep\n\n# Goal: notice when something appears in front of the camera.\n#\n# 1. Make the camera and take a picture of the empty space: empty = cam.capture_grid(8, 8)\n# 2. Write changed_squares(a, b). It counts the squares where abs(x - y) is more than 40.\n#    Loop over the rows with zip(a, b), then over the squares in each row with zip().\n# 3. Look 4 times, 1 second apart. If more than 5 squares changed, print \"Something is there\".\n#    Otherwise print \"Nothing there\".\n\ncam = Camera()\n",
+      "demo": "from pipath_camera import Camera\nfrom time import sleep\n\ncam = Camera()\nsleep(0.5)\nempty = cam.capture_grid(8, 8)       # a picture of the empty space\n\ndef changed_squares(a, b):\n    \"\"\"How many squares are quite different between two pictures?\"\"\"\n    count = 0\n    for row_a, row_b in zip(a, b):\n        for x, y in zip(row_a, row_b):\n            if abs(x - y) > 40:\n                count = count + 1\n    return count\n\nfor look in range(4):\n    now = cam.capture_grid(8, 8)\n    n = changed_squares(empty, now)\n    if n > 5:\n        print(\"Something is there:\", n, \"squares changed\")\n    else:\n        print(\"Nothing there\")\n    sleep(1)\n",
+      "demo_events": [
+       "0 show nothing",
+       "1.5 show ball"
+      ],
+      "text": "**Goal:** notice when something appears.\n\n**Your turn:** follow the numbered comments. Take a picture of the empty space first, then compare every new picture with it. (Simulator: start with **Nothing**, then change it to **Ball** while it runs.)\n",
+      "hints": [
+       "`abs(x - y)` is how different two squares are.",
+       "Count the squares that are more than 40 different.",
+       "More than 5 changed squares means *something is there*."
+      ],
+      "success": "Your Pi notices when something appears. That's a **sensor** made from a camera.",
+      "checks": [
+       {
+        "type": "runs_ok",
+        "label": "Your program runs"
+       },
+       {
+        "type": "output_contains",
+        "label": "It sees an empty space",
+        "value": "Nothing there"
+       },
+       {
+        "type": "output_contains",
+        "label": "It notices something appear",
+        "value": "Something is there"
+       }
+      ],
+      "id": "step3",
+      "error_hints": {}
+     },
+     {
+      "title": "On your own",
+      "support": "brief",
+      "starter_mode": "replace",
+      "starter": "# Goal: the bin learns what a BOX and what NOTHING looks like (4 pictures each), then watches.\n# When it sees a box, the lid opens for 2 seconds. Print \"Lid open\" and \"Lid closed\".\n# Look 6 times, 1 second apart.\n#\n# Then test it: hold up something that is not a box. What does it say, and why?\n#\n# Write the whole program yourself. You've built every piece of it before.\n",
+      "demo": "from gpiozero import AngularServo\nfrom pipath_camera import Camera\nfrom time import sleep\n\nlid = AngularServo(12, min_angle=0, max_angle=180)\ncam = Camera()\nexamples = []                     # the training data: (numbers, label)\n\ndef snap():\n    \"\"\"Take a 16 x 16 picture and join its rows into one list of 256 numbers.\"\"\"\n    grid = cam.capture_grid(16, 16)\n    return [value for row in grid for value in row]\n\ndef distance(a, b):\n    total = 0\n    for x, y in zip(a, b):\n        total = total + abs(x - y)\n    return total\n\ndef classify(pixels):\n    best_label = None\n    best_distance = None\n    for numbers, label in examples:\n        d = distance(pixels, numbers)\n        if best_distance is None or d < best_distance:\n            best_distance = d\n            best_label = label\n    return best_label\n\ndef learn(label, how_many):\n    print(\"Show the camera:\", label, \"(3 seconds to get ready)\")\n    sleep(3)\n    for i in range(how_many):\n        examples.append((snap(), label))\n        sleep(0.5)\n    print(\"Learned\", how_many, \"pictures of\", label)\n\ndef open_lid():\n    lid.angle = 0\n    print(\"Lid open\")\n\ndef close_lid():\n    lid.angle = 90\n    print(\"Lid closed\")\n\nclose_lid()\nsleep(0.5)\nlearn(\"box\", 4)\nlearn(\"nothing\", 4)\n\nprint(\"Now watching...\")\nfor look in range(6):\n    thing = classify(snap())\n    print(\"I see:\", thing)\n    if thing == \"box\":\n        open_lid()\n        sleep(2)\n        close_lid()\n    sleep(1)\nlid.detach()\n",
+      "demo_events": [
+       "0.1 show box",
+       "5.8 show nothing",
+       "11.0 show box",
+       "13.5 show nothing"
+      ],
+      "demo_seconds": 22,
+      "text": "**Goal:** a bin that **teaches itself** what a box looks like, then **opens the lid for a box**.\n\n**Your turn:** write the whole program. Hold a **box** in front of the camera when it asks, take it away for *nothing*, then bring the box back in. Then try something that isn't a box: what does the bin say?\n",
+      "hints": [
+       "A function can store examples: `examples.append((snap(), label))`",
+       "`classify()` finds the closest example and returns its label.",
+       "`if thing == \"box\":` open the lid, wait, close it."
+      ],
+      "success": "The camera decides, and the lid obeys. Now find where it goes wrong.",
+      "checks": [
+       {
+        "type": "runs_ok",
+        "label": "Your program runs"
+       },
+       {
+        "type": "output_contains",
+        "label": "It learned what a box looks like",
+        "value": "Learned 4 pictures of box"
+       },
+       {
+        "type": "output_contains",
+        "label": "It learned what nothing looks like",
+        "value": "Learned 4 pictures of nothing"
+       },
+       {
+        "type": "output_contains",
+        "label": "The lid opens when it sees a box",
+        "value": "Lid open"
+       },
+       {
+        "type": "confirm",
+        "label": "The real lid opened for a box and stayed shut for nothing"
+       }
+      ],
+      "id": "step4",
+      "error_hints": {}
+     }
+    ],
+    "id": "smartbin_pi_camera"
+   }
+  }
+ }
+}

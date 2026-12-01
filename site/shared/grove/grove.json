@@ -199,6 +199,72 @@
           "sig2": "15"
         }
       ]
+    },
+    "esp32-grove": {
+      "name": "Grove adapter for ESP32",
+      "app": "arduinopath",
+      "boards": [
+        "esp32"
+      ],
+      "what": "The Grove adapter gives your ESP32 Grove ports. Each Grove module plugs into a port with one cable. The port's name is the pin number your code uses: G25 is pin 25.",
+      "fit": "Plug your ESP32 board into the Grove adapter so its pins line up, gently and evenly. The Ultrasonic Ranger needs a 3.3V-safe port: ask your facilitator which port to use for it.",
+      "switch": "",
+      "ports": [
+        {
+          "id": "G4",
+          "kind": "digital",
+          "sig": "4",
+          "sig2": "5"
+        },
+        {
+          "id": "G13",
+          "kind": "digital",
+          "sig": "13",
+          "sig2": "16"
+        },
+        {
+          "id": "G14",
+          "kind": "digital",
+          "sig": "14",
+          "sig2": "12"
+        },
+        {
+          "id": "G16",
+          "kind": "digital",
+          "sig": "16",
+          "sig2": "17"
+        },
+        {
+          "id": "G25",
+          "kind": "digital",
+          "sig": "25",
+          "sig2": "26"
+        },
+        {
+          "id": "G26",
+          "kind": "digital",
+          "sig": "26",
+          "sig2": "27"
+        },
+        {
+          "id": "G27",
+          "kind": "digital",
+          "sig": "27",
+          "sig2": "14"
+        },
+        {
+          "id": "G32",
+          "kind": "analog",
+          "sig": "32",
+          "sig2": "33"
+        },
+        {
+          "id": "G34",
+          "kind": "analog",
+          "sig": "34",
+          "sig2": "35"
+        }
+      ]
     }
   },
   "modules": {

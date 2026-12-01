@@ -158,7 +158,7 @@ class Builder:
     def build(self):
         c = self.course
         out = {"format": "circuitpathways-course", "version": 1}
-        for k in ("id", "title", "subtitle", "author", "level", "hardware", "minutes", "summary", "learning_intention", "kit"):
+        for k in ("id", "title", "subtitle", "author", "level", "hardware", "minutes", "summary", "learning_intention", "kit", "edition"):
             if k in c:
                 out[k] = self.expand(c[k])
         sections = []
