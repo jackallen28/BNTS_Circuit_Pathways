@@ -17,6 +17,7 @@ SET = PRINTABLES / "tictactoe"
 SVG = "{http://www.w3.org/2000/svg}"
 WHOLE_MATS = ("mat-compact", "mat-300x300", "mat-a3", "mat-base")
 THICKNESS, MARK_DEPTH = 2.8, 0.6
+ROUNDED = ("mat-base",)    # mats whose top and bottom edges are rounded (0.8 mm), in 0.2 mm steps
 H2D_BED = (325, 320)       # Bambu H2D
 SMALL_BED = (256, 256)     # Bambu P1, X1 and A1
 
@@ -168,11 +169,21 @@ class FlatFirstLayerTests(unittest.TestCase):
                 mat = Mat(name)
                 first_layer = area(level_triangles(*mat.body, 0)) + area(mat.mark_triangles)
                 self.assertAlmostEqual(first_layer, area(level_triangles(*mat.body, THICKNESS)), delta=0.01)
-                self.assertAlmostEqual(area(level_triangles(*mat.mark, MARK_DEPTH)),
-                                       area(level_triangles(*mat.body, MARK_DEPTH)), delta=0.01)
+                # The recess floor in the body is exactly the mark's shape (a rounded edge adds a step at this height
+                # too, further out, which is not part of the floor).
+                floor = level_triangles(*mat.body, MARK_DEPTH)
+                floor = floor[inside(mat.mark_triangles, floor.mean(axis=1))]
+                self.assertAlmostEqual(area(level_triangles(*mat.mark, MARK_DEPTH)), area(floor), delta=0.01)
                 self.assertAlmostEqual(area(level_triangles(*mat.mark, MARK_DEPTH)), area(mat.mark_triangles), delta=0.01)
                 slab = area(level_triangles(*mat.body, THICKNESS)) * THICKNESS
-                self.assertAlmostEqual(volume(*mat.body) + volume(*mat.mark), slab, delta=0.5)
+                if name in ROUNDED:
+                    # The rounded edges make the top and bottom faces smaller than the sides, so the solid is a little
+                    # bigger than a slab as big as the top face, but not by more than the edge could account for.
+                    extra = volume(*mat.body) + volume(*mat.mark) - slab
+                    self.assertGreater(extra, 100)
+                    self.assertLess(extra, 1500)
+                else:
+                    self.assertAlmostEqual(volume(*mat.body) + volume(*mat.mark), slab, delta=0.5)
 
     def test_marks_never_touch_the_edge_of_a_piece(self):
         for name in PIECES:

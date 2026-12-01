@@ -67,6 +67,11 @@ MATS = (
 BACK_EDGE = {"mat-base": 1.0}
 # Mats with a U-shaped notch cut into that edge for the Dobot's base: the name and (width, depth, corner radius) in mm.
 NOTCHES = {"mat-base": (BASE_NOTCH_WIDTH, BASE_NOTCH, 5.0)}
+# Mats whose top and bottom edges are rounded: the name and the radius (mm). It is cut in steps of one print layer, so
+# the play face's edge feels smooth. Its plan-view corners are rounded to at least CORNER too.
+EDGE_ROUND = {"mat-base": 0.8}
+LAYER = 0.2
+CORNER = 2.5
 
 
 def polygon_parts(shape):
@@ -115,6 +120,71 @@ def mesh_from_surfaces(solid, recess, cut_depth, height):
     if not model.is_volume:
         raise ValueError("Fixture mesh is not a consistently wound, watertight solid.")
     return model
+
+
+def mesh_from_levels(levels, recess, cut_depth):
+    """Closed solid from stacked slices ``[(shape, z0, z1), ...]`` (bottom first), each a prism, with a recess cut into
+    the build-plate face. A slice that is bigger or smaller than the one beneath it leaves a step (a ledge)."""
+    vertices, faces, lookup = [], [], {}
+
+    def vertex(x, y, z):
+        key = tuple(round(value, 5) for value in (x, y, z))
+        if key not in lookup:
+            lookup[key] = len(vertices)
+            vertices.append(key)
+        return lookup[key]
+
+    def face(points, flip=False):
+        indices = [vertex(*point) for point in points]
+        faces.append(indices[::-1] if flip else indices)
+
+    def cap(shape, z, upward):
+        for patch in polygon_parts(shape):
+            for triangle in constrained_delaunay_triangles(patch).geoms:
+                coordinates = orient(triangle, sign=1).exterior.coords[:3]
+                face([(x, y, z) for x, y in coordinates], flip=not upward)
+
+    def walls(shape, start, end, inward=False):
+        for patch in polygon_parts(shape):
+            p = orient(patch, sign=1)
+            for ring in (p.exterior, *p.interiors):
+                for (ax, ay), (bx, by) in zip(ring.coords, ring.coords[1:]):
+                    a, b, c, d = (ax, ay, start), (bx, by, start), (bx, by, end), (ax, ay, end)
+                    face((a, b, c), flip=inward)
+                    face((a, c, d), flip=inward)
+
+    first, last = levels[0], levels[-1]
+    cap(first[0].difference(recess), first[1], upward=False)
+    cap(recess, cut_depth, upward=False)
+    walls(recess, first[1], cut_depth, inward=True)
+    for index, (shape, start, end) in enumerate(levels):
+        walls(shape, start, end)
+        if index + 1 < len(levels):
+            above = levels[index + 1][0]
+            if above.area > shape.area:                  # grows going up: the new layer overhangs a little
+                cap(above.difference(shape), end, upward=False)
+            elif above.area < shape.area:                # shrinks going up: the layer below has a ledge
+                cap(shape.difference(above), end, upward=True)
+    cap(last[0], last[2], upward=True)
+    model = Trimesh(vertices=vertices, faces=faces, process=False, validate=False)
+    if not model.is_volume:
+        raise ValueError("Rounded mesh is not a consistently wound, watertight solid.")
+    return model
+
+
+def rounded_levels(solid, radius, height):
+    """Slices of ``solid`` whose edge is a quarter circle of ``radius`` at the bottom and top, one print layer each."""
+    steps = round(radius / LAYER)
+    levels = []
+    for index in range(steps):
+        z0, z1 = index * LAYER, (index + 1) * LAYER
+        depth = radius - ((radius ** 2 - (radius - (z0 + z1) / 2) ** 2) ** 0.5)
+        levels.append((set_precision(solid.buffer(-depth, join_style="round", quad_segs=8), GRID), z0, z1))
+    levels.append((solid, steps * LAYER, height - steps * LAYER))
+    for index in reversed(range(steps)):
+        bottom = levels[index]
+        levels.append((bottom[0], height - bottom[2], height - bottom[1]))
+    return levels
 
 
 def circle(x, y, radius, segments=12):
@@ -198,16 +268,25 @@ def mat_meshes(source):
             middle_x = width / 2
             notch = box(middle_x - notch_width / 2 + corner, height - depth + corner,
                         middle_x + notch_width / 2 - corner, height + 10).buffer(corner, quad_segs=8)
-            outline = outline.difference(notch).buffer(-0.8, join_style="round").buffer(0.8, quad_segs=8)
+            outline = outline.difference(notch)
+        if name in EDGE_ROUND or name in NOTCHES:     # no sharp corners on a mat that is picked up and handled
+            outline = set_precision(outline.buffer(-CORNER, join_style="round", quad_segs=8)
+                                    .buffer(CORNER, quad_segs=8), GRID)
         if not outline.contains(artwork):
             raise ValueError(f"{svg}: the artwork reaches the edge of the mat.")
 
         def make(solid, marks):
             solid = set_precision(solid, GRID)
             marks = set_precision(marks.intersection(solid), GRID).intersection(solid)
-            body = mesh_from_surfaces(solid, marks, MAT_MARK_DEPTH, MAT_TOP)
+            if name in EDGE_ROUND:
+                levels = rounded_levels(solid, EDGE_ROUND[name], MAT_TOP)
+                body = mesh_from_levels(levels, marks, MAT_MARK_DEPTH)
+                expected = sum(shape.area * (end - start) for shape, start, end in levels)
+            else:
+                body = mesh_from_surfaces(solid, marks, MAT_MARK_DEPTH, MAT_TOP)
+                expected = solid.area * MAT_TOP
             mark = mesh_from_surfaces(marks, None, 0, MAT_MARK_DEPTH)
-            if abs(body.volume + mark.volume - solid.area*MAT_TOP) > 0.5:
+            if abs(body.volume + mark.volume - expected) > 0.5:
                 raise ValueError("The two print colours leave a gap or overlap.")
             return [("Body", body), ("Mark", mark)]
 

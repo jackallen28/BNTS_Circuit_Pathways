@@ -115,8 +115,8 @@ class BaseMatPrintTests(unittest.TestCase):
         vertices = parts["Body"][0]
         # printed face-down and turned end for end, the back edge is the model's far edge (y = height)
         along_back = vertices[np.isclose(vertices[:, 1], BASE_HEIGHT)][:, 0]
-        self.assertLessEqual(along_back.min(), 2.0)
-        self.assertGreaterEqual(along_back.max(), BASE_WIDTH - 2.0)
+        self.assertLessEqual(along_back.min(), 3.0)
+        self.assertGreaterEqual(along_back.max(), BASE_WIDTH - 3.0)
         # inside the U there is no mat; beside it, up to the corners, there is
         def solid(x, y_from_back):
             return bool(inside(footprint, [(BASE_WIDTH - x, BASE_HEIGHT - y_from_back)])[0])
@@ -129,6 +129,11 @@ class BaseMatPrintTests(unittest.TestCase):
             self.assertTrue(solid(x, 3), f"no mat beside the U at x={x}")
             self.assertTrue(solid(x, BASE_NOTCH - 1))
         self.assertGreaterEqual(BASE_NOTCH_WIDTH, 158 + 2, "the U must be wider than the base")
+        # the corners are rounded, including the mouth of the U: nothing sharp at the very corner
+        mouth = BASE_MIDDLE - BASE_NOTCH_WIDTH / 2
+        for x, y in ((0.3, 0.3), (BASE_WIDTH - 0.3, 0.3), (0.3, BASE_HEIGHT - 0.3), (BASE_WIDTH - 0.3, BASE_HEIGHT - 0.3),
+                     (mouth - 0.3, 0.3), (BASE_WIDTH - mouth + 0.3, 0.3)):
+            self.assertFalse(solid(x, y), f"a sharp corner at {x}, {y}")
         self.assertEqual(BASE_NOTCH, 20)
         # the front corners are the usual 4 mm round
         along_front = vertices[np.isclose(vertices[:, 1], 0)][:, 0]

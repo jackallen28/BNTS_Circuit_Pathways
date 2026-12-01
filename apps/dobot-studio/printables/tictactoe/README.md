@@ -168,7 +168,9 @@ For camera and robot setup, see [Tic-tac-toe in Dobot Studio](../../README.md#ti
 
 Its **back edge** has a **U-shaped notch, 20 mm deep and 162 mm wide** (the base is about 158 mm, so 2 mm to spare each
 side). The front of the Dobot's base sits **in the U** with the mat's two arms alongside it, and the bottom of the U goes
-against the base's front face. A line from there leads to a small ring: the **arm's resting place** during a game. Past the ring is the
+against the base's front face. All the mat's corners are rounded
+(at least 2.5 mm, and 5 mm inside the U), and the top and bottom edges have a **0.8 mm roundover** cut in 0.2 mm steps, one per
+print layer, so the playing edge feels smooth and a dropped corner does not catch. A line from there leads to a small ring: the **arm's resting place** during a game. Past the ring is the
 grid (36 mm pitch) with an X bank on the left and an O bank on the right (30 mm between circles), and the same
 Ø25 mm pieces and 16 mm camera markers (**IDs 20-23**) as the other mats. Print it face-down, as supplied, like the others.
 
