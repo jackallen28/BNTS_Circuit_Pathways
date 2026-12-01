@@ -19,7 +19,7 @@ from shapely.geometry.polygon import orient
 from trimesh import Trimesh
 
 from dobot_studio.tictactoe import (
-    A3_MAT, COMPACT_3D_BOUNDS, CROSS_HALF_LENGTH, CROSS_HALF_WIDTH, MARK_DEPTH, MAT_MARK_DEPTH, MAT_TOP,
+    A3_MAT, BASE_NOTCH, BASE_NOTCH_WIDTH, COMPACT_3D_BOUNDS, CROSS_HALF_LENGTH, CROSS_HALF_WIDTH, MARK_DEPTH, MAT_MARK_DEPTH, MAT_TOP,
     NOUGHT_INNER, NOUGHT_OUTER, PIECE_HEIGHT, PIECE_RADIUS,
 )
 
@@ -65,6 +65,8 @@ MATS = (
 # Mats whose top edge in the artwork (y = 0) is a nearly square edge that butts against something: the mat's
 # name and the corner radius there (mm). Every other edge keeps the 4 mm rounded corners.
 BACK_EDGE = {"mat-base": 1.0}
+# Mats with a U-shaped notch cut into that edge for the Dobot's base: the name and (width, depth, corner radius) in mm.
+NOTCHES = {"mat-base": (BASE_NOTCH_WIDTH, BASE_NOTCH, 5.0)}
 
 
 def polygon_parts(shape):
@@ -191,6 +193,12 @@ def mat_meshes(source):
                 outline.intersection(box(0, 0, width, middle)),
                 box(radius, radius, width - radius, height - radius).buffer(radius, quad_segs=8)
                 .intersection(box(0, middle, width, height))])
+        if name in NOTCHES:       # the artwork's top edge is the model's bottom (y = height): the U opens there
+            notch_width, depth, corner = NOTCHES[name]
+            middle_x = width / 2
+            notch = box(middle_x - notch_width / 2 + corner, height - depth + corner,
+                        middle_x + notch_width / 2 - corner, height + 10).buffer(corner, quad_segs=8)
+            outline = outline.difference(notch).buffer(-0.8, join_style="round").buffer(0.8, quad_segs=8)
         if not outline.contains(artwork):
             raise ValueError(f"{svg}: the artwork reaches the edge of the mat.")
 

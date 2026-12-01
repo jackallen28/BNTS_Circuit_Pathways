@@ -125,18 +125,21 @@ SMALL_MAT = MatLayout("Small", SMALL_ANCHORS, SMALL_POSITIONS, PAPER_CROSSES, PA
 SMALL_PLACEMENT = {"long": (207, 234)}
 SMALL_SUGGESTED_DISTANCE = 220
 
-# The base mat: it butts against the front of the Dobot's base, so its distance from the arm is fixed and nothing
-# is placed by eye. Its straight back edge goes flush with the front face of the base, centred, and everything on it
-# is laid out in millimetres from that edge so that every circle is inside the arm's reach (130 to 310 mm from the
-# arm's rotation axis, with 8 mm to spare) and the arm has a ring to wait on. Marker IDs 20 to 23.
+# The base mat: it sits around the front of the Dobot's base, so its distance from the arm is fixed and nothing
+# is placed by eye. A U-shaped notch in its back edge (BASE_NOTCH deep, a little wider than the base) takes the front of
+# the base, and the bottom of the U goes flush with the base's front face. Everything is laid out in millimetres from
+# that face so that every circle is inside the arm's reach (130 to 310 mm from the arm's rotation axis, with 8 mm to
+# spare) and the arm has a ring to wait on. Marker IDs 20 to 23.
 # BASE_FRONT is how far the front face of the base is from the rotation axis: the Magician's base is a 158 mm square
 # with the axis in the middle, so 79 mm. Measure yours: if it is more than a few mm different, change it and the mat is
 # redrawn with the same margins (the circles keep about 10 mm of reach to spare each way).
 BASE_FRONT = 79
-BASE_WIDTH, BASE_HEIGHT = 236, 238
+BASE_WIDTH, BASE_HEIGHT = 236, 254
 BASE_MIDDLE = BASE_WIDTH / 2
-BASE_GRID = 142                      # from the base face to the middle of the grid, so the middle is 221 mm from the axis
-BASE_REST = (BASE_MIDDLE, 142 - BASE_FRONT)   # on the arm's centre line, 142 mm from the axis
+BASE_NOTCH = 20                      # how deep the U goes: the base's front face is this far from the mat's back edge
+BASE_NOTCH_WIDTH = 162               # the base is 158 mm wide, so there is 2 mm to spare each side
+BASE_GRID = BASE_NOTCH + 142         # 142 mm from the base face to the middle of the grid: 221 mm from the axis
+BASE_REST = (BASE_MIDDLE, BASE_GRID - BASE_FRONT)   # on the arm's centre line, 142 mm from the axis
 BASE_POSITIONS = dict(zip((*CELLS, *PAPER_CROSSES, *PAPER_NOUGHTS), (
     *((BASE_MIDDLE + dx * SMALL_PITCH, BASE_GRID + dy * SMALL_PITCH) for dy in (-1, 0, 1) for dx in (-1, 0, 1)),
     *((BASE_MIDDLE - SMALL_BANK_X, BASE_GRID + k * SMALL_BANK_PITCH) for k in (-2, -1, 0, 1, 2)),

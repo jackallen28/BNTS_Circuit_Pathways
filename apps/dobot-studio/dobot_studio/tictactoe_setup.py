@@ -924,8 +924,8 @@ class SetupWizard:
                 where = (f" Place the Dobot facing the middle of a long edge of the sheet, with the middle of the mat about "
                          f"{SMALL_SUGGESTED_DISTANCE} mm from the arm's base, so every circle is in reach.")
             if p.found.layout is BASE_MAT:
-                where = (" Push the mat's straight edge right up against the front of the Dobot's base, in the middle, "
-                         "so the line on the mat points at the arm. Then every circle is in reach.")
+                where = (" Slide the mat's U-shaped notch around the front of the Dobot's base until the bottom of the U "
+                         "touches the base. Then the line on the mat points at the arm and every circle is in reach.")
             return ("The corner markers are only used to find the mat once. After the next step the camera "
                     "does not need them." + size + where, f"✔  Good to go. The {p.found.layout.label} mat is in view.",
                     "warn" if ppmm < 2.0 else True)

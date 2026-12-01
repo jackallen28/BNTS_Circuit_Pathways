@@ -9,9 +9,10 @@ import trimesh
 from dobot_studio.matcalib import MatCalibration
 from dobot_studio.robot import Magician, Pose, RobotError
 from dobot_studio.tictactoe import (
-    BASE_FRONT, BASE_GRID, BASE_HEIGHT, BASE_MAT, BASE_MIDDLE, BASE_WIDTH, MAT_LAYOUTS, O, X,
+    BASE_FRONT, BASE_GRID, BASE_HEIGHT, BASE_MAT, BASE_MIDDLE, BASE_NOTCH, BASE_NOTCH_WIDTH, BASE_WIDTH, MAT_LAYOUTS, O, X,
 )
 from dobot_studio.tictactoe_vision import read_position, rectify
+from tests.test_printables import inside, level_triangles, read_obj
 from tests.test_tictactoe import camera_view
 
 SET = Path(__file__).resolve().parents[1] / "printables" / "tictactoe"
@@ -20,9 +21,9 @@ H2D_BED, SMALL_BED = (325, 320), (256, 256)
 
 
 def in_arm_frame(front, layout=BASE_MAT):
-    """Every point of the mat in the arm's frame (x out in front of the base, y to the left) when the mat's back edge
-    is ``front`` mm from the arm's axis, centred on it."""
-    return {name: (front + y, x - BASE_MIDDLE) for name, (x, y) in {**layout.positions, "rest": layout.rest}.items()}
+    """Every point of the mat in the arm's frame (x out in front of the base, y to the left) when the base's front face is
+    ``front`` mm from the arm's axis and the bottom of the mat's U touches it, centred."""
+    return {name: (front + y - BASE_NOTCH, x - BASE_MIDDLE) for name, (x, y) in {**layout.positions, "rest": layout.rest}.items()}
 
 
 class BaseMatReachTests(unittest.TestCase):
@@ -53,6 +54,7 @@ class BaseMatReachTests(unittest.TestCase):
         points = np.array(list(BASE_MAT.positions.values()))
         self.assertAlmostEqual((points[:, 0].min() + points[:, 0].max()) / 2, BASE_MIDDLE)
         self.assertAlmostEqual(BASE_MAT.positions["B2"][1], BASE_GRID)
+        self.assertAlmostEqual(BASE_GRID - BASE_NOTCH, 142, msg="the grid's middle is 142 mm out from the base's face")
         self.assertEqual(BASE_MAT.width, 2 * BASE_MIDDLE)
         for x, y in BASE_MAT.anchors.values():
             self.assertTrue(11 <= x <= BASE_WIDTH - 11 and 11 <= y <= BASE_HEIGHT - 11)
@@ -107,14 +109,29 @@ class BaseMatPrintTests(unittest.TestCase):
             self.assertLessEqual(size[0], bed[0])
             self.assertLessEqual(size[1], bed[1])
 
-    def test_the_edge_that_meets_the_base_is_straight_to_the_corners(self):
-        model = trimesh.load(SET / "mat-base.obj", force="scene").geometry["Body"]
+    def test_the_back_edge_has_a_u_notch_for_the_base_and_its_arms_stay_to_the_corners(self):
+        parts = read_obj(SET / "mat-base.obj")
+        footprint = np.concatenate([level_triangles(*parts["Body"], 0), level_triangles(*parts["Mark"], 0)])
+        vertices = parts["Body"][0]
         # printed face-down and turned end for end, the back edge is the model's far edge (y = height)
-        along_back = model.vertices[np.isclose(model.vertices[:, 1], BASE_HEIGHT)][:, 0]
-        self.assertLessEqual(along_back.min(), 1.01)
-        self.assertGreaterEqual(along_back.max(), BASE_WIDTH - 1.01)
+        along_back = vertices[np.isclose(vertices[:, 1], BASE_HEIGHT)][:, 0]
+        self.assertLessEqual(along_back.min(), 2.0)
+        self.assertGreaterEqual(along_back.max(), BASE_WIDTH - 2.0)
+        # inside the U there is no mat; beside it, up to the corners, there is
+        def solid(x, y_from_back):
+            return bool(inside(footprint, [(BASE_WIDTH - x, BASE_HEIGHT - y_from_back)])[0])
+        half = BASE_NOTCH_WIDTH / 2
+        for x in (BASE_MIDDLE, BASE_MIDDLE - half + 7, BASE_MIDDLE + half - 7):
+            self.assertFalse(solid(x, 3), f"mat inside the U at x={x}")
+            self.assertFalse(solid(x, BASE_NOTCH - 1), f"mat inside the U at x={x}")
+            self.assertTrue(solid(x, BASE_NOTCH + 2), f"no mat below the U at x={x}")
+        for x in (BASE_MIDDLE - half - 3, BASE_MIDDLE + half + 3, 3, BASE_WIDTH - 3):
+            self.assertTrue(solid(x, 3), f"no mat beside the U at x={x}")
+            self.assertTrue(solid(x, BASE_NOTCH - 1))
+        self.assertGreaterEqual(BASE_NOTCH_WIDTH, 158 + 2, "the U must be wider than the base")
+        self.assertEqual(BASE_NOTCH, 20)
         # the front corners are the usual 4 mm round
-        along_front = model.vertices[np.isclose(model.vertices[:, 1], 0)][:, 0]
+        along_front = vertices[np.isclose(vertices[:, 1], 0)][:, 0]
         self.assertGreaterEqual(along_front.min(), 3.9)
 
 
