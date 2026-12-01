@@ -60,7 +60,11 @@ MATS = (
     ("mat-a4.svg", "mat-compact", None, None, None, COMPACT_3D_BOUNDS),
     ("mat-300x300.svg", "mat-300x300", "tiles", 150, 160, None),
     ("mat-a3.svg", "mat-a3", "a3-halves", 155, None, None),
+    ("mat-base.svg", "mat-base", None, None, None, None),
 )
+# Mats whose top edge in the artwork (y = 0) is a nearly square edge that butts against something: the mat's
+# name and the corner radius there (mm). Every other edge keeps the 4 mm rounded corners.
+BACK_EDGE = {"mat-base": 1.0}
 
 
 def polygon_parts(shape):
@@ -181,6 +185,12 @@ def mat_meshes(source):
         # Diagonal marker cells touch at a point, which would pinch the solid. Part them.
         artwork = artwork.buffer(-OPEN, join_style="mitre").buffer(OPEN, join_style="round")
         outline = box(4, 4, width - 4, height - 4).buffer(4, quad_segs=8)
+        if name in BACK_EDGE:     # the artwork's top edge is turned to the bottom of the model
+            radius, middle = BACK_EDGE[name], height / 2
+            outline = unary_union([
+                outline.intersection(box(0, 0, width, middle)),
+                box(radius, radius, width - radius, height - radius).buffer(radius, quad_segs=8)
+                .intersection(box(0, middle, width, height))])
         if not outline.contains(artwork):
             raise ValueError(f"{svg}: the artwork reaches the edge of the mat.")
 

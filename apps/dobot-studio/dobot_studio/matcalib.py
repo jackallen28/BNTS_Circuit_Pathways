@@ -217,6 +217,9 @@ class MatCalibration:
         Along the line from the base through the middle of the mat, as near the base as keeps the tool
         clear of the nearest circle (and no nearer than the arm can reach), then nudged by ``rest_shift``.
         """
+        if self.layout.rest is not None:         # the mat prints a ring for the arm to wait on, so it waits there
+            point = np.array(self.layout.rest, float) * (1.0 if self.print_scale is None else self.print_scale)
+            return self.linear @ point + self.offset + np.asarray(self.rest_shift)
         circles = np.array([self.xy(name) for name in self.layout.positions])
         centre = circles.mean(axis=0)
         length = hypot(*centre) or 1.0

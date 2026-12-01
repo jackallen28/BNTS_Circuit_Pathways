@@ -20,7 +20,7 @@ import numpy as np
 from .matcalib import MatCalibration, PARK, REST, outer_points
 from .robot import ATTACHMENTS, HEIGHT_MM, Magician, Pose, RobotError, StopUnconfirmed
 from .theme import DARK, GREEN, MUTED, PANEL, PURPLE, RED
-from .tictactoe import CELLS, O, SMALL_MAT, SMALL_SUGGESTED_DISTANCE, UNKNOWN, X, describe_slot
+from .tictactoe import BASE_MAT, CELLS, O, SMALL_MAT, SMALL_SUGGESTED_DISTANCE, UNKNOWN, X, describe_slot
 from .tictactoe_vision import explain, lock_view, pixels_per_mm
 
 STEPS = ("Show the mat", "Capture the empty mat", "Touch the centre mark", "Touch the corners",
@@ -923,6 +923,9 @@ class SetupWizard:
             if p.found.layout is SMALL_MAT:
                 where = (f" Place the Dobot facing the middle of a long edge of the sheet, with the middle of the mat about "
                          f"{SMALL_SUGGESTED_DISTANCE} mm from the arm's base, so every circle is in reach.")
+            if p.found.layout is BASE_MAT:
+                where = (" Push the mat's straight edge right up against the front of the Dobot's base, in the middle, "
+                         "so the line on the mat points at the arm. Then every circle is in reach.")
             return ("The corner markers are only used to find the mat once. After the next step the camera "
                     "does not need them." + size + where, f"✔  Good to go. The {p.found.layout.label} mat is in view.",
                     "warn" if ppmm < 2.0 else True)

@@ -387,6 +387,12 @@ flip each piece mark side up for play.
 to wait off the mat. See [where to put the mat and the arm](#where-to-put-the-mat-and-the-arm). Its 100 mm scale
 line has no number: measure it with a ruler and type the length into the setup.
 
+**Base mat, 3D printed, for the Dobot's reach.** [mat-base.obj / mat-base.3mf](printables/tictactoe/mat-base.3mf)
+(236 × 238 × 2.8 mm, markers 20-23) has a straight edge that goes **flat against the front of the Dobot's
+base, in the middle**, so the grid is always the same distance from the arm and nothing is placed by eye. It prints
+whole on an H2D (and on a 256 mm bed), with the same Ø25 mm pieces and 16 mm markers, and has a ring for the arm to
+wait on during a game. See [the base mat](printables/tictactoe/README.md#base-mat-3d-printed-butts-against-the-dobot).
+
 The **300 × 300 mm** mat and the **A3** mat (with **Ø40 mm** pieces) are still in the print set
 and still work. Their markers and sizes are unchanged. The compact mat wastes much less
 space: its footprint is about 44% smaller than the 300 mm mat's.

@@ -7,12 +7,15 @@ import unittest
 import cv2
 import numpy as np
 
-from dobot_studio.tictactoe import A3_MAT, A3_PARK, COMPACT_3D_BOUNDS, COMPACT_MAT, COMPACT_PARK, PAPER_MAT, PAPER_PARK
+from dobot_studio.tictactoe import (
+    A3_MAT, A3_PARK, BASE_HEIGHT, BASE_MAT, BASE_PARK, BASE_WIDTH, COMPACT_3D_BOUNDS, COMPACT_MAT, COMPACT_PARK,
+    PAPER_MAT, PAPER_PARK,
+)
 
 PRINTABLES = Path(__file__).resolve().parents[1] / "printables"
 SET = PRINTABLES / "tictactoe"
 SVG = "{http://www.w3.org/2000/svg}"
-WHOLE_MATS = ("mat-compact", "mat-300x300", "mat-a3")
+WHOLE_MATS = ("mat-compact", "mat-300x300", "mat-a3", "mat-base")
 THICKNESS, MARK_DEPTH = 2.8, 0.6
 H2D_BED = (325, 320)       # Bambu H2D
 SMALL_BED = (256, 256)     # Bambu P1, X1 and A1
@@ -25,6 +28,7 @@ MATS = {
     "mat-compact": (COMPACT_MAT, COMPACT_3D_BOUNDS[2], COMPACT_3D_BOUNDS[3], COMPACT_PARK, 11.725, 2.3),
     "mat-300x300": (PAPER_MAT, 300, 300, PAPER_PARK, 11.725, 2.3),
     "mat-a3": (A3_MAT, 420, 297, A3_PARK, 11.725 * 1.6, 3.2),
+    "mat-base": (BASE_MAT, BASE_WIDTH, BASE_HEIGHT, BASE_PARK, 11.725, 2.3),
 }
 # file: (mat, x offset, y offset of the piece in the full model, width, height)
 PIECES = {
@@ -36,6 +40,7 @@ PIECES = {
     "tiles/mat-bottom-left": ("mat-300x300", 150, 0, 150, 140),
     "tiles/mat-bottom-right": ("mat-300x300", 0, 0, 150, 140),
     "mat-a3": ("mat-a3", 0, 0, 420, 297),
+    "mat-base": ("mat-base", 0, 0, BASE_WIDTH, BASE_HEIGHT),
     "a3-halves/mat-left": ("mat-a3", 265, 0, 155, 297),
     "a3-halves/mat-right": ("mat-a3", 0, 0, 265, 297),
 }
@@ -226,12 +231,12 @@ class SameAsThePaperMatTests(unittest.TestCase):
 
     def test_the_mats_have_no_printed_position_names(self):
         """Positions are named on screen during setup, so the artwork carries no lettering."""
-        for svg in ("mat-a4.svg", "mat-300x300.svg", "mat-a3.svg"):
+        for svg in ("mat-a4.svg", "mat-300x300.svg", "mat-a3.svg", "mat-base.svg"):
             root = ET.parse(SET / svg).getroot()
             texts = {group.attrib.get("id"): [e.text for e in group.iter(f"{SVG}text")]
                      for group in root.iter(f"{SVG}g")}
             self.assertEqual({key: value for key, value in texts.items() if value},
-                             {"print-scale": ["100 mm"]} if svg != "mat-300x300.svg" else {}, svg)
+                             {"print-scale": ["100 mm"]} if svg not in ("mat-300x300.svg", "mat-base.svg") else {}, svg)
         for pdf in ("mat-a3.pdf",):
             with ZipFile(SET / "mat-a3.3mf") as package:      # the 3D files hold no text at all
                 self.assertNotIn(b"<text", package.read("3D/3dmodel.model"))
@@ -259,7 +264,7 @@ class PrintabilityTests(unittest.TestCase):
                 bounds = Mat(name).body[0]
                 self.assertAlmostEqual(np.ptp(bounds[:, 0]), width, delta=0.01)
                 self.assertAlmostEqual(np.ptp(bounds[:, 1]), height, delta=0.01)
-                bed = SMALL_BED if name.startswith("tiles/") or name == "mat-compact" else H2D_BED
+                bed = SMALL_BED if name.startswith("tiles/") or name in ("mat-compact", "mat-base") else H2D_BED
                 self.assertLessEqual(width, bed[0])
                 self.assertLessEqual(height, bed[1])
 

@@ -50,6 +50,7 @@ class MatLayout:
     anchor_size: float = ANCHOR_SIZE
     park_limit: float = 150
     park: tuple = SUGGESTED_PARK
+    rest: tuple = None          # where the arm waits during a game, if the mat prints a ring for it
 
     @property
     def reserve(self):
@@ -124,7 +125,30 @@ SMALL_MAT = MatLayout("Small", SMALL_ANCHORS, SMALL_POSITIONS, PAPER_CROSSES, PA
 SMALL_PLACEMENT = {"long": (207, 234)}
 SMALL_SUGGESTED_DISTANCE = 220
 
-MAT_LAYOUTS = (STANDARD_MAT, PAPER_MAT, A3_MAT, COMPACT_MAT, SMALL_MAT)
+# The base mat: it butts against the front of the Dobot's base, so its distance from the arm is fixed and nothing
+# is placed by eye. Its straight back edge goes flush with the front face of the base, centred, and everything on it
+# is laid out in millimetres from that edge so that every circle is inside the arm's reach (130 to 310 mm from the
+# arm's rotation axis, with 8 mm to spare) and the arm has a ring to wait on. Marker IDs 20 to 23.
+# BASE_FRONT is how far the front face of the base is from the rotation axis: the Magician's base is a 158 mm square
+# with the axis in the middle, so 79 mm. Measure yours: if it is more than a few mm different, change it and the mat is
+# redrawn with the same margins (the circles keep about 10 mm of reach to spare each way).
+BASE_FRONT = 79
+BASE_WIDTH, BASE_HEIGHT = 236, 238
+BASE_MIDDLE = BASE_WIDTH / 2
+BASE_GRID = 142                      # from the base face to the middle of the grid, so the middle is 221 mm from the axis
+BASE_REST = (BASE_MIDDLE, 142 - BASE_FRONT)   # on the arm's centre line, 142 mm from the axis
+BASE_POSITIONS = dict(zip((*CELLS, *PAPER_CROSSES, *PAPER_NOUGHTS), (
+    *((BASE_MIDDLE + dx * SMALL_PITCH, BASE_GRID + dy * SMALL_PITCH) for dy in (-1, 0, 1) for dx in (-1, 0, 1)),
+    *((BASE_MIDDLE - SMALL_BANK_X, BASE_GRID + k * SMALL_BANK_PITCH) for k in (-2, -1, 0, 1, 2)),
+    *((BASE_MIDDLE + SMALL_BANK_X, BASE_GRID + k * SMALL_BANK_PITCH) for k in (-2, -1, 0, 1, 2)),
+)))
+BASE_ANCHORS = {20: (BASE_MIDDLE - 100, BASE_GRID - 78), 21: (BASE_MIDDLE + 100, BASE_GRID - 78),
+                22: (BASE_MIDDLE + 100, BASE_GRID + 78), 23: (BASE_MIDDLE - 100, BASE_GRID + 78)}
+BASE_PARK = (BASE_MIDDLE, BASE_GRID + SMALL_PITCH / 2)
+BASE_MAT = MatLayout("Base", BASE_ANCHORS, BASE_POSITIONS, PAPER_CROSSES, PAPER_NOUGHTS,
+                     width=BASE_WIDTH, height=BASE_HEIGHT, park=BASE_PARK, rest=BASE_REST)
+
+MAT_LAYOUTS = (STANDARD_MAT, PAPER_MAT, A3_MAT, COMPACT_MAT, SMALL_MAT, BASE_MAT)
 
 
 def winning_line(board):

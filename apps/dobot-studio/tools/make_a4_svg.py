@@ -28,8 +28,8 @@ def number(value):
     return f"{value:.5f}".rstrip("0").rstrip(".")
 
 
-def grid(layout, pitch):
-    cx, cy = COMPACT_CENTRE
+def grid(layout, pitch, centre=COMPACT_CENTRE):
+    cx, cy = centre
     left, right = cx - 1.5 * pitch[0], cx + 1.5 * pitch[0]
     top, bottom = cy - 1.5 * pitch[1], cy + 1.5 * pitch[1]
     park_x, park_y = layout.park

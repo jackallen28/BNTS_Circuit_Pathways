@@ -1,0 +1,156 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="236mm" height="238mm" viewBox="0 0 236 238" role="img" aria-labelledby="title description" font-family="Arial, sans-serif">
+  <title id="title">Dobot Studio base tic-tac-toe mat</title>
+  <desc id="description">A mat that butts against the front of the Dobot base: a centre line to the arm's resting ring, then nine solid black circles, separate X and O reserves and four camera markers.</desc>
+  <g id="base-guides">
+    <line x1="118" y1="2.0" x2="118" y2="56" fill="none" stroke="#000000" stroke-width="1.2" />
+    <circle cx="118" cy="63" r="7.0" fill="none" stroke="#000000" stroke-width="1.2" />
+  </g>
+  <g id="board-grid">
+    <rect x="64" y="88" width="108" height="108" rx="3" fill="none" stroke="#000000" stroke-width="1.4" />
+    <line x1="100" y1="88" x2="100" y2="196" fill="none" stroke="#000000" stroke-width="1.0" />
+    <line x1="136" y1="88" x2="136" y2="196" fill="none" stroke="#000000" stroke-width="1.0" />
+    <line x1="64" y1="124" x2="172" y2="124" fill="none" stroke="#000000" stroke-width="1.0" />
+    <line x1="64" y1="160" x2="114" y2="160" fill="none" stroke="#000000" stroke-width="1.0" />
+    <line x1="122" y1="160" x2="172" y2="160" fill="none" stroke="#000000" stroke-width="1.0" />
+    <circle cx="82" cy="106" r="11.725" fill="#000000" />
+    <circle cx="118" cy="106" r="11.725" fill="#000000" />
+    <circle cx="154" cy="106" r="11.725" fill="#000000" />
+    <circle cx="82" cy="142" r="11.725" fill="#000000" />
+    <circle cx="118" cy="142" r="11.725" fill="#000000" />
+    <circle cx="154" cy="142" r="11.725" fill="#000000" />
+    <circle cx="82" cy="178" r="11.725" fill="#000000" />
+    <circle cx="118" cy="178" r="11.725" fill="#000000" />
+    <circle cx="154" cy="178" r="11.725" fill="#000000" />
+    <circle cx="50" cy="82" r="11.725" fill="#000000" />
+    <circle cx="50" cy="112" r="11.725" fill="#000000" />
+    <circle cx="50" cy="142" r="11.725" fill="#000000" />
+    <circle cx="50" cy="172" r="11.725" fill="#000000" />
+    <circle cx="50" cy="202" r="11.725" fill="#000000" />
+    <circle cx="186" cy="82" r="11.725" fill="#000000" />
+    <circle cx="186" cy="112" r="11.725" fill="#000000" />
+    <circle cx="186" cy="142" r="11.725" fill="#000000" />
+    <circle cx="186" cy="172" r="11.725" fill="#000000" />
+    <circle cx="186" cy="202" r="11.725" fill="#000000" />
+    <circle cx="118" cy="160" r="2.3" fill="none" stroke="#000000" stroke-width="0.6" />
+  </g>
+  <g id="camera-markers">
+    <rect x="7" y="53" width="22" height="22" rx="0" fill="#ffffff" />
+    <rect x="10" y="56" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="12.66667" y="56" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="15.33333" y="56" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="18" y="56" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="20.66667" y="56" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="23.33333" y="56" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="10" y="58.66667" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="15.33333" y="58.66667" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="18" y="58.66667" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="20.66667" y="58.66667" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="23.33333" y="58.66667" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="10" y="61.33333" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="12.66667" y="61.33333" width="2.66667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="20.66667" y="61.33333" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="23.33333" y="61.33333" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="10" y="64" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="15.33333" y="64" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="18" y="64" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="20.66667" y="64" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="23.33333" y="64" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="10" y="66.66667" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="15.33333" y="66.66667" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="23.33333" y="66.66667" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="10" y="69.33333" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="12.66667" y="69.33333" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="15.33333" y="69.33333" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="18" y="69.33333" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="20.66667" y="69.33333" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="23.33333" y="69.33333" width="2.66667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="207" y="53" width="22" height="22" rx="0" fill="#ffffff" />
+    <rect x="210" y="56" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="212.66667" y="56" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="215.33333" y="56" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="218" y="56" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="220.66667" y="56" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="223.33333" y="56" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="210" y="58.66667" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="215.33333" y="58.66667" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="223.33333" y="58.66667" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="210" y="61.33333" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="212.66667" y="61.33333" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="215.33333" y="61.33333" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="218" y="61.33333" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="220.66667" y="61.33333" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="223.33333" y="61.33333" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="210" y="64" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="212.66667" y="64" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="215.33333" y="64" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="220.66667" y="64" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="223.33333" y="64" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="210" y="66.66667" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="215.33333" y="66.66667" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="223.33333" y="66.66667" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="210" y="69.33333" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="212.66667" y="69.33333" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="215.33333" y="69.33333" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="218" y="69.33333" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="220.66667" y="69.33333" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="223.33333" y="69.33333" width="2.66667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="207" y="209" width="22" height="22" rx="0" fill="#ffffff" />
+    <rect x="210" y="212" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="212.66667" y="212" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="215.33333" y="212" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="218" y="212" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="220.66667" y="212" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="223.33333" y="212" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="210" y="214.66667" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="218" y="214.66667" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="220.66667" y="214.66667" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="223.33333" y="214.66667" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="210" y="217.33333" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="218" y="217.33333" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="220.66667" y="217.33333" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="223.33333" y="217.33333" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="210" y="220" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="218" y="220" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="223.33333" y="220" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="210" y="222.66667" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="212.66667" y="222.66667" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="218" y="222.66667" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="223.33333" y="222.66667" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="210" y="225.33333" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="212.66667" y="225.33333" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="215.33333" y="225.33333" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="218" y="225.33333" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="220.66667" y="225.33333" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="223.33333" y="225.33333" width="2.66667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="7" y="209" width="22" height="22" rx="0" fill="#ffffff" />
+    <rect x="10" y="212" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="12.66667" y="212" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="15.33333" y="212" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="18" y="212" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="20.66667" y="212" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="23.33333" y="212" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="10" y="214.66667" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="18" y="214.66667" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="23.33333" y="214.66667" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="10" y="217.33333" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="18" y="217.33333" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="23.33333" y="217.33333" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="10" y="220" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="15.33333" y="220" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="18" y="220" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="20.66667" y="220" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="23.33333" y="220" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="10" y="222.66667" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="12.66667" y="222.66667" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="15.33333" y="222.66667" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="20.66667" y="222.66667" width="2.69667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="23.33333" y="222.66667" width="2.66667" height="2.69667" rx="0" fill="#000000" />
+    <rect x="10" y="225.33333" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="12.66667" y="225.33333" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="15.33333" y="225.33333" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="18" y="225.33333" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="20.66667" y="225.33333" width="2.69667" height="2.66667" rx="0" fill="#000000" />
+    <rect x="23.33333" y="225.33333" width="2.66667" height="2.66667" rx="0" fill="#000000" />
+  </g>
+</svg>

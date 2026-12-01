@@ -159,6 +159,29 @@ a cut line through a circle or marker.
 
 For camera and robot setup, see [Tic-tac-toe in Dobot Studio](../../README.md#tic-tac-toe).
 
+## Base mat (3D printed, butts against the Dobot)
+
+| File | Use |
+| --- | --- |
+| [mat-base.3mf](mat-base.3mf), [mat-base.obj](mat-base.obj) | The base mat, **236 × 238 × 2.8 mm**, two colours. Prints whole on a Bambu H2D (325 × 320 mm) or a 256 mm bed. |
+| [mat-base.svg](mat-base.svg) | The artwork it is made from (no text). Regenerate with `PYTHONPATH=. python tools/make_base_svg.py`, then `python tools/generate_tictactoe_assets.py --only mat`. |
+
+Its top edge as drawn (the **back edge**, nearly square) goes **flat against the front face of the Dobot's base, in the
+middle**. A line from that edge leads to a small ring: the **arm's resting place** during a game. Past the ring is the
+grid (36 mm pitch) with an X bank on the left and an O bank on the right (30 mm between circles), and the same
+Ø25 mm pieces and 16 mm camera markers (**IDs 20-23**) as the other mats. Print it face-down, as supplied, like the others.
+
+**Why the distances are what they are.** The Magician's base is about **158 mm** square with its rotation axis in the
+middle, so its front face is **79 mm** from the axis (`BASE_FRONT` in `dobot_studio/tictactoe.py`). With the mat flush
+to that face, the resting ring is 142 mm from the axis, the middle of the grid is 221 mm out, and every circle is
+**175 to 289 mm** from the axis: inside the arm's 130 to 310 mm reach, with at least 21 mm to spare at the far end and 45 mm
+at the near end. If your base's face is a centimetre nearer or further than 79 mm, every circle is still in reach.
+**Measure your Dobot** (axis to front face) and, if it is more than 10 mm from 79, change `BASE_FRONT`, check
+`tests/test_base_mat.py` and tell us.
+
+**Setup.** The mat is found by its markers like any other. The arm waits on the printed ring, and the setup's
+*Check all points* still names any point it cannot reach.
+
 ## Small A4 mat (for the Dobot's reach)
 
 | File | Use |
