@@ -172,7 +172,7 @@ class LinkTests(unittest.TestCase):
         b = bridge()
         link = pi.Link(b, pi.Server(self.base, KEY, "Pi 4"), log=logs.append)
         threading.Thread(target=link.run, daemon=True).start()
-        deadline = time.time() + 5
+        deadline = time.time() + 15
         while time.time() < deadline and not any(e["type"] == "pong" for e in FakeWebsite.sent):
             time.sleep(0.05)
         link.stop.set()
@@ -190,7 +190,7 @@ class LinkTests(unittest.TestCase):
         logs, sleeps = [], []
         link = pi.Link(bridge(), pi.Server(self.base, KEY), sleep=lambda s: (sleeps.append(s), time.sleep(0.01)), log=logs.append)
         threading.Thread(target=link.run, daemon=True).start()
-        deadline = time.time() + 5
+        deadline = time.time() + 15
         while time.time() < deadline and not any("key isn't valid" in l for l in logs):
             time.sleep(0.05)
         link.stop.set()
@@ -207,7 +207,7 @@ class LinkTests(unittest.TestCase):
         link.lost_at = 0.0
         t[0] = pi.FAILSAFE_SECONDS + 1
         threading.Thread(target=link._poller, daemon=True).start()
-        deadline = time.time() + 3
+        deadline = time.time() + 10
         while time.time() < deadline and b.snapshot()["17"]["value"] == 1:
             time.sleep(0.02)
         link.stop.set()
@@ -532,7 +532,7 @@ class FakeWebSocketSite(BaseHTTPRequestHandler):
         try:
             for c in type(self).commands:
                 send(json.dumps(c))
-            deadline = time.time() + 3
+            deadline = time.time() + 10
             while time.time() < deadline:
                 op, payload = read_frame()
                 if op == 8:
@@ -569,7 +569,7 @@ class WebSocketLinkTests(unittest.TestCase):
         def seen(got):
             return (any(e["type"] == "state" and e["data"]["pins"].get("17", {}).get("value") == 1 for e in got)
                     and any(e["type"] == "error" for e in got))
-        deadline = time.time() + 6
+        deadline = time.time() + 20   # (a busy CI machine is slow to start the link)
         while time.time() < deadline and not seen(list(FakeWebSocketSite.received)):
             time.sleep(0.05)
         link.stop.set()

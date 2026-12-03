@@ -91,7 +91,10 @@ grep -q "✓ service" "$WORK/doctor.txt"
 mkdir -p "$WORK/etc" "$WORK/fakebin" "$WORK/home/.config/circuitpathways"
 cp "$WORK/root/etc/circuitpathways-pi.id" "$WORK/etc/"
 echo "http://localhost:$PORT" > "$WORK/etc/circuitpathways-pi.site"
-printf '#!/bin/sh\nfor a in "$@"; do echo "$a"; done\n' > "$WORK/fakebin/chromium"; chmod +x "$WORK/fakebin/chromium"
+# (a pretend browser under every name the launcher tries: a real runner may have a real chromium-browser or google-chrome)
+for b in chromium-browser chromium google-chrome; do
+  printf '#!/bin/sh\nfor a in "$@"; do echo "$a"; done\n' > "$WORK/fakebin/$b"; chmod +x "$WORK/fakebin/$b"
+done
 echo '{"first":"Mia","school":"Eltham High","class":""}' > "$WORK/home/.config/circuitpathways/student.json"
 OPENED="$(HOME="$WORK/home" CP_ETC="$WORK/etc" PATH="$WORK/fakebin:$PATH" "$WORK/root/usr/local/bin/circuitpathways" home)"
 grep -q -- "--app=http://localhost:$PORT/?pi=.*#who=" <<<"$OPENED" || { echo "the launcher didn't pass the student on: $OPENED" >&2; exit 1; }
