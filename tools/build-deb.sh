@@ -21,6 +21,7 @@ for arch in $ARCHES; do
   CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -ldflags "-s -w -X main.Version=$VERSION -X main.Commit=$COMMIT" \
     -o "$PKG/usr/lib/circuitpathways/circuitpathways" ./cmd/circuitpathways
   install -m 755 tools/install.sh "$PKG/usr/lib/circuitpathways/install.sh"
+  install -m 755 tools/update.sh "$PKG/usr/lib/circuitpathways/update.sh"
   cp content/courses/*.json "$PKG/usr/share/circuitpathways/examples/courses/"
   cp docs/pi.md docs/courses.md "$PKG/usr/share/doc/circuitpathways/"
   printf 'Circuit Pathways %s: see pi.md and courses.md here, or the repository'"'"'s docs/.\n' "$VERSION" > "$PKG/usr/share/doc/circuitpathways/README"

@@ -111,7 +111,7 @@ case "${1:-status}" in
     rm -f /etc/systemd/system/circuitpathways-pi.service /etc/xdg/autostart/circuitpathways.desktop \
           /etc/circuitpathways-pi.conf /etc/circuitpathways-pi.id /etc/circuitpathways-pi.site /etc/circuitpathways-pi.edition /etc/xdg/autostart/circuitpathways.desktop \
           /usr/local/bin/pilink /usr/local/bin/circuitpathways /usr/share/applications/circuitpathways*.desktop \
-          /usr/share/icons/hicolor/scalable/apps/circuitpathways.svg /home/*/Desktop/circuitpathways.desktop
+          /usr/share/icons/hicolor/scalable/apps/circuitpathways.svg /home/*/Desktop/circuitpathways.desktop /etc/skel/Desktop/circuitpathways.desktop
     rm -rf /opt/circuitpathways-pi /var/lib/circuitpathways-pi; systemctl daemon-reload; userdel cplink 2>/dev/null || true; userdel cprun 2>/dev/null || true
     echo "Pi Link has been removed." ;;
   *) echo "usage: pilink id | show | status | log | restart | run on|off | server URL | uninstall" ;;
@@ -128,6 +128,14 @@ cat > "$ROOT/usr/local/bin/circuitpathways" <<'LAUNCH_END'
 # Any other word (course check, doctor, tools, version, -version...) is a command for the program itself.
 case "${1:-home}" in
   home|pipath|arduinopath) ;;
+  update)   # circuitpathways update [--check] [VERSION]: install the newest release from GitHub
+    for u in /usr/lib/circuitpathways/update.sh /usr/local/lib/circuitpathways/update.sh; do
+      if [[ -f "$u" ]]; then
+        [[ "${2:-}" == --check || "$(id -u)" == 0 ]] && exec bash "$u" "${@:2}"
+        exec sudo -E bash "$u" "${@:2}"
+      fi
+    done
+    echo "The update script isn't on this Pi. Run: curl -fsSL https://raw.githubusercontent.com/jackallen28/BNTS_Circuit_Pathways/main/tools/update.sh | sudo bash" >&2; exit 1 ;;
   *)
     for b in "${CP_APP:-/nonexistent}" /usr/lib/circuitpathways/circuitpathways /usr/local/lib/circuitpathways/circuitpathways; do   # (CP_APP: only for testing)
       [[ -x "$b" ]] && exec "$b" "$@"
@@ -239,6 +247,9 @@ EOF
       chown -R "$u": "$h/.config/libfm" 2>/dev/null || true
     done
     quick_exec /etc/skel/.config/libfm/libfm.conf   # (and for anyone added later)
+    # and for accounts made later (their Desktop folder starts from /etc/skel)
+    install -d /etc/skel/Desktop
+    install -m 755 /usr/share/applications/circuitpathways.desktop /etc/skel/Desktop/circuitpathways.desktop
     command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q /usr/share/icons/hicolor 2>/dev/null || true
   fi
 fi

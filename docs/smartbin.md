@@ -7,7 +7,14 @@ It asks two things (the microcontroller, and how coding feels), then shows the L
 ## Putting it on a Pi
 
 ```bash
-sudo CP_EDITION=smartbin bash install.sh                    # the download, as before
+curl -fsSL https://raw.githubusercontent.com/jackallen28/BNTS_Circuit_Pathways/main/tools/update.sh | sudo CP_EDITION=smartbin CP_FAMILIES=avr,esp32 bash
+```
+
+(`CP_FAMILIES=avr,esp32` installs only the board tools the beta needs.) Later, to update from the command line: `sudo circuitpathways update`
+(`--check` only looks). Or with a download unpacked on the Pi:
+
+```bash
+sudo CP_EDITION=smartbin bash install.sh
 ```
 
 or, with the package, write the setting first and install as usual (`docs/pi.md`, "Install with apt"):
@@ -17,8 +24,10 @@ echo CP_EDITION=smartbin | sudo tee -a /etc/default/circuitpathways
 sudo apt-get install -y ./circuitpathways_VERSION_arm64.deb
 ```
 
-The desktop and Pi-menu shortcut is called **Smart Bin (beta)**, and it opens **full screen** (Chromium `--kiosk`: no address bar, tabs or
-window buttons). It opens by itself at login unless `CP_AUTOSTART=no`. To get out of full screen on a keyboard: **Alt+F4**. To go back to the
+The shortcut is called **Smart Bin (beta)**. It is an **icon on the desktop** (and in the Pi menu), beside the Pi's other apps, and it **does not
+open by itself**: the visitor double-clicks it (`CP_AUTOSTART=yes` would open it at login). It opens **full screen** (Chromium `--kiosk`: no address bar,
+tabs or window buttons). To get out of full screen on a keyboard: **Alt+F4**. The icon is put on the desktop of every account that exists when it is
+installed (and of accounts made later), so install it after the Pi's user is set up. To go back to the
 ordinary Circuit Pathways, set `CP_EDITION=` (empty) in `/etc/default/circuitpathways`, run the installer again and
 `sudo systemctl restart circuitpathways`. `circuitpathways doctor` checks the beta (three courses, not five).
 

@@ -152,7 +152,22 @@ pilink run off                                 # stop this Pi running students' 
 node tools/preflight.mjs http://localhost:8080 # is it ready? (needs Node 18+: sudo apt install nodejs)
 ```
 
-**Updating:** unpack the new download and run `sudo bash install.sh` again. Students' work and courses are kept.
+**Updating, from GitHub, one command:**
+
+```bash
+sudo circuitpathways update            # install the newest release (--check only looks; add a version to pick one)
+```
+
+It downloads the newest release from GitHub (the `.deb` if the Pi was installed with apt, else the download bundle), checks its SHA-256 against the
+release's `SHA256SUMS`, and runs the installer. Students' work, courses, the Pi's ID and `/etc/default/circuitpathways` are kept. A fresh Pi can install
+the same way with no download first:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/jackallen28/BNTS_Circuit_Pathways/main/tools/update.sh | sudo bash
+```
+
+(Settings go before `bash`: `... | sudo CP_EDITION=smartbin CP_FAMILIES=avr,esp32 bash`.) The Pi must be on the internet while it updates. Or, as before: unpack a
+download and run `sudo bash install.sh` again.
 
 **Troubleshooting**
 - *Chromium shows an error page right after boot:* the service takes a few seconds; the desktop icon waits for it. Press reload.

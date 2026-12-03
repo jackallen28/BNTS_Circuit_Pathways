@@ -109,6 +109,8 @@ CP_PREFIX="$WORK/root2" CP_MACHINE="$M" CP_TOOLS=no CP_EDITION=smartbin CP_NAME=
 grep -q "^CP_EDITION=smartbin" "$WORK/root2/etc/default/circuitpathways"
 grep -q "Environment=CP_EDITION=smartbin" "$WORK/root2/etc/systemd/system/circuitpathways.service"
 grep -q "^Name=Smart Bin (beta)" "$WORK/root2/usr/share/applications/circuitpathways.desktop"
+[[ ! -e "$WORK/root2/etc/xdg/autostart/circuitpathways.desktop" ]] || { echo "the Smart Bin beta would open by itself at login" >&2; exit 1; }
+grep -q "^CP_AUTOSTART=no" "$WORK/root2/etc/default/circuitpathways"
 [[ "$(cat "$WORK/root2/etc/circuitpathways-pi.edition")" == smartbin ]]
 "$WORK/root2/usr/local/lib/circuitpathways/circuitpathways" -addr "127.0.0.1:$((PORT + 1))" -data "$WORK/root2/var/lib/circuitpathways" -tools "$WORK/no-tools" -edition smartbin > "$WORK/bin.log" 2>&1 &
 PIDS+=($!)
@@ -125,6 +127,24 @@ OPENED="$(HOME="$WORK/home2" CP_ETC="$WORK/etc2" PATH="$WORK/fakebin:$PATH" "$WO
 grep -q -- "^--kiosk$" <<<"$OPENED" || { echo "the Smart Bin beta didn't open full screen: $OPENED" >&2; exit 1; }
 grep -q -- "--app=http://localhost:$((PORT + 1))/smartbin/" <<<"$OPENED" || { echo "the Smart Bin beta opened the wrong page: $OPENED" >&2; exit 1; }
 if grep -q "#who=" <<<"$OPENED"; then echo "the Smart Bin beta passed a student on: it asks for no name" >&2; exit 1; fi
+echo "ok"
+
+step "3d. install and update from a GitHub release (a folder stands in for GitHub)"
+mkdir -p "$WORK/rel/circuitpathways-pi" "$WORK/root3"
+cp "$WORK/pkg/circuitpathways-linux-$ARCH" "$WORK/rel/circuitpathways-pi/"
+cp tools/install.sh tools/update.sh "$WORK/rel/circuitpathways-pi/"
+tar -C "$WORK/rel" -czf "$WORK/rel/circuitpathways-pi-9.9.9.tar.gz" circuitpathways-pi
+(cd "$WORK/rel" && sha256sum circuitpathways-pi-9.9.9.tar.gz > SHA256SUMS)
+UPD=(env CP_PREFIX="$WORK/root3" CP_UPDATE_DIR="$WORK/rel" CP_MACHINE="$M" CP_TOOLS=no CP_EDITION=smartbin bash tools/update.sh)
+"${UPD[@]}" --check | grep -q "Available: 9.9.9"
+"${UPD[@]}" > "$WORK/update.log" 2>&1 || { cat "$WORK/update.log"; exit 1; }
+grep -q "Checksum ok" "$WORK/update.log"
+[[ -x "$WORK/root3/usr/local/lib/circuitpathways/update.sh" ]] || { echo "the update script wasn't installed on the Pi" >&2; exit 1; }
+grep -q "^CP_EDITION=smartbin" "$WORK/root3/etc/default/circuitpathways"
+# a damaged download is refused
+echo "0000000000000000000000000000000000000000000000000000000000000000  circuitpathways-pi-9.9.9.tar.gz" > "$WORK/rel/SHA256SUMS"
+if "${UPD[@]}" --force > "$WORK/update2.log" 2>&1; then echo "a download with the wrong checksum was installed" >&2; exit 1; fi
+grep -q "doesn't match" "$WORK/update2.log"
 echo "ok"
 
 step "4. Pi Link connects (real Pi app, pretend pins), then the preflight"

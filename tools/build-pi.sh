@@ -20,6 +20,7 @@ for arch in $ARCHES; do
     -o "$OUT/circuitpathways-linux-$arch" ./cmd/circuitpathways
 done
 cp tools/install.sh "$OUT/install.sh"
+cp tools/update.sh "$OUT/update.sh"
 cp content/courses/*.json "$OUT/courses/"   # the same courses that are built in, as examples for teachers to copy
 cat > "$OUT/README.txt" <<README_END
 Circuit Pathways $VERSION${COMMIT:+ (build $COMMIT)}: for a student's own Raspberry Pi

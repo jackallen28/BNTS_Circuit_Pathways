@@ -20,7 +20,8 @@
 #   CP_NAME="Pi 7"    a label for this Pi (no student names)
 #   CP_SHARED=yes     many students (each with their own login) share this Pi: Reset never deletes course files
 #   CP_EDITION=smartbin   the Smart Bin beta: a locked-down full-screen app with only the LED and smart bin projects
-#                     (asks for no name; Arduino, ESP or Raspberry Pi; docs/smartbin.md)
+#                     (asks for no name; Arduino, ESP or Raspberry Pi; docs/smartbin.md). It is a desktop icon: it
+#                     doesn't open by itself (CP_AUTOSTART=yes would make it)
 #   CP_DIALOUT=no     don't add the Pi's existing users to the "dialout" group (USB boards). A classroom system that
 #                     makes each student's account adds that group itself.
 # To remove it all (the .deb does this for you when it is removed):   sudo bash install.sh uninstall
@@ -56,6 +57,8 @@ FAMILIES="${CP_FAMILIES:-all}"
 EDITION="${CP_EDITION:-}"
 [[ "$EDITION" == "" || "$EDITION" == smartbin ]] || die "CP_EDITION must be smartbin, or left out (it is '$EDITION')"
 export CP_EDITION="$EDITION"
+# The Smart Bin beta is an icon on the desktop beside the Pi's other apps: it never opens by itself.
+[[ -z "$EDITION" ]] || export CP_AUTOSTART="${CP_AUTOSTART:-no}"
 NAME="${CP_NAME:-$(hostname)}"
 if [[ "$PACKAGED" == yes ]]; then
   APP=/usr/lib/circuitpathways/circuitpathways
@@ -116,6 +119,7 @@ install -d "$ROOT/var/lib/circuitpathways" "$ROOT/etc/default"
 if [[ "$PACKAGED" != yes ]]; then
   install -d "$ROOT/usr/local/lib/circuitpathways"
   install -m 755 "$BIN" "$ROOT$APP"
+  [[ -f "$HERE/update.sh" ]] && install -m 755 "$HERE/update.sh" "$ROOT/usr/local/lib/circuitpathways/update.sh"
 fi
 rm -f "$ROOT/usr/local/bin/circuitpathways"   # (an older launcher, remade below by Pi Link's installer)
 if [[ -z "$ROOT" ]]; then
