@@ -137,8 +137,8 @@ case "${1:-home}" in
     done
     echo "The update script isn't on this Pi. Run: curl -fsSL https://raw.githubusercontent.com/jackallen28/BNTS_Circuit_Pathways/main/tools/update.sh | sudo bash" >&2; exit 1 ;;
   *)
-    for b in "${CP_APP:-/nonexistent}" /usr/lib/circuitpathways/circuitpathways /usr/local/lib/circuitpathways/circuitpathways; do   # (CP_APP: only for testing)
-      [[ -x "$b" ]] && exec "$b" "$@"
+    for b in "${CP_APP:-}" /usr/lib/circuitpathways/circuitpathways /usr/local/lib/circuitpathways/circuitpathways; do   # (CP_APP: only for testing)
+      [[ -n "$b" && -f "$b" && -x "$b" ]] && exec "$b" "$@"
     done
     echo "Circuit Pathways' program isn't installed on this Pi." >&2; exit 1 ;;
 esac
