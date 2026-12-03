@@ -215,7 +215,7 @@ Terminal=false
 Categories=Education;Development;
 EOF
   }
-  if [[ "$EDITION" = smartbin ]]; then shortcut circuitpathways home "Smart Bin (beta)"; else shortcut circuitpathways home "Circuit Pathways"; fi
+  if [[ "$EDITION" = smartbin ]]; then shortcut circuitpathways home "Smart Bin showcase"; else shortcut circuitpathways home "Circuit Pathways"; fi
   # Opens for every account on this Pi (including students added later), not one named user.
   if [[ "$AUTOSTART" = yes ]]; then
     install -d "$ROOT/etc/xdg/autostart"

@@ -1,94 +1,76 @@
-// The Smart Bin beta (the locked-down Circuit Pathways): welcome, microcontroller, how coding feels, then the projects.
-// It never asks for a name or a class. The same device record Circuit Pathways keeps is used, so PiPath and
-// ArduinoPath sign in by themselves and the work stays in this browser, on this Pi.
+// The Smart Bin showcase: a guided tour of Circuit Pathways for teachers, built around the smart bin. Its words are
+// in /smartbin/copy.json.
+//
+//   #/          the screensaver (the bin runs its demo: a hand opens it, so does its button)
+//   #/build     students build the bin, and learn systems thinking
+//   #/pathways  what Circuit Pathways is
+//   #/led       the console, with a button and an LED: the visitor fills the gaps, checks, simulates, uploads, tests
+//   #/bin       the console, with the bin's own program: shown, uploaded and tested
+//   #/more      where the smart bin goes next
+//
+// It keeps nothing about anyone: there are no names, no saves and no accounts. Finish, or a few minutes with nobody
+// touching it, goes back to the screensaver and puts the bin back on its demo.
 
 import { loadSprites, h, clear } from "/arduinopath/js/dom.js";
-import { readDevice, startDevice, setBoard, addCourse, writeDevice } from "/shared/device.js";
-import { takePiFromUrl, adoptPiId } from "/shared/thispi.js";
-import { choiceByBoard } from "./boards.js";
-import { welcomeScreen, pickScreen, confidenceScreen, CONFIDENCE } from "./welcome.js";
-import { homeScreen } from "./home.js";
-import { resetDialog } from "./reset.js";
+import { connect, onBin, setMode } from "./link.js";
+import { loadCopy } from "./copy.js";
+import { unspot } from "./ui.js";
+import { screensaver, buildScreen, pathwaysScreen, moreScreen } from "./screens.js";
+import { ledTour, binTour } from "./console.js";
 
-takePiFromUrl();
 const root = document.getElementById("app");
+const IDLE_MS = 180_000;
 
-// Nobody types a name here: the device record just needs something to be valid.
-const WHO = { names: ["Maker"], klass: "Smart Bin" };
+let visit = 0; // goes up each time the route changes, so a tour that's still running knows it's been left
 
 function go(hash) {
   if (location.hash === hash) route();
   else location.hash = hash;
 }
 
-/** Tells the apps where the help should start, from how coding feels. They pick it up once, and adapt from there. */
-function startHelp(dev) {
-  const level = CONFIDENCE.find((c) => c.id === dev.confidence)?.level ?? "beginner";
-  const choice = choiceByBoard(dev.board);
-  if (choice) addCourse(choice.course, level);
+function finish() {
+  unspot();
+  setMode("demo");
+  go("#/");
 }
 
 async function route() {
-  const dev = readDevice();
-  const choice = dev ? choiceByBoard(dev.board) : null;
-  const hash = location.hash || "#/";
-  const part = hash.replace(/^#\//, "").split("/")[0];
-
-  if (part === "reset") { // from inside an app: ask, then start again
-    history.replaceState(null, "", "#/home");
-    if (await resetDialog()) return go("#/");
-    return history.length > 1 ? history.back() : route(); // not now: back to where they were
-  }
-  if (!dev || !choice || !dev.confidence) {
-    if (part === "pick") return pick(dev);
-    if (part === "feel" && dev?.board) return feel(dev);
-    return welcomeScreen(root, { next: () => go("#/pick") });
-  }
+  const me = ++visit;
+  unspot();
+  const part = (location.hash || "#/").replace(/^#\//, "").split("/")[0];
+  const left = () => me !== visit; // the visitor has moved on
+  const onExit = finish;
+  const after = (hash) => () => { if (!left()) go(hash); };
   switch (part) {
-    case "pick": return pick(dev);
-    case "feel": return feel(dev);
+    case "build": return buildScreen(root, { next: after("#/pathways"), onExit });
+    case "pathways": return pathwaysScreen(root, { next: after("#/led"), onExit });
+    case "led": return ledTour(root, { next: after("#/bin"), onExit });
+    case "bin": return binTour(root, { next: after("#/more"), onExit });
+    case "more": return moreScreen(root, { finish, onExit });
     default:
-      return homeScreen(root, { choice, dev, go, afterReset: () => go("#/") });
+      setMode("demo");
+      return screensaver(root, { begin: () => go("#/build") });
   }
 }
 
-function pick(dev) {
-  pickScreen(root, {
-    value: dev ? choiceByBoard(dev.board)?.id : "",
-    back: dev ? () => go("#/home") : () => go("#/"),
-    chosen: (c) => {
-      const now = readDevice();
-      if (now) setBoard(c.board);
-      else startDevice({ ...WHO, board: c.board });
-      const d = readDevice();
-      if (d && !d.confidence) return go("#/feel");
-      startHelp(readDevice());
-      go("#/home");
-    },
-  });
-}
-
-function feel(dev) {
-  confidenceScreen(root, {
-    value: dev.confidence,
-    back: () => go("#/pick"),
-    chosen: (c) => {
-      const d = readDevice();
-      writeDevice({ ...d, confidence: c.id });
-      startHelp(readDevice());
-      go("#/home");
-    },
-  });
+// back to the screensaver when nobody has touched it for a while (the bin saying something counts: someone's there)
+let idle = 0;
+function awake() {
+  clearTimeout(idle);
+  idle = setTimeout(() => { if ((location.hash || "#/") !== "#/") finish(); }, IDLE_MS);
 }
 
 async function start() {
-  await loadSprites(["/arduinopath/img/icons.svg"]);
-  await adoptPiId();
-  window.addEventListener("hashchange", route);
   try {
+    await Promise.all([loadSprites(["/arduinopath/img/icons.svg"]), loadCopy()]);
+    connect();
+    for (const ev of ["pointerdown", "keydown", "wheel", "touchstart"]) window.addEventListener(ev, awake, { passive: true });
+    onBin((e) => { if (e.type === "line" && !e.line.startsWith("DIST")) awake(); });
+    awake();
+    window.addEventListener("hashchange", () => { awake(); route(); });
     await route();
   } catch (err) {
-    clear(root).append(h("div", { class: "note error", role: "alert" }, `Smart Bin couldn't start: ${err.message}`));
+    clear(root).append(h("div", { class: "note error", role: "alert" }, `The showcase couldn't start: ${err.message}`));
   }
 }
 

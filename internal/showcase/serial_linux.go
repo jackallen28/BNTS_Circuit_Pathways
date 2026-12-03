@@ -1,0 +1,46 @@
+//go:build linux
+
+package showcase
+
+import (
+	"os"
+	"syscall"
+	"unsafe"
+)
+
+// OpenSerial opens a USB serial port at 115200 baud, 8 data bits, no parity, one stop bit, raw (no echo, no line
+// editing), as the showcase program on the Arduino expects. Opening it restarts an Arduino Uno: the program then
+// takes a moment to say READY.
+func OpenSerial(path string) (Port, error) {
+	f, err := os.OpenFile(path, os.O_RDWR|syscall.O_NOCTTY, 0)
+	if err != nil {
+		return nil, err
+	}
+	var t syscall.Termios
+	if err := ioctl(f.Fd(), syscall.TCGETS, &t); err != nil {
+		f.Close()
+		return nil, err
+	}
+	t.Iflag &^= syscall.IGNBRK | syscall.BRKINT | syscall.PARMRK | syscall.ISTRIP | syscall.INLCR | syscall.IGNCR | syscall.ICRNL | syscall.IXON | syscall.IXOFF
+	t.Oflag &^= syscall.OPOST
+	t.Lflag &^= syscall.ECHO | syscall.ECHONL | syscall.ICANON | syscall.ISIG | syscall.IEXTEN
+	t.Cflag &^= syscall.CSIZE | syscall.PARENB | syscall.CSTOPB | cbaud
+	t.Cflag |= syscall.CS8 | syscall.CREAD | syscall.CLOCAL | syscall.B115200
+	t.Ispeed, t.Ospeed = syscall.B115200, syscall.B115200
+	t.Cc[syscall.VMIN], t.Cc[syscall.VTIME] = 1, 0
+	if err := ioctl(f.Fd(), syscall.TCSETS, &t); err != nil {
+		f.Close()
+		return nil, err
+	}
+	return f, nil
+}
+
+// cbaud is the termios mask of the speed bits (the same on every Linux the Pi runs).
+const cbaud = 0o10017
+
+func ioctl(fd uintptr, req uint, t *syscall.Termios) error {
+	if _, _, e := syscall.Syscall(syscall.SYS_IOCTL, fd, uintptr(req), uintptr(unsafe.Pointer(t))); e != 0 {
+		return e
+	}
+	return nil
+}

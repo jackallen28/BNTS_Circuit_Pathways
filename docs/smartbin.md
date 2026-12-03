@@ -1,103 +1,126 @@
-# Smart Bin (beta): the locked-down Circuit Pathways
+# The Smart Bin showcase
 
-A Pi that runs this is for a **programs launch**: a visitor (or a teacher trying it out) sits down and sees what a student sees, with
-nothing extra. It is the same program as Circuit Pathways with `CP_EDITION=smartbin`. It has **no name, class, courses or menus**.
-It asks two things (the microcontroller, and how coding feels), then shows the LED project and the smart bin projects for that board.
+A Raspberry Pi with a real smart bin plugged into it, for showing **teachers** what students do: they build the bin, then code it with
+Circuit Pathways. It is the same program as Circuit Pathways with `CP_EDITION=smartbin`. It keeps nothing about anyone: there are
+no names, no saves and no accounts.
+
+The bin is **Arduino only** for the showcase: an Arduino Uno with a Grove Base Shield, an **ultrasonic sensor** (it opens the lid for a
+hand), a **push button**, an **LED** and the **lid servo**.
+
+## What a visitor sees
+
+1. **The screensaver.** *Robotics and Automation: Smart Devices*, *Ultrasonic Smart Bin Project*, and a line inviting the visitor to test the
+   model bin or press **Begin**. The bin, drawn from its CAD model, builds itself every few seconds. The real bin runs its **demo**: a hand over
+   the sensor opens the lid, which closes 3 seconds after the hand goes, and the button opens or closes it (the LED is on while the lid is
+   open). The screen says *The lid is open.* when it is.
+2. **Build.** The bin's parts fly together in the order students assemble them (base, back panel, left and right frames, front panel, then the
+   lid, which comes pre-assembled). Beside it, **systems thinking**: an *open loop* (button, Arduino, servo; nothing checks the result) and a
+   *closed loop* (the ultrasonic sensor keeps measuring, so the program closes the lid when the hand moves away).
+3. **Circuit Pathways.** Three levels of support, courses for your class, and the other boards the bin can use. **Explore Circuit Pathways**.
+4. **Button and LED**, in a much simpler copy of the ArduinoPath window. A guide (Vista balloon tips) points at the instructions, the hints, the
+   code and the simulator. Then the **same project at three levels**, by itself, about 2½ seconds each: **Advanced** (the goal and an empty
+   program), **Moderate** (the plan as comments) and **Beginner** (the program written, with gaps). On Beginner the gaps are **colour-coded**
+   (gap 1 blue, gap 2 purple) and filled **one at a time**: the side panel has a card in the same colour saying what goes in it (**2** for the
+   button in D2, **4** for the LED in D4). Then **Check my code** ticks the checklist, the **simulator** shows the LED turn on while
+   **Press button** is held, **Upload to the bin** sends it, and the visitor presses the **real button** to light the **real LED**.
+5. **Smart bin program.** The same window with the bin's program. The visitor watches the three levels, then the three gaps one at a time
+   (blue: the sensor's port, purple: the servo's port, orange: how close counts as a hand), each explained before its answer appears. In the
+   simulator, **Sense hand** makes the sensor glow, the distance drop and the lid open, then close 3 seconds later. Then **Upload to the bin**,
+   and a real hand opens the real lid; the screen shows the distance and the lid as the bin reports them.
+6. **Next steps:** micro:bit (MakeCode blocks), Arduino (what they just saw), ESP32 (control from a phone) and Raspberry Pi (a bin with a
+   camera). **Finish**.
+
+The **simulator is only a view** of what the program will do: the Arduino Uno, the servo, the LED, the push button and the ultrasonic sensor are
+the generic **Fritzing** parts ArduinoPath already uses (CC BY-SA 3.0, `content/arduinopath/parts/LICENSE-fritzing.md`), each sitting on a plain
+Grove-blue board to stand for its Grove module. (Fritzing has no Grove LED, servo or ultrasonic ranger; swap in real Grove art if it turns up.)
+
+**All the words are in `site/smartbin/copy.json`**, by screen, each with an id and where it shows. Edit the text there and reload; no code
+changes. `tests/js/showcase-copy.test.js` checks every id the screens use is there. The comments inside the two example programs are part of the
+programs, in `site/js/smartbin/console.js`.
+
+**Finish** (it is also on the top bar of every screen) goes back to the screensaver and puts the bin back on its demo. So does
+3 minutes with nobody touching the screen or the bin.
+
+**"Upload" doesn't compile anything.** The showcase program is on the bin's Arduino all the time. *Upload to the bin* tells it, over the USB cable,
+which test to run (the button and LED, or the bin), so there's no waiting. The Go program on the Pi keeps the Arduino's port open and passes
+what the bin says to the page, so the browser never asks about serial ports.
 
 ## Putting it on a Pi
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/jackallen28/BNTS_Circuit_Pathways/main/tools/update.sh | sudo CP_EDITION=smartbin CP_FAMILIES=avr,esp32 bash
+curl -fsSL https://raw.githubusercontent.com/jackallen28/BNTS_Circuit_Pathways/main/tools/update.sh | sudo CP_EDITION=smartbin CP_FAMILIES=avr bash
 ```
 
-(`CP_FAMILIES=avr,esp32` installs only the board tools the beta needs.) Later, to update from the command line: `sudo circuitpathways update`
-(`--check` only looks). Or with a download unpacked on the Pi:
+(`CP_FAMILIES=avr` installs only the Arduino tools.) If the bin's Arduino is **plugged in** when it installs, the installer puts the
+showcase program on it. If not, plug it in and run:
 
 ```bash
-sudo CP_EDITION=smartbin bash install.sh
+sudo circuitpathways showcase flash
 ```
 
-or, with the package, write the setting first and install as usual (`docs/pi.md`, "Install with apt"):
+(`-port /dev/ttyACM0` if it finds the wrong port; `-board mega` for a Mega. It stops the showcase for the minute the upload takes.)
+To update later: `sudo circuitpathways update`, and `sudo circuitpathways showcase flash` again if the release notes say the showcase
+program changed. Also:
 
-```bash
-echo CP_EDITION=smartbin | sudo tee -a /etc/default/circuitpathways
-sudo apt-get install -y ./circuitpathways_VERSION_arm64.deb
-```
+- `circuitpathways showcase status`: is the bin connected, and running the showcase program?
+- `circuitpathways doctor`: checks the showcase too, including the bin.
+- `circuitpathways showcase firmware`: prints the program, to open in the Arduino IDE instead.
 
-The shortcut is called **Smart Bin (beta)**. It is an **icon on the desktop** (and in the Pi menu), beside the Pi's other apps, and it **does not
-open by itself**: the visitor double-clicks it (`CP_AUTOSTART=yes` would open it at login). It opens **full screen** (Chromium `--kiosk`: no address bar,
-tabs or window buttons). To get out of full screen on a keyboard: **Alt+F4**. The icon is put on the desktop of every account that exists when it is
-installed (and of accounts made later), so install it after the Pi's user is set up. To go back to the
-ordinary Circuit Pathways, set `CP_EDITION=` (empty) in `/etc/default/circuitpathways`, run the installer again and
-`sudo systemctl restart circuitpathways`. `circuitpathways doctor` checks the beta (three courses, not five).
+The shortcut is called **Smart Bin showcase**. It is an **icon on the desktop** (and in the Pi menu), beside the Pi's other apps, and it
+**does not open by itself** (`CP_AUTOSTART=yes` would open it at login). It opens **full screen** (Chromium `--kiosk`). To get out of full
+screen on a keyboard: **Alt+F4**. The icon is put on the desktop of every account that exists when it is installed (and of accounts made later),
+so install it after the Pi's user is set up. To go back to the ordinary Circuit Pathways, set `CP_EDITION=` (empty) in
+`/etc/default/circuitpathways`, run the installer again and `sudo systemctl restart circuitpathways`.
 
-## What a visitor sees
+With the package instead: write `CP_EDITION=smartbin` into `/etc/default/circuitpathways` first and install as usual (`docs/pi.md`).
 
-1. **An animated welcome** (a bin that opens for a hand, in the BNTS colours): *Try Circuit Pathways*. **Let's go**.
-2. **Which microcontroller?** **Arduino** (an Uno with a Grove Base Shield), **ESP** (an ESP32 with a Grove adapter) or **Raspberry Pi** (this Pi,
-   with the Grove Base Hat). micro:bit isn't offered.
-3. **How does coding feel right now?** *I'm new to coding / I've tried a bit / I like to code.* This is the **only** thing a student sets about
-   difficulty. It decides where the help starts (beginner, moderate or advanced); nothing else is asked and nothing is stored about the person.
-4. **The projects.** *Free play*, then the projects in order, **all open** (nothing is locked), with the **LED first** under *Getting started*.
-   **Reset** is always in the top right of the start screen, and a small **Smart Bin home / Reset** bar sits on every screen inside the apps.
-   **Reset** asks first, then deletes everything the visitor made on this Pi (both apps' work and what they picked) and goes back to the welcome.
+## The bin's wiring
 
-| Microcontroller | Projects |
+| Part | Port on the Grove Base Shield (Uno) |
 |---|---|
-| Arduino | Blink an LED, Button opens the lid, Sensor opens the lid, Sensor senses fill |
-| ESP | the same four, then **Phone opens the lid** (the board makes its own WiFi) |
-| Raspberry Pi | the same four in Python, then **Camera opens the lid** (the bin learns what a box looks like) |
+| Grove Ultrasonic Ranger | D7 |
+| Grove servo (the lid) | D5 |
+| Grove button | D2 |
+| Grove LED | D4 |
 
-## How the teaching is built
+The lid is **open at 0°** and **closed at 90°**, and a hand is anything **closer than 15 cm**. Try these on the real bin: they are at the top
+of `firmware/smartbin_showcase/smartbin_showcase.ino` (change them there, then `sudo circuitpathways showcase flash`). If you change a port,
+change the numbers the screens show too (the programs in `site/js/smartbin/console.js`, the words in `site/smartbin/copy.json`).
 
-Each project goes through **four stages of help**, shown to the student as small labels: **Watch it work** (a finished program to run and read, with
-the idea explained in plain words), **Fill the gaps** (the same program with blanks), **Build with hints** (a plan in comments; the student writes the
-lines, and chooses the pins), **On your own** (a goal; the student writes it all). That is a gradual release of responsibility, inside every project,
-and the projects themselves also get harder (button, then sensor, then fill level, then phone or camera). The wording stays short and in plain English;
-the theory isn't named on screen.
+## How the Pi and the bin talk
 
-**Nobody is asked about difficulty, and the program adapts quietly.** The Coach's usual pop-ups ("You're flying! Try a harder level?",
-"Want a bit more help?") are replaced: a student who looks stuck has the hints opened for them, and a student who finds steps easy (or hard) has the
-help level moved up (or down) for the next steps, with no question and no message. The help-level pickers and the Coach setting are removed from
-PiPath and ArduinoPath's screens in this edition. (The rules for *when* are the ordinary Circuit Pathways Coach's, in `site/arduinopath/js/learning.js` and PiPath's `adapt_*`.)
+One line at a time over USB serial, at 115200 baud. The Pi sends `MODE DEMO`, `MODE LED`, `MODE BIN` or `PING`. The bin says
+`READY SMARTBIN-SHOWCASE 1` when it starts, then `MODE ...`, `BUTTON DOWN|UP`, `LED ON|OFF`, `LID OPEN|CLOSED` and, in the bin test,
+`DIST <cm>` twice a second. If the Pi says nothing for 10 minutes during a test, the bin goes back to its demo by itself.
 
-**Choosing pins.** From the third stage the student picks the pin from the **port** the Grove part is in: the number in the port's name is the pin
-(`D4` is pin 4; `G25` on the ESP adapter is pin 25; on the Pi's Base Hat `D5` is GPIO 5). Each project's hints give the answer for the kit's ports if they
-get stuck, so a student can always finish.
+The Go program finds the Arduino (`/dev/serial/by-id/*Arduino*`, then `/dev/ttyACM*`, `/dev/ttyUSB*`; or `-bin PORT` / `CP_BIN_PORT`), and
+keeps trying if it is unplugged. If the board answers but isn't running the showcase program, the screen's chip says *Bin not connected*
+and the problem says to run `showcase flash`. The tour still runs without the bin; the test step says the bin isn't connected and offers
+**Carry on**.
 
-## The ports the courses use
-
-| Part | Arduino (Base Shield) | ESP32 (adapter) | Raspberry Pi (Base Hat) |
-|---|---|---|---|
-| Grove LED | D4 | G25 | D5 (GPIO 5) |
-| Grove Button | D2 | G4 | D16 (GPIO 16) |
-| Grove Servo (lid) | D5 | G13 | the PWM port (GPIO 12) |
-| Grove Ultrasonic Ranger | D7 | G27 | D18 (GPIO 18) |
-| Pi camera | | | attachment F |
-
-**Check these against the real kits.** The Arduino and Pi ports come from the existing Grove projects in this repository. The ESP ones are new:
-`esp32-grove` in `site/shared/grove/grove.json` is **an assumed adapter** (ports G4, G13, G14, G16, G25, G26, G27, G32, G34), and every ESP32 board and
-adapter wires its ports differently. Change the port-to-pin numbers there and in
-`content/courses-src/smartbin-esp.toml` (the starter code and the hints) to match what you have.
-
-**ESP and the ranger (hardware safety):** the Grove Ultrasonic Ranger runs on 5V and its signal can be 5V, but an ESP32 pin is 3.3V and is damaged by
-5V. The course only says to ask the facilitator for a 3.3V-safe port. **Confirm the adapter shifts the level (or add a level shifter) before students
-plug the ranger into an ESP board.**
+The page's API (`internal/server/showcase.go`): `GET /api/showcase/status`, `POST /api/showcase/mode` (`{"mode":"led"}`), and
+`GET /api/showcase/events` (server-sent events: every line the bin says, and the link's status).
 
 ## Where things are
 
-- The three courses are `content/courses-src/smartbin-{arduino,esp,pi}.toml`, built into `content/courses/` like the others
-  (`python3 tools/build_courses.py`). They say `edition = "smartbin"`, so only the beta lists them and Circuit Pathways doesn't.
-  The TOML was first written by a script (it is long and repetitive): edit the TOML by hand from here.
-- The start screen is `site/smartbin/` and `site/js/smartbin/`. The Go program redirects `/` to `/smartbin/` when it runs with
-  `-edition smartbin` (or `CP_EDITION=smartbin`); `/api/info` says `"smartbin": true`.
-- Tests: `tests/e2e/smartbin.spec.js` (the screens, the ladder, Reset), `tests/js/courses.test.js` and `tests/js/pipath/courses.test.js`
-  (every step's model answer runs in the simulator and in real Pyodide), `internal/server` and `internal/courses` (the edition filter),
-  and step 3c of `tests/pi-server/smoke.sh` (the installer, the kiosk launcher).
+- The screens: `site/smartbin/` and `site/js/smartbin/` (`main.js` routes, `screens.js` the story screens, `console.js` the two tours and
+  the simulators, `ui.js` the frame, the guide and the code view, `link.js` the link to the bin, `copy.js` loads `copy.json`).
+- The bin drawing: `site/smartbin/bin-parts.svg` and `bin-build.css` are **made** by `tools/step_to_svg.py` from
+  `assets-src/Smart_Bin_v7_Assembly.step` (it needs `pip install cadquery-ocp`). Don't edit them by hand: change the script's colours, view or
+  timing and run it again.
+- The Arduino program: `firmware/smartbin_showcase/smartbin_showcase.ino` (built into the Go program; `showcase flash` compiles and uploads it).
+- The link: `internal/showcase` (the serial port, the pretend bin) and `cmd/circuitpathways/showcase.go` (the commands).
+- In `-dev` the showcase uses a **pretend bin** (`-bin fake`): a hand or a button press is `POST /api/showcase/pretend {"line": "DIST 8"}`.
+- Tests: `tests/e2e/smartbin.spec.js` (the whole tour against the pretend bin), `tests/js/showcase-firmware.test.js` (the Arduino program in
+  ArduinoPath's simulator), `internal/showcase` (the pretend bin, and a real serial link over a pseudo-terminal), `internal/server`
+  (`TestShowcaseLink`), the compile job (`TestShowcaseFirmwareCompilesForReal`, the real compiler) and step 3c of `tests/pi-server/smoke.sh`
+  (the installer and the shortcut).
+- The three smart bin courses from the earlier beta (`content/courses-src/smartbin-{arduino,esp,pi}.toml`, `edition = "smartbin"`) are still
+  built and still served in this edition, but the showcase doesn't link to them. Circuit Pathways doesn't list them.
 
 ## Not tried
 
-Not tried on a real Raspberry Pi 5: the full-screen launch under Raspberry Pi OS (Wayland), the animated welcome's smoothness on a Pi, the real Grove
-Base Hat, a real ESP32 and adapter, the real servo, ranger and camera with these programs, or the quiet adapting over a whole session (the rules are
-the ordinary Coach's; the Smart Bin beta only turns the questions into actions). The simulator has run every step's model answer, but a person hasn't
-yet read every word as a student would: please do, with a visitor.
+Not tried with the **real bin**: the showcase program on a real Uno with the real sensor, servo, button and LED (it has run in the simulator,
+compiles with the real compiler, and the serial link has been tested over a pseudo-terminal, not a USB cable); the servo's open and closed
+angles; `showcase flash` on a real Pi; the Go program holding the port under systemd (the service gets the `dialout` group for it); and the
+screens on a Pi 5's display (the build animation's smoothness, and a touch screen). Please run the whole tour on the real bin before a launch.

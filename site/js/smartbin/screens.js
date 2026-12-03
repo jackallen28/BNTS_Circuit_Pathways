@@ -1,0 +1,123 @@
+// The showcase's story screens: the screensaver (while nobody is exploring, the bin runs its demo), building the bin
+// and systems thinking, what Circuit Pathways is, and where the smart bin goes next. Every word is in copy.json.
+
+import { h, icon, clear } from "/arduinopath/js/dom.js";
+import { frame, vistaWindow, binDrawing, playBuild, sleep } from "./ui.js";
+import { onBin } from "./link.js";
+import { t } from "./copy.js";
+
+/** The screensaver: the titles, the bin, and Begin. The real bin runs its demo. */
+export async function screensaver(root, { begin }) {
+  const drawing = await binDrawing();
+  const lidNote = h("p", { class: "ss-live", id: "ss-live", "aria-live": "polite" });
+  clear(root).append(h("div", { class: "logon sb-saver", id: "saver" },
+    h("header", { class: "logon-brand" },
+      h("img", { class: "brand-mark", src: "/img/bnts-mark.svg", alt: "" }),
+      h("div", {}, h("div", { class: "logon-title", text: "Circuit Pathways" }), h("div", { class: "logon-school", text: t("saver.school") }))),
+    h("main", { class: "sb-hero", id: "main" },
+      h("div", { class: "sb-hero-text" },
+        h("h1", { class: "sb-title", text: t("saver.title") }),
+        h("p", { class: "sb-subtitle", text: t("saver.subtitle") }),
+        h("p", { class: "sb-lead", text: t("saver.lead") }),
+        lidNote,
+        h("button", { class: "pill big default sb-go", type: "button", id: "begin", onclick: begin }, t("saver.begin"))),
+      h("div", { class: "sb-hero-art" }, drawing)),
+    h("img", { class: "bnts-pixels", src: "/arduinopath/img/bnts-pixels.svg", alt: "" })));
+  // the drawing builds itself again now and then
+  playBuild(drawing);
+  const again = setInterval(() => { if (drawing.isConnected) playBuild(drawing); else clearInterval(again); }, 16_000);
+  // say what the real bin is doing
+  const stop = onBin((e) => {
+    if (!lidNote.isConnected) return stop();
+    if (e.line === "LID OPEN") lidNote.textContent = t("saver.lidOpen");
+    if (e.line === "LID CLOSED") lidNote.textContent = "";
+  });
+  root.querySelector("#begin")?.focus();
+}
+
+/** Students build the bin, and learn systems thinking: open and closed loops. */
+export async function buildScreen(root, { next, onExit }) {
+  const drawing = await binDrawing();
+  const steps = h("ol", { class: "build-steps" }, [1, 2, 3, 4, 5, 6].map((n) => h("li", { text: t(`build.part.${n}`) })));
+  frame(root, {
+    step: "build", onExit,
+    body: vistaWindow(t("build.window"), { cls: "sb-wide" },
+      h("div", { class: "sb-split" },
+        h("section", { class: "build-art", "aria-label": t("build.heading") },
+          drawing,
+          steps,
+          h("button", { class: "btn", type: "button", id: "replay", onclick: () => run() }, icon("run"), t("build.replay"))),
+        h("section", { class: "sb-words" },
+          h("h1", { class: "sb-heading", text: t("build.heading") }),
+          h("p", { text: t("build.body") }),
+          h("p", { text: t("build.systems") }),
+          loops())),
+      h("div", { class: "sb-actions" }, h("button", { class: "btn default", type: "button", id: "next", onclick: next }, t("build.next")))),
+  });
+  // light up each part's name as it arrives (the animation's timing: 7 s, parts 0.77 s apart)
+  async function run() {
+    playBuild(drawing);
+    const items = [...steps.children];
+    items.forEach((li) => li.classList.remove("on", "seen"));
+    for (let i = 0; i < items.length; i++) {
+      await sleep(i === 0 ? 450 : 770);
+      if (!steps.isConnected) return;
+      items.forEach((li, j) => li.classList.toggle("on", j === i));
+      items[i].classList.add("seen");
+    }
+  }
+  run();
+}
+
+/** Open and closed loops, drawn as Vista group boxes. */
+function loops() {
+  const box = (cls, title, text) => h("div", { class: ["loop-box", cls] }, h("b", { text: title }), h("span", { text }));
+  const arrow = () => h("span", { class: "loop-arrow", "aria-hidden": "true", text: "→" });
+  const row = (kind, input, inputSub) => h("fieldset", { class: ["groupbox", "loop-row", kind] },
+    h("legend", { text: t(`build.${kind}.name`) }),
+    h("div", { class: "loop-chain" },
+      box("in", t(input), t(inputSub)), arrow(), box("pro", t("build.pro"), t("build.pro.sub")), arrow(), box("out", t("build.out"), t("build.out.sub"))),
+    h("p", { class: "loop-note", text: t(`build.${kind}.note`) }));
+  return h("div", { class: "loops" },
+    row("open", "build.open.in", "build.open.in.sub"),
+    row("closed", "build.closed.in", "build.closed.in.sub"));
+}
+
+/** What Circuit Pathways is. */
+export function pathwaysScreen(root, { next, onExit }) {
+  const card = (iconName, n, extra = null) => h("fieldset", { class: "groupbox sb-feature" },
+    h("legend", {}, icon(iconName), h("span", { text: t(`pathways.f${n}.title`) })),
+    h("p", { text: t(`pathways.f${n}.text`) }), extra);
+  const boards = t("pathways.boards").split(",").map((b) => b.trim()).filter(Boolean);
+  frame(root, {
+    step: "pathways", onExit,
+    body: vistaWindow(t("pathways.window"), { cls: "sb-wide" },
+      h("h1", { class: "sb-heading", text: t("pathways.heading") }),
+      h("p", { class: "sb-big", text: t("pathways.body") }),
+      h("div", { class: "sb-features" },
+        card("user", 1),
+        card("users", 2),
+        card("board", 3, h("ul", { class: "sb-boards" }, boards.map((b) => h("li", { text: b }))))),
+      h("div", { class: "sb-actions" },
+        h("button", { class: "btn default", type: "button", id: "next", onclick: next }, t("pathways.explore")))),
+  });
+  root.querySelector("#next")?.focus();
+}
+
+/** Where the smart bin goes next. */
+export function moreScreen(root, { finish, onExit }) {
+  const card = (key) => h("fieldset", { class: ["groupbox", "sb-more", key] },
+    h("legend", { text: t(`more.${key}.board`) }),
+    h("h3", { text: t(`more.${key}.title`) }),
+    h("p", { text: t(`more.${key}.text`) }));
+  frame(root, {
+    step: "more", onExit,
+    body: vistaWindow(t("more.window"), { cls: "sb-wide" },
+      h("h1", { class: "sb-heading", text: t("more.heading") }),
+      h("p", { class: "sb-big", text: t("more.body") }),
+      h("div", { class: "sb-mores" }, ["mb", "ar", "esp", "pi"].map(card)),
+      h("div", { class: "sb-actions" },
+        h("button", { class: "btn default", type: "button", id: "finish", onclick: finish }, t("more.finish")))),
+  });
+  root.querySelector("#finish")?.focus();
+}

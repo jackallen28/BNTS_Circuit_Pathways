@@ -1,7 +1,6 @@
 // ArduinoPath's web app: starts up, signs in the student from the start screen (no login), then shows the right
 // screen for the address (#/projects, #/project/<id>, #/freeplay).
 
-import "/shared/smartbin-bar.js";
 import { api, storageIsTemporary } from "./api.js";
 import { takePiFromUrl, adoptPiId } from "/shared/thispi.js";
 import { readDevice, takePendingHelp, signInDevice, getReturn, boardById, startUrl } from "/shared/device.js";

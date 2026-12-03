@@ -32,6 +32,7 @@ import (
 	"circuitpathways/internal/courses"
 	"circuitpathways/internal/pilink"
 	"circuitpathways/internal/server"
+	"circuitpathways/internal/showcase"
 )
 
 // Version and Commit are set at build time: -ldflags "-X main.Version=1.2.3 -X main.Commit=abc1234".
@@ -55,7 +56,8 @@ func main() {
 	dataDir := flag.String("data", env("CIRCUITPATHWAYS_DATA", defaultData), "where the Pi's key and the courses students added are kept")
 	toolsDir := flag.String("tools", env("TOOLS_DIR", "/opt/circuitpathways"), "folder with the Arduino tools installed by -setup")
 	systemCourses := flag.String("system-courses", env("CP_SYSTEM_COURSES", ""), "courses for every student on this Pi, copied in by whoever looks after it (default: DATA/system-courses)")
-	edition := flag.String("edition", env("CP_EDITION", ""), `"smartbin" runs the Smart Bin beta app (locked down: only the LED and smart bin projects); default is the full Circuit Pathways`)
+	edition := flag.String("edition", env("CP_EDITION", ""), `"smartbin" runs the Smart Bin showcase (a guided tour of Circuit Pathways with a real smart bin); default is the full Circuit Pathways`)
+	binPort := flag.String("bin", env("CP_BIN_PORT", ""), "Smart Bin showcase: the bin's USB serial port (default: look for one), or \"fake\" for a pretend bin")
 	version := flag.Bool("version", false, "print the version and stop")
 	setup := flag.Bool("setup", false, "install arduino-cli, the board cores and libraries into -tools, then stop")
 	warm := flag.Bool("warm", false, "after -setup, compile once for every board so the first upload isn't slow")
@@ -78,7 +80,7 @@ func main() {
 		}
 		return
 	}
-	if err := serve(log, options{addr: *addr, data: *dataDir, tools: *toolsDir, dev: *dev, systemCourses: *systemCourses, shared: truthy(os.Getenv("CP_SHARED")), edition: *edition}); err != nil {
+	if err := serve(log, options{addr: *addr, data: *dataDir, tools: *toolsDir, dev: *dev, systemCourses: *systemCourses, shared: truthy(os.Getenv("CP_SHARED")), edition: *edition, binPort: *binPort}); err != nil {
 		log.Error("Circuit Pathways couldn't start", "err", err)
 		os.Exit(1)
 	}
@@ -88,6 +90,7 @@ type options struct {
 	addr, data, tools string
 	systemCourses     string // "" = DATA/system-courses
 	edition           string // "" or "smartbin"
+	binPort           string // the showcase bin's serial port ("" = look; "fake")
 	shared            bool   // many students (each with their own login) use this Pi
 	dev               bool
 }
@@ -141,6 +144,17 @@ func serve(log *slog.Logger, o options) error {
 		log.Error("a course couldn't be used", "problem", p.Error())
 	}
 	cfg := server.Config{Site: circuitpathways.Site(), Catalogue: cat, Courses: mgr, Version: Version, Commit: Commit, Log: log, Edition: o.edition}
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	if o.edition == courses.EditionSmartBin {
+		// the showcase's link to the bin's Arduino (with -dev and no port given: a pretend bin)
+		port := o.binPort
+		if port == "" && o.dev {
+			port = "fake"
+		}
+		cfg.Bin = showcase.New(showcase.Options{Port: port, Log: log})
+		go cfg.Bin.Run(ctx)
+	}
 	if host, err := os.Hostname(); err == nil {
 		cfg.Name = strings.ToLower(strings.Split(host, ".")[0])
 	}
@@ -169,8 +183,6 @@ func serve(log *slog.Logger, o options) error {
 		log.Warn("no board tools: uploading to Arduino and ESP boards won't work until they are installed (circuitpathways tools install)", "err", err)
 	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
 	srv := &http.Server{
 		Addr: o.addr, Handler: server.New(cfg),
 		ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second,

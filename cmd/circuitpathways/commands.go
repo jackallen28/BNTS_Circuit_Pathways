@@ -21,6 +21,9 @@ const commandHelp = `circuitpathways commands:
   version                              the version of this program ("circuitpathways 3.0.0")
   doctor [-json]                       is this Pi healthy? (exit 0: yes, 1: something needs attention)
   tools status [-tools DIR] [-json]    which families of boards can be uploaded to (avr, esp8266, esp32)
+  showcase flash [-port P] [-board uno] put the Smart Bin showcase program on the bin's Arduino (run as root)
+  showcase status                      is the showcase bin connected and running its program? (exit 0: yes)
+  showcase firmware                    print the showcase program (to read it, or upload it another way)
   tools install [-families avr,esp32]  install the board tools for those families (adds to what is there; needs
         [-tools DIR] [-warm]           the internet; restarts the service afterwards. Run as root)
   pi-key [-data DIR]                   this Pi's own Pi Link key (made the first time)
@@ -38,6 +41,8 @@ func command(name string, args []string) error {
 	asJSON := fs.Bool("json", false, "doctor and tools status: machine-readable output")
 	warm := fs.Bool("warm", false, "tools install: compile once for each board afterwards")
 	noRestart := fs.Bool("no-restart", false, "tools install: don't restart the service afterwards")
+	port := fs.String("port", "", "showcase flash: the bin's USB serial port (default: the first one found)")
+	boardName := fs.String("board", "uno", "showcase flash: uno or mega")
 	key := fs.String("key", "", "pi-installer: the Pi's key")
 	// flags may come before or after the words
 	var words []string
@@ -65,6 +70,8 @@ func command(name string, args []string) error {
 		return nil
 	case "doctor":
 		return doctor(*serverURL, *data, *tools, *asJSON)
+	case "showcase":
+		return showcaseCommand(words, *port, *tools, *serverURL, *boardName)
 	case "tools":
 		if len(words) == 0 || (words[0] != "install" && words[0] != "status") {
 			return errors.New("usage: circuitpathways tools install [-families avr,esp8266,esp32] | tools status [-json]")

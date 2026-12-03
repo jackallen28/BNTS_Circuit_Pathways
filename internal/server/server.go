@@ -7,6 +7,7 @@
 package server
 
 import (
+	"circuitpathways/internal/showcase"
 	"context"
 	"encoding/json"
 	"errors"
@@ -50,8 +51,10 @@ type Config struct {
 	PiID string
 	// Name is what the Pi calls itself (for the pages).
 	Name string
-	// Edition is "" for Circuit Pathways, or "smartbin" for the Smart Bin beta app (locked down: its own start screen).
+	// Edition is "" for Circuit Pathways, or "smartbin" for the Smart Bin showcase (locked down: its own screens).
 	Edition string
+	// Bin is the Smart Bin showcase's link to the bin's Arduino (nil: no showcase routes).
+	Bin *showcase.Bin
 }
 
 // Server is the http.Handler.
@@ -103,6 +106,7 @@ func New(cfg Config) *Server {
 	mux.HandleFunc("GET /api/info", s.handleInfo)
 	mux.HandleFunc("POST /api/compile", s.handleCompile)
 	s.courseRoutes(mux)
+	s.showcaseRoutes(mux)
 	s.piRoutes(mux)
 	mux.HandleFunc("GET /arduinopath/data/catalogue.json", s.handleCatalogue)
 	mux.HandleFunc("GET /arduinopath/data/projects/{id}", s.handleProject)
@@ -111,7 +115,7 @@ func New(cfg Config) *Server {
 	})
 	s.site = s.staticHandler()
 	if s.Edition == courses.EditionSmartBin {
-		// the Smart Bin beta has its own start screen: the Pi's front door goes there
+		// the Smart Bin showcase has its own start screen: the Pi's front door goes there
 		mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/smartbin/", http.StatusFound) })
 	}
 	mux.Handle("/", s.site)

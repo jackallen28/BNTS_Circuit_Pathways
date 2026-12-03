@@ -72,9 +72,20 @@ func doctor(server, data, tools string, asJSON bool) error {
 				add("this Pi's ID", true, info.PiID)
 			}
 		}
-		want := 5 // the Smart Bin beta has three courses (one for each microcontroller)
+		want := 5 // the Smart Bin showcase has three courses (one for each microcontroller)
 		if info.Smart {
 			want = 3
+			var st struct {
+				Connected, Firmware bool
+				Port, Mode, Problem string
+			}
+			if b, err := get("/api/showcase/status"); err != nil || json.Unmarshal(b, &st) != nil {
+				add("showcase bin", false, "the showcase link didn't answer")
+			} else if st.Connected && st.Firmware {
+				add("showcase bin", true, "connected on "+st.Port+", running the showcase program ("+st.Mode+")")
+			} else {
+				add("showcase bin", false, st.Problem)
+			}
 		}
 		var list struct {
 			Courses []struct {

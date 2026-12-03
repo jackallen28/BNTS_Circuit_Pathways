@@ -3,8 +3,8 @@
 #
 #   First time, on a fresh Pi (needs the internet):
 #     curl -fsSL https://raw.githubusercontent.com/jackallen28/BNTS_Circuit_Pathways/main/tools/update.sh | sudo bash
-#   Smart Bin beta, with only the board tools it needs:
-#     curl -fsSL https://raw.githubusercontent.com/jackallen28/BNTS_Circuit_Pathways/main/tools/update.sh | sudo CP_EDITION=smartbin CP_FAMILIES=avr,esp32 bash
+#   Smart Bin showcase, with only the Arduino tools it needs:
+#     curl -fsSL https://raw.githubusercontent.com/jackallen28/BNTS_Circuit_Pathways/main/tools/update.sh | sudo CP_EDITION=smartbin CP_FAMILIES=avr bash
 #   After that, to update:      sudo circuitpathways update
 #   Check without changing:     circuitpathways update --check
 #   A particular version:       sudo circuitpathways update 3.1.0

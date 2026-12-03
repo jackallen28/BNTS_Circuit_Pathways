@@ -1,0 +1,14 @@
+/* Made by tools/step_to_svg.py from the bin's CAD model: don't edit by hand. */
+.bin-build .part { animation-duration: 7s; animation-timing-function: cubic-bezier(.2,.75,.25,1); animation-fill-mode: both; animation-iteration-count: 1; }
+.bin-build.play .part-floor { animation-name: build-floor; }
+@keyframes build-floor { 0%, 4% { transform: translate(0px, 139px); opacity: 0; } 6% { opacity: 1; } 12%, 100% { transform: none; opacity: 1; } }
+.bin-build.play .part-right { animation-name: build-right; }
+@keyframes build-right { 0%, 37% { transform: translate(172px, 67px); opacity: 0; } 39% { opacity: 1; } 45%, 100% { transform: none; opacity: 1; } }
+.bin-build.play .part-left { animation-name: build-left; }
+@keyframes build-left { 0%, 26% { transform: translate(-172px, -67px); opacity: 0; } 28% { opacity: 1; } 34%, 100% { transform: none; opacity: 1; } }
+.bin-build.play .part-front { animation-name: build-front; }
+@keyframes build-front { 0%, 48% { transform: translate(-150px, 92px); opacity: 0; } 50% { opacity: 1; } 56%, 100% { transform: none; opacity: 1; } }
+.bin-build.play .part-back { animation-name: build-back; }
+@keyframes build-back { 0%, 15% { transform: translate(137px, -84px); opacity: 0; } 17% { opacity: 1; } 23%, 100% { transform: none; opacity: 1; } }
+.bin-build.play .part-lid { animation-name: build-lid; }
+@keyframes build-lid { 0%, 59% { transform: translate(0px, -200px); opacity: 0; } 61% { opacity: 1; } 67%, 100% { transform: none; opacity: 1; } }

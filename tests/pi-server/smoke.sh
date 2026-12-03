@@ -111,7 +111,7 @@ cp "$WORK/pkg/circuitpathways-linux-$ARCH" "$WORK/pkg/install.sh" "$WORK/pkg2/"
 CP_PREFIX="$WORK/root2" CP_MACHINE="$M" CP_TOOLS=no CP_EDITION=smartbin CP_NAME="Bin Pi" bash "$WORK/pkg2/install.sh" > "$WORK/install2.log" 2>&1 || { cat "$WORK/install2.log"; exit 1; }
 grep -q "^CP_EDITION=smartbin" "$WORK/root2/etc/default/circuitpathways"
 grep -q "Environment=CP_EDITION=smartbin" "$WORK/root2/etc/systemd/system/circuitpathways.service"
-grep -q "^Name=Smart Bin (beta)" "$WORK/root2/usr/share/applications/circuitpathways.desktop"
+grep -q "^Name=Smart Bin showcase" "$WORK/root2/usr/share/applications/circuitpathways.desktop"
 [[ ! -e "$WORK/root2/etc/xdg/autostart/circuitpathways.desktop" ]] || { echo "the Smart Bin beta would open by itself at login" >&2; exit 1; }
 grep -q "^CP_AUTOSTART=no" "$WORK/root2/etc/default/circuitpathways"
 [[ "$(cat "$WORK/root2/etc/circuitpathways-pi.edition")" == smartbin ]]

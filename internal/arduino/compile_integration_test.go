@@ -77,3 +77,24 @@ func TestCompileEveryBoardForReal(t *testing.T) {
 		})
 	}
 }
+
+// The Smart Bin showcase program compiles for the Uno with the real compiler (CI's compile job).
+func TestShowcaseFirmwareCompilesForReal(t *testing.T) {
+	dir := os.Getenv("CIRCUITPATHWAYS_TOOLS")
+	if dir == "" {
+		t.Skip("set CIRCUITPATHWAYS_TOOLS to a folder made by `circuitpathways -setup` to run this")
+	}
+	tools, err := arduino.InstalledTools(dir, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	defer cancel()
+	res, arts, err := tools.Compile(ctx, circuitpathways.ShowcaseFirmware, "arduino:avr:uno", nil)
+	if err != nil || !res.OK {
+		t.Fatalf("the showcase program doesn't compile: %v\n%s", err, res.Output)
+	}
+	if len(arts) != 1 || len(arts[0].Data) == 0 {
+		t.Fatalf("want one file to upload, got %+v", arts)
+	}
+}

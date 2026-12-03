@@ -166,7 +166,7 @@ the same way with no download first:
 curl -fsSL https://raw.githubusercontent.com/jackallen28/BNTS_Circuit_Pathways/main/tools/update.sh | sudo bash
 ```
 
-(Settings go before `bash`: `... | sudo CP_EDITION=smartbin CP_FAMILIES=avr,esp32 bash`.) The Pi must be on the internet while it updates. Or, as before: unpack a
+(Settings go before `bash`: `... | sudo CP_EDITION=smartbin CP_FAMILIES=avr bash`.) The Pi must be on the internet while it updates. Or, as before: unpack a
 download and run `sudo bash install.sh` again.
 
 **Troubleshooting**

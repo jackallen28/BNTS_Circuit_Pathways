@@ -380,6 +380,15 @@ func (e *Env) Check(ctx context.Context, boards []Board) ([]Result, error) {
 }
 
 // run runs arduino-cli with this folder's settings and returns its output.
+// Upload compiles a sketch folder and uploads it to the board on port (for example the showcase program onto the
+// Smart Bin's Arduino). The tools for the board's family must be installed.
+func (e *Env) Upload(ctx context.Context, sketchDir, fqbn, port string) (string, error) {
+	if !e.HasFamily(FamilyOf(fqbn)) {
+		return "", fmt.Errorf("%w (%s)", ErrFamilyNotInstalled, FamilyOf(fqbn))
+	}
+	return e.run(ctx, "compile", "--fqbn", fqbn, "--upload", "--port", port, sketchDir)
+}
+
 func (e *Env) run(ctx context.Context, args ...string) (string, error) {
 	args = append([]string{"--config-file", e.ConfigFile(), "--no-color"}, args...)
 	cmd := exec.CommandContext(ctx, e.CLI(), args...)

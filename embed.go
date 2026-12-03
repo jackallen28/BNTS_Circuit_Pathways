@@ -16,6 +16,11 @@ var contentFiles embed.FS
 //go:embed content/courses
 var courseFiles embed.FS
 
+// ShowcaseFirmware is the Smart Bin showcase program for the bin's Arduino Uno (firmware/smartbin_showcase).
+//
+//go:embed firmware/smartbin_showcase/smartbin_showcase.ino
+var ShowcaseFirmware string
+
 // Courses is the courses that come with the program (the content/courses folder).
 func Courses() fs.FS { return sub(courseFiles, "content/courses") }
 

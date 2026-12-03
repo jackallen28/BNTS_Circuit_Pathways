@@ -1,7 +1,9 @@
 package server
 
 import (
+	"bufio"
 	"bytes"
+	"circuitpathways/internal/showcase"
 	"context"
 	"encoding/json"
 	"io/fs"
@@ -10,6 +12,7 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"circuitpathways"
 	"circuitpathways/internal/arduino"
@@ -403,5 +406,86 @@ func TestSmartBinEdition(t *testing.T) {
 	o.ServeHTTP(w, httptest.NewRequest("GET", "/", nil))
 	if w.Code != 200 || !strings.Contains(w.Body.String(), "home") {
 		t.Errorf("the ordinary front door: %d %q", w.Code, w.Body.String())
+	}
+}
+
+// The Smart Bin showcase: the page switches the bin's test and hears what the bin says, through the program (never
+// the browser's own serial port).
+func TestShowcaseLink(t *testing.T) {
+	cat, _ := content.Load(circuitpathways.Content())
+	bin := showcase.New(showcase.Options{Port: "fake"})
+	s := httptest.NewServer(New(Config{Site: fstest.MapFS{"index.html": {Data: []byte("x")}}, Catalogue: cat, Bin: bin, Edition: "smartbin"}))
+	defer s.Close()
+	get := func(path string) map[string]any {
+		res, err := http.Get(s.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var m map[string]any
+		json.NewDecoder(res.Body).Decode(&m)
+		return m
+	}
+	if st := get("/api/showcase/status"); st["connected"] != true || st["firmware"] != true || st["mode"] != "demo" {
+		t.Fatalf("status: %v", st)
+	}
+	// listen first
+	req, _ := http.NewRequest("GET", s.URL+"/api/showcase/events", nil)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	if ct := res.Header.Get("Content-Type"); ct != "text/event-stream" {
+		t.Fatalf("content type %q", ct)
+	}
+	lines := make(chan string, 64)
+	go func() {
+		sc := bufio.NewScanner(res.Body)
+		for sc.Scan() {
+			lines <- sc.Text()
+		}
+		close(lines)
+	}()
+	send := func(path string, body any) int {
+		b, _ := json.Marshal(body)
+		r, _ := http.NewRequest("POST", s.URL+path, bytes.NewReader(b))
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set(headerName, "1")
+		res, err := http.DefaultClient.Do(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		return res.StatusCode
+	}
+	if code := send("/api/showcase/mode", map[string]string{"mode": "led"}); code != 200 {
+		t.Fatalf("mode: %d", code)
+	}
+	if code := send("/api/showcase/pretend", map[string]string{"line": "BUTTON DOWN"}); code != 204 {
+		t.Fatalf("pretend: %d", code)
+	}
+	if code := send("/api/showcase/mode", map[string]string{"mode": "party"}); code != 400 {
+		t.Errorf("a bad mode: %d", code)
+	}
+	want := map[string]bool{`"line":"MODE LED"`: false, `"line":"LED ON"`: false}
+	timeout := time.After(5 * time.Second)
+	for !want[`"line":"MODE LED"`] || !want[`"line":"LED ON"`] {
+		select {
+		case l := <-lines:
+			for k := range want {
+				if strings.Contains(l, k) {
+					want[k] = true
+				}
+			}
+		case <-timeout:
+			t.Fatalf("the page didn't hear the bin: %v", want)
+		}
+	}
+	// the ordinary edition has no showcase routes
+	o := httptest.NewServer(New(Config{Site: fstest.MapFS{"index.html": {Data: []byte("x")}}, Catalogue: cat}))
+	defer o.Close()
+	if res, _ := http.Get(o.URL + "/api/showcase/status"); res.StatusCode != 404 {
+		t.Errorf("Circuit Pathways shouldn't have the showcase: %d", res.StatusCode)
 	}
 }

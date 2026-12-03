@@ -19,7 +19,7 @@
 #   CP_RUN=no         PiPath can control the pins, but can't run students' Python programs on this Pi
 #   CP_NAME="Pi 7"    a label for this Pi (no student names)
 #   CP_SHARED=yes     many students (each with their own login) share this Pi: Reset never deletes course files
-#   CP_EDITION=smartbin   the Smart Bin beta: a locked-down full-screen app with only the LED and smart bin projects
+#   CP_EDITION=smartbin   the Smart Bin showcase: a full-screen guided tour of Circuit Pathways with a real smart bin
 #                     (asks for no name; Arduino, ESP or Raspberry Pi; docs/smartbin.md). It is a desktop icon: it
 #                     doesn't open by itself (CP_AUTOSTART=yes would make it)
 #   CP_DIALOUT=no     don't add the Pi's existing users to the "dialout" group (USB boards). A classroom system that
@@ -57,7 +57,7 @@ FAMILIES="${CP_FAMILIES:-all}"
 EDITION="${CP_EDITION:-}"
 [[ "$EDITION" == "" || "$EDITION" == smartbin ]] || die "CP_EDITION must be smartbin, or left out (it is '$EDITION')"
 export CP_EDITION="$EDITION"
-# The Smart Bin beta is an icon on the desktop beside the Pi's other apps: it never opens by itself.
+# The Smart Bin showcase is an icon on the desktop beside the Pi's other apps: it never opens by itself.
 [[ -z "$EDITION" ]] || export CP_AUTOSTART="${CP_AUTOSTART:-no}"
 NAME="${CP_NAME:-$(hostname)}"
 if [[ "$PACKAGED" == yes ]]; then
@@ -176,6 +176,7 @@ After=network.target
 User=circuitpathways
 EnvironmentFile=-/etc/default/circuitpathways
 ${EDITION:+Environment=CP_EDITION=$EDITION
+SupplementaryGroups=dialout
 }ExecStart=$APP -addr 127.0.0.1:$PORT -data /var/lib/circuitpathways $TOOLFLAG
 Restart=always
 RestartSec=3
@@ -213,6 +214,16 @@ if [[ -z "$ROOT" && "$DIALOUT" == yes ]]; then
     u="$(stat -c %U "$h")"
     id "$u" >/dev/null 2>&1 && usermod -a -G dialout "$u" 2>/dev/null || true
   done
+fi
+
+# The Smart Bin showcase: put its program on the bin's Arduino now, if the Arduino tools are here and it is plugged in.
+if [[ -z "$ROOT" && "$EDITION" == smartbin ]]; then
+  if [[ -f /opt/circuitpathways/installed.json ]] && ls /dev/ttyACM* /dev/ttyUSB* >/dev/null 2>&1; then
+    say "Putting the showcase program on the bin's Arduino"
+    "$APP" showcase flash -tools /opt/circuitpathways || printf '\nNote: the showcase program could not be put on the Arduino. Try again with:  sudo circuitpathways showcase flash\n'
+  else
+    printf '\nNote: plug the bin'"'"'s Arduino into the Pi, then put the showcase program on it with:  sudo circuitpathways showcase flash\n'
+  fi
 fi
 
 printf '\n=====================================================\n'
