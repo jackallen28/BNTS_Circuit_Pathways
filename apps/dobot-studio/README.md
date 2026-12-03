@@ -653,8 +653,9 @@ Tick **Showcase mode** on the Setup tab's last step (or on the Match tab). You g
 it is finished the program goes **full screen**. (Already set up? Press **Start the showcase**.) It needs a mat with an X bank and
 an O bank (the compact, small, paper and A3 mats), both banks loaded, the camera on and the arm homed.
 
-- **The screensaver.** The school's own logo (its staircase of squares, shimmering, with Banyule Nillumbik Tech School beside it),
-  circuit traces with pulses of light, and X and O floating behind. A little game plays itself on the page, and it says
+- **The screensaver.** **BNTS** in big, solid letters that drop in, bounce and shine, with the school's squares sparkling around them and
+  *Banyule Nillumbik Tech School* underneath, circuit traces with pulses of light, and X and O floating behind. A cross and a nought hop beside
+  the button, and ripples spread out from it. A little game plays itself on the page, and it says
   **Move a piece when you are ready to play**. The program's own window is put away, so only the showcase is on the screen.
 - **The player moves first.** The camera only has to see *which circle got covered*. Wherever on the circle the piece lands is
   fine, and a hand passing over for a moment is ignored. The mark the player takes from its bank is theirs, and the Dobot plays

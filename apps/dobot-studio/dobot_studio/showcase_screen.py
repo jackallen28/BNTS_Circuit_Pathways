@@ -22,7 +22,7 @@ PIECE_COLOURS = {X: ("#ffb547", "#ffe3a3", "#a85f0a"), O: ("#35e0d0", "#d2fff9",
 FRAME_MS = 33
 
 # The school logo's squares: (column, row, colour). The staircase of the real logo, in its real colours.
-LOGO_SQUARES = (
+SCHOOL_SQUARES = (
     (1, 0, LTEAL), (3, 0, PURPLE), (5, 0, LILAC), (7, 0, TEAL),
     (0, 1, TEAL), (2, 1, TEAL2), (4, 1, "#c3b2d6"), (6, 1, TEAL2),
     (1, 2, LLILAC), (1, 3, LPURPLE),
@@ -73,6 +73,7 @@ class ShowcaseScreen:
         self.floaters, self.paths, self.confetti, self.rain = [], [], [], []
         self.pop = {}                 # when each piece appeared on the board, so it can pop in
         self.fonts = {}
+        self.pixels = []
         self.frame_id = None
         self.last = monotonic()
         self.shown = False
@@ -359,33 +360,56 @@ class ShowcaseScreen:
             self.piece(f["mark"], f["x"] * w, f["y"] * h, f["size"] * h, fade=0.8, back=NIGHT_BOTTOM)
 
     # ---- the school logo
-    def _logo(self, cx, cy, cell, now):
-        """The school's logo: its staircase of squares, then BANYULE NILLUMBIK / TECH SCHOOL. The squares shimmer."""
+    def _logo(self, cx, cy, size, now):
+        """BNTS in big, chunky, solid letters. They drop in one after another, bounce, and a shine sweeps across them, with
+        pixel squares in the school's colours sparkling around. 'Banyule Nillumbik Tech School' is spelt out underneath."""
         canvas = self.canvas
-        small, big = cell * 0.62, cell * 1.12
-        gap = cell * 0.7
-        mark_w = 8 * cell
-        text_w = max(self.measure("BANYULE NILLUMBIK", small * 0.78), self.measure("TECH SCHOOL", big))
-        left = cx - (mark_w + gap + text_w) / 2
-        top = cy - 2 * cell
-        wave = (now * 1.6) % 14
-        for column, row, base in LOGO_SQUARES:
-            x, y = left + column * cell, top + row * cell
-            pop = 0.9 + 0.05 * math.sin(now * 2 + column * 0.8 + row * 1.1)
-            lit = max(0.0, 1 - abs(wave - (column + row * 1.3)) / 2.2)
-            pad = cell * (1 - pop) / 2 + cell * 0.04
-            tone = colour(base, "#ffffff", 0.5 * lit)
-            canvas.create_rectangle(x + pad + cell * 0.04, y + pad + cell * 0.06, x + cell - pad + cell * 0.04,
-                                    y + cell - pad + cell * 0.06, fill=colour(base, NIGHT_TOP, 0.55),
+        letters = "BNTS"
+        gap = size * 0.07
+        widths = [self.measure(letter, size) for letter in letters]
+        total = sum(widths) + gap * (len(letters) - 1)
+        x = cx - total / 2
+        cycle = now % 14.0
+        depth = max(4, int(size * 0.075))
+        sweep = ((now * 0.8) % 3.2) - 0.8
+        for index, letter in enumerate(letters):
+            lx = x + widths[index] / 2
+            x += widths[index] + gap
+            arrive = index * 0.22
+            if cycle < arrive:
+                continue
+            progress = (cycle - arrive) / 0.7
+            drop = (1 - ease_out_back(progress)) * -size * 1.1 if progress < 1 else 0.0
+            hop = math.sin(now * 2.4 + index * 0.8) * size * 0.025 if progress >= 1 else 0.0
+            ly = cy + drop + hop
+            shine = max(0.0, 1 - abs(sweep - index) / 0.9)
+            options = {"text": letter, "font": self.font(size), "anchor": "center", "tags": "dyn"}
+            for step in range(depth, 0, -1):                       # the chunky edge, in purple, like a block of the letter
+                canvas.create_text(lx + step * 0.9, ly + step * 1.1, fill=colour("#2a1448", PURPLE, 1 - step / depth * 0.55),
+                                   **options)
+            for dx, dy in ((-3, -3), (3, -3), (-3, 3), (3, 3)):      # a teal rim round the face
+                canvas.create_text(lx + dx, ly + dy, fill=TEAL, **options)
+            canvas.create_text(lx, ly, fill=colour("#ffffff", "#bff7fa", 1 - shine * 0.9) if shine else "#ffffff", **options)
+        # the squares of the school's logo, sparkling round the letters
+        if not self.pixels:
+            rng = random.Random(5)
+            self.pixels = [{"x": rng.uniform(-0.62, 0.62), "y": rng.uniform(-0.75, 0.75), "size": rng.uniform(0.07, 0.17),
+                            "phase": rng.uniform(0, 6.3), "tone": rng.choice((TEAL, TEAL2, LTEAL, PURPLE, LILAC, LLILAC)),
+                            "speed": rng.uniform(0.6, 1.6)} for _ in range(26)]
+        for pixel in self.pixels:
+            twinkle = 0.5 + 0.5 * math.sin(now * pixel["speed"] * 2 + pixel["phase"])
+            px = cx + pixel["x"] * total * 1.15
+            py = cy + pixel["y"] * size - math.sin(now * 0.7 + pixel["phase"]) * size * 0.04
+            if abs(px - cx) < total / 2 + size * 0.05 and (abs(py - cy) < size * 0.55 or abs(py - cy - size * 0.74) < size * 0.14):
+                continue                                           # not over the letters or the words under them
+            half = pixel["size"] * size * (0.45 + 0.55 * twinkle)
+            canvas.create_rectangle(px - half, py - half, px + half, py + half, fill=colour(NIGHT_BOTTOM, pixel["tone"], 0.35 + 0.65 * twinkle),
                                     outline="", tags="dyn")
-            canvas.create_rectangle(x + pad, y + pad, x + cell - pad, y + cell - pad, fill=tone, outline="", tags="dyn")
-            canvas.create_rectangle(x + pad, y + pad, x + cell - pad, y + pad + (cell - 2 * pad) * 0.34,
-                                    fill=colour(tone, "#ffffff", 0.28), outline="", tags="dyn")
-        tx = left + mark_w + gap
-        canvas.create_text(tx, cy - cell * 0.55, text="BANYULE NILLUMBIK", anchor="w", fill=LILAC,
-                           font=self.font(small * 0.78), tags="dyn")
-        canvas.create_text(tx, cy + cell * 0.55, text="TECH SCHOOL", anchor="w", fill="#ffffff", font=self.font(big),
-                           tags="dyn")
+        words = "BANYULE  NILLUMBIK  TECH  SCHOOL"
+        reveal = min(1.0, max(0.0, (cycle - 1.1) / 1.0))
+        if reveal:
+            canvas.create_text(cx, cy + size * 0.74, text=words, fill=colour(NIGHT_BOTTOM, LILAC, reveal), font=self.font(size * 0.15),
+                               tags="dyn")
 
     # ---- the board
     def _board(self, view, cx, cy, size, now, chosen_ghost=True):
@@ -571,7 +595,7 @@ class ShowcaseScreen:
     # ---- the pages
     def _show_start(self, view, w, h, now, dt):
         self._night_content(w, h, dt)
-        self._logo(w / 2, h * 0.3, h * 0.085, now)
+        self._logo(w / 2, h * 0.3, h * 0.24, now)
         for k in range(3):
             phase = (now * 1.6 - k * 0.25) % 1.0
             r = h * 0.014 * (1 + 0.8 * math.sin(phase * math.pi))
@@ -610,20 +634,30 @@ class ShowcaseScreen:
 
     def _show_attract(self, view, w, h, now, dt):
         self._night_content(w, h, dt)
-        self._logo(w / 2, h * 0.115, h * 0.05, now)
-        self.text(w / 2, h * 0.32, "TIC-TAC-TOE", h * 0.115, "#ffffff", strong=True)
-        self.text(w / 2, h * 0.415, "Can you beat the Dobot?", h * 0.047, LTEAL)
-        self._demo_board(w / 2, h * 0.585, h * 0.2, now)
+        self._logo(w / 2, h * 0.17, h * 0.2, now)
+        self.text(w / 2, h * 0.43, "TIC-TAC-TOE", h * 0.085, "#ffffff", strong=True)
+        self.text(w / 2, h * 0.505, "Can you beat the Dobot?", h * 0.04, LTEAL)
+        self._demo_board(w / 2, h * 0.67, h * 0.17, now)
         pulse = 0.5 + 0.5 * math.sin(now * 3)
         words = view["message"]
-        half = self.measure(words, h * 0.047) / 2 + h * 0.06
-        y = h * 0.8
-        grow = h * 0.012 * pulse
-        self.rounded(w / 2 - half - grow, y - h * 0.045 - grow, w / 2 + half + grow, y + h * 0.045 + grow, h * 0.05,
-                     fill="", outline=colour(NIGHT_BOTTOM, TEAL, 0.35 + 0.4 * pulse), width=3)
+        half = self.measure(words, h * 0.045) / 2 + h * 0.06
+        y = h * 0.855
+        # ripples spreading out from the button, as if it had just been touched
+        for k in range(2):
+            phase = (now * 0.7 + k * 0.5) % 1.0
+            grow = h * 0.07 * phase
+            self.rounded(w / 2 - half - grow, y - h * 0.045 - grow, w / 2 + half + grow, y + h * 0.045 + grow, h * 0.05 + grow,
+                         fill="", outline=colour(NIGHT_BOTTOM, TEAL, 0.6 * (1 - phase)), width=3)
         self.pill(w / 2 - half, y - h * 0.045, w / 2 + half, y + h * 0.045, colour(TEAL2, "#0a6f76", 0.3 + 0.2 * pulse))
-        self.text(w / 2, y, words, h * 0.047, "#ffffff")
-        self.text(w / 2, h * 0.905, view["hint"], h * 0.031, LILAC, bold=False)
+        self.text(w / 2, y, words, h * 0.045, "#ffffff")
+        # a cross and a nought hop on either side, asking to be picked up
+        for side, mark, phase in ((-1, X, 0.0), (1, O, math.pi)):
+            hop = abs(math.sin(now * 3 + phase))
+            self.piece(mark, w / 2 + side * (half + h * 0.09), y - hop * h * 0.04, h * 0.1, back=NIGHT_BOTTOM)
+            self.canvas.create_oval(w / 2 + side * (half + h * 0.09) - h * 0.03 * (1 - hop * 0.4), y + h * 0.045,
+                                    w / 2 + side * (half + h * 0.09) + h * 0.03 * (1 - hop * 0.4), y + h * 0.055,
+                                    fill=colour(NIGHT_BOTTOM, "#000000", 0.5), outline="", tags="dyn")
+        self.text(w / 2, h * 0.945, view["hint"], h * 0.031, LILAC, bold=False)
 
     def _show_player(self, view, w, h, now, dt):
         self._tick_badge(w * 0.5 - self.measure("YOUR TURN", h * 0.12) / 2 - h * 0.1, h * 0.1, h * 0.05, now)
