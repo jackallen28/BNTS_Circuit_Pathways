@@ -39,12 +39,12 @@ id circuitpathways >/dev/null
 [[ "$(circuitpathways version)" == "circuitpathways $VERSION"* ]] || fail "circuitpathways version: $(circuitpathways version)"
 # the same name opens the program for commands (the launcher passes them on)
 circuitpathways tools status | grep -q "No board tools"
-ID="$(cat /var/lib/circuitpathways/this-pi-id)"
+ID="$($SUDO cat /var/lib/circuitpathways/this-pi-id)"
 
 step "upgrade over itself: the Pi keeps its identity, its settings and its system courses"
 echo '{}' | $SUDO tee /var/lib/circuitpathways/system-courses/keep.json >/dev/null
 $SUDO env DEBIAN_FRONTEND=noninteractive dpkg -i --force-depends "$DEB" > /tmp/cp-deb.log 2>&1 </dev/null || { cat /tmp/cp-deb.log; fail "upgrade"; }
-[[ "$(cat /var/lib/circuitpathways/this-pi-id)" == "$ID" ]] || fail "the Pi's ID changed on upgrade"
+[[ "$($SUDO cat /var/lib/circuitpathways/this-pi-id)" == "$ID" ]] || fail "the Pi's ID changed on upgrade"
 [[ -e /var/lib/circuitpathways/system-courses/keep.json ]] || fail "an upgrade removed a system course"
 grep -q '^CP_NAME="BNTS Pi 5 01"' /etc/default/circuitpathways || fail "an upgrade changed the settings"
 
