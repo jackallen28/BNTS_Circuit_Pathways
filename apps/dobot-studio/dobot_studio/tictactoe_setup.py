@@ -18,7 +18,7 @@ from tkinter import messagebox, ttk
 import numpy as np
 
 from .matcalib import MatCalibration, PARK, REST, outer_points
-from .robot import ATTACHMENTS, HEIGHT_MM, Magician, Pose, RobotError, StopUnconfirmed
+from .robot import ATTACHMENTS, HEIGHT_MM, SPEED_PERCENT, Magician, Pose, RobotError, StopUnconfirmed
 from .theme import DARK, GREEN, MUTED, PANEL, PURPLE, RED
 from .tictactoe import BASE_MAT, CELLS, O, SMALL_MAT, SMALL_SUGGESTED_DISTANCE, UNKNOWN, X, describe_slot
 from .tictactoe_vision import explain, lock_view, pixels_per_mm
@@ -121,6 +121,7 @@ class SetupWizard:
         self._build_corners(self.frames[3])
         self._build_check(self.frames[4])
         self._build_pieces(self.frames[PIECES])
+        self._build_ready(self.frames[READY])
         self._show_step()
 
     def _build_camera(self, frame):
@@ -245,6 +246,18 @@ class SetupWizard:
         self.thinner_button.pack(side="right", padx=(0, 4))
         self.paper_button = ui._button(thickness, "Paper", self.paper_tokens)
         self.paper_button.pack(side="right", padx=(0, 4))
+        self._build_speed(frame)
+
+    def _build_speed(self, frame):
+        """The arm's speed, as a share of what the Magician is rated to do. Test pick and Check all points use it."""
+        ui = self.studio
+        row = tk.Frame(frame, bg=PANEL)
+        row.pack(fill="x", pady=(3, 0))
+        text = tk.StringVar(value=self.p.speed_label())
+        self.speed_texts = getattr(self, "speed_texts", []) + [text]
+        ui._label(row, textvariable=text, size=9, fg=DARK, wraplength=190, justify="left").pack(side="left")
+        ttk.Scale(row, from_=SPEED_PERCENT[0], to=SPEED_PERCENT[1], variable=self.p.speed, length=120).pack(side="right")
+        self.p.speed.trace_add("write", lambda *_: text.set(self.p.speed_label()))
 
     def _build_pieces(self, frame):
         ui = self.studio
@@ -258,6 +271,14 @@ class SetupWizard:
             button = ui._button(row, label, lambda key=key: self.nudge_rest(key))
             button.pack(side="left", padx=(0, 3), ipadx=4)
             self.rest_buttons[key] = button
+
+    def _build_ready(self, frame):
+        self._build_speed(frame)
+        tk.Checkbutton(frame, text="Showcase mode: go full screen when the setup is finished", variable=self.p.showcase_mode,
+                       bg=PANEL, activebackground=PANEL, fg=DARK, font=self.studio.theme.font(9), anchor="w",
+                       wraplength=230, justify="left", borderwidth=0, highlightthickness=0).pack(fill="x", pady=(4, 0))
+        self.showcase_button = self.studio._button(frame, "Start the showcase", self.p.start_showcase, "Purple")
+        self.showcase_button.pack(fill="x", pady=(4, 0))
 
     # ---- the state the panel is in
     @property
@@ -314,7 +335,10 @@ class SetupWizard:
     # ---- moving between steps
     def next(self):
         if self.step == READY:
-            self.p.side_tabs.select(self.p.match_tab)
+            if self.p.showcase is not None or self.p.showcase_mode.get():
+                self.p.start_showcase()
+            else:
+                self.p.side_tabs.select(self.p.match_tab)
         elif self.step == PIECES:
             self.finish()
         elif self._ready_to_leave():
@@ -710,7 +734,10 @@ class SetupWizard:
         if self.p.setup_done and self.idle:
             self.step = READY
             self._show_step()
-            self.p.side_tabs.select(self.p.match_tab)
+            if self.p.showcase is not None:
+                self.p.start_showcase()            # the showcase was waiting for the setup to be looked at
+            else:
+                self.p.side_tabs.select(self.p.match_tab)
 
     def reset_setup(self):
         """Begin the whole setup again, keeping the saved copy for a way back or throwing it away."""
@@ -839,7 +866,8 @@ class SetupWizard:
             self.tune_button.pack_forget()
         elif not self.tune_button.winfo_ismapped():
             self.tune_button.pack(side="left", padx=6, after=self.back_button)
-        self.next_button.configure(text={PIECES: "Finish setup  ▶", READY: "Go to Match  ▶"}.get(self.step, "Next  ▶"))
+        self.next_button.configure(text={PIECES: "Finish setup  ▶", READY: "Go to Match  ▶" if p.showcase is None
+                                         else "Back to the showcase  ▶"}.get(self.step, "Next  ▶"))
         ui._set_button(self.next_button, {PIECES: self.pieces_ok and idle, READY: True}.get(self.step, self._ready_to_leave()))
         ui._set_button(self.camera_button, idle)
         self.camera_button.configure(text="Stop camera" if p.camera else "Start camera")
@@ -893,6 +921,8 @@ class SetupWizard:
         elif not p.setup_done:
             self.return_button.pack_forget()
         ui._set_button(self.return_button, self.idle)
+        self.return_button.configure(text="Back to the showcase" if p.showcase is not None else "Back to the game")
+        ui._set_button(self.showcase_button, self.idle and p.setup_done and p.showcase is None)
         ui._set_button(self.reset_setup_button, self.idle)
         undecided = self.step == 0 and p.store.has() and not p.autosave_enabled
         if undecided and not self.saved_banner.winfo_ismapped():

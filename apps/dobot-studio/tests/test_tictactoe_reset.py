@@ -302,15 +302,15 @@ class PhysicalResetTests(unittest.TestCase):
 
     def test_the_pick_depth_and_the_speed_reach_the_arm(self):
         program = self.program(A3_MAT, FINISHED)
-        program.pick_press, program.speed_percent = 2.5, 200.0
-        program.speed.set(200)
+        program.pick_press, program.speed_percent = 2.5, 100.0
+        program.speed.set(100)
         program.ready = True
         program._announce()
         self.assertTrue(self.pump(program, 15, lambda: bool(self.world.moves)))
         pick, drop, rest = self.studio.robot.calls[0]
         source = next(name for name, pose in program.poses.items() if (pose.x, pose.y) == (pick.x, pick.y))
         self.assertAlmostEqual(pick.z, program.poses[source].z - 2.5, places=6, msg="the cup goes 2.5 mm deeper to pick")
-        self.assertEqual(self.studio.robot.speeds[0], {"speed": 50.0, "travel": 120.0})
+        self.assertEqual(self.studio.robot.speeds[0], {"speed": 80.0, "travel": 200.0})
         self.pump(program, 1.0, lambda: not program.busy)
 
     def test_the_new_buttons_and_the_speed_slider_fit_a_720p_screen(self):

@@ -16,7 +16,26 @@ TRANSFER_SEGMENT_MM = 150
 REACH_MM = (130, 310)
 HEIGHT_MM = (-60, 160)
 JOG_LIMIT_MM = 25
-SLOW, QUICK = 25, 60      # tool speeds in mm per second
+SLOW, QUICK = 25, 60      # tool speeds in mm per second, for teaching and the first moves
+# The most the Magician is rated to do on a straight move: its factory settings, which DobotStudio calls 100%. A game
+# is set as a percentage of these (SPEED_PERCENT), so it can never ask for more than the arm can do. The arm's own
+# controller also limits itself, so this is a ceiling and not a promise that every move reaches it.
+MAX_SPEED, MAX_ACCELERATION = 200.0, 200.0          # mm per second, and mm per second per second
+SPEED_PERCENT = (10.0, 100.0)
+DEFAULT_PERCENT = 50.0
+SLOW_SHARE = 0.4          # going down to a piece and up from it goes at this share of the speed of the legs between
+
+
+def speeds_for(percent):
+    """(slow, quick) tool speeds in mm per second for a speed setting in percent of the arm's rating."""
+    percent = min(SPEED_PERCENT[1], max(SPEED_PERCENT[0], float(percent)))
+    quick = MAX_SPEED * percent / 100.0
+    return round(quick * SLOW_SHARE, 2), round(quick, 2)
+
+
+def acceleration_for(speed):
+    """How hard to speed up for a tool speed: gentle when slow, and never more than the arm's rating."""
+    return min(MAX_ACCELERATION, max(40.0, 2.0 * speed))
 SUCTION_TOOL, GRIPPER_TOOL = "Suction cup", "Gripper"
 ATTACHMENTS = (SUCTION_TOOL, GRIPPER_TOOL)
 
@@ -139,8 +158,10 @@ class Magician:
             self._request(QUEUE_FORCE_STOP if command == HOME else QUEUE_STOP, WRITE)
             self._request(QUEUE_CLEAR, WRITE)
             if command == MOVE:
-                self._request(COORDINATE_SPEED, WRITE, struct.pack("<4f", speed, 15, 40, 30))
-                self._request(COMMON_SPEED, WRITE, struct.pack("<2f", 60, 60))
+                # The speed and the acceleration are given in full, and the controller's percentages are left at 100,
+                # so a number here is what the tool does.
+                self._request(COORDINATE_SPEED, WRITE, struct.pack("<4f", speed, 100, acceleration_for(speed), 100))
+                self._request(COMMON_SPEED, WRITE, struct.pack("<2f", 100, 100))
             index, = struct.unpack("<Q", self._request(command, QUEUED_WRITE, params, 8))
             if stop.is_set():
                 raise MotionStopped("Motion stopped.")

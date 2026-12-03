@@ -6,7 +6,7 @@ from time import monotonic
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from .robot import QUICK, SLOW
+from .robot import DEFAULT_PERCENT, MAX_SPEED, SPEED_PERCENT, speeds_for
 from .theme import DARK, MUTED, PANEL, PURPLE, WHITE
 from .tictactoe import (
     CELLS, EMPTY, HARD, LEVELS, O, STANDARD_MAT, UNKNOWN, X, describe_slot,
@@ -47,6 +47,15 @@ class TurnDelay:
             self.since = timestamp
         self.last = timestamp
         return TURN_DELAY - (timestamp - self.since)
+
+
+def saved_speed(data):
+    """The arm speed (percent of its rating) a saved setup asks for. Older setups kept it as a share of a slow base speed,
+    where 100 was normal: half of that is about the same movement, and it is then the person's to raise."""
+    if "arm_speed" in data:
+        return min(SPEED_PERCENT[1], max(SPEED_PERCENT[0], float(data["arm_speed"])))
+    old = data.get("speed")
+    return DEFAULT_PERCENT if old is None else min(SPEED_PERCENT[1], max(SPEED_PERCENT[0], float(old) / 2))
 
 
 class TicTacToeProgram:
@@ -101,8 +110,8 @@ class TicTacToeProgram:
         self.tune, self.learned, self.tune_dialog = Tune(), Learned(), None
         # How far past the top of a piece the cup goes to pick it up (mm), and how fast the arm moves (percent).
         self.pick_press = 0.0
-        self.speed = tk.DoubleVar(value=100.0)
-        self.speed_percent = 100.0         # a plain number, because the arm's jobs run on other threads and cannot ask Tk
+        self.speed = tk.DoubleVar(value=DEFAULT_PERCENT)
+        self.speed_percent = DEFAULT_PERCENT         # a plain number, because the arm's jobs run on other threads and cannot ask Tk
         self.speed.trace_add("write", self._speed_changed)
         # The setup is saved by itself as it changes. A copy that is already there is not written over until the person
         # has chosen to use it or to start again (see autosave_enabled).
@@ -117,6 +126,8 @@ class TicTacToeProgram:
         self.occupied = None              # which circles have something on them: all the camera needs during a game
         self.reading = None               # what is on each circle, mark by mark: only looked at before a game, for the setup
         self.solo = tk.BooleanVar(value=False)       # the Dobot plays both sides
+        self.showcase_mode = tk.BooleanVar(value=False)    # after the setup, go full screen and play whoever steps up
+        self.showcase = None                         # the running showcase (see showcase.py), if there is one
         self.solo_game = False
         self.unsteady = ()
         self.camera = self.busy = self.demo_timer = None
@@ -210,16 +221,21 @@ class TicTacToeProgram:
                        bg=PANEL, activebackground=PANEL, fg=DARK, font=ui.theme.font(9),
                        anchor="w", borderwidth=0, highlightthickness=0).pack(fill="x", pady=(6, 0))
         if not ui.demo:
+            tk.Checkbutton(body, text="Showcase mode (full screen, touch to play)", variable=self.showcase_mode,
+                           bg=PANEL, activebackground=PANEL, fg=DARK, font=ui.theme.font(9), anchor="w",
+                           borderwidth=0, highlightthickness=0).pack(fill="x", pady=(6, 0))
+            self.showcase_start = ui._button(body, "Start the showcase", self.start_showcase, "Purple")
+            self.showcase_start.pack(fill="x", pady=(5, 0))
             self.release_button = ui._button(body, "Release suction", self.release)
             self.release_button.pack(fill="x", pady=(5, 0))
             speed = tk.Frame(body, bg=PANEL)
             speed.pack(fill="x", pady=(6, 0))
             self.speed_text = tk.StringVar()
             ui._label(speed, textvariable=self.speed_text, size=9, fg=MUTED).pack(side="left")
-            self.speed_scale = ttk.Scale(speed, from_=30, to=200, variable=self.speed, length=110)
+            self.speed_scale = ttk.Scale(speed, from_=SPEED_PERCENT[0], to=SPEED_PERCENT[1], variable=self.speed, length=110)
             self.speed_scale.pack(side="right")
-            self.speed.trace_add("write", lambda *_: self.speed_text.set(f"Arm speed {self.speed.get():.0f}%"))
-            self.speed_text.set("Arm speed 100%")
+            self.speed.trace_add("write", lambda *_: self.speed_text.set(self.speed_label()))
+            self.speed_text.set(self.speed_label())
 
         footer = tk.Frame(self.window, bg="#dce9f6", padx=8, pady=4)
         # Packed first, so the status and Stop button always keep their space on a small screen.
@@ -277,6 +293,39 @@ class TicTacToeProgram:
         self.close()
         if self.studio.workcell is None:
             self.studio.show_connect()
+
+    def start_showcase(self):
+        """Go full screen and play whoever steps up to the mat. Staff come back with a ten second hold on the screen."""
+        if self.studio.demo or self.busy or self.checking or self.ready or self.tidy_pending or self.tidying:
+            return
+        if self.showcase is not None:
+            self.showcase.resume()               # back from the setup
+            return
+        try:
+            self._check_setup()
+        except ValueError as error:
+            self.status.set(f"The showcase needs the setup finished first. {error}")
+            return
+        if not self._two_banks():
+            self.status.set("The showcase needs a mat with an X bank and an O bank, so the player takes the piece they like.")
+            return
+        from .showcase import Showcase
+
+        self.showcase_mode.set(True)
+        self.showcase = Showcase(self)
+        self.showcase.begin()
+        self._render()
+
+    def adjust_setup(self):
+        """Show the calibrated setup, for small changes. The showcase comes back from the Back to the game button."""
+        self.window.deiconify()
+        self.window.lift()
+        self.window.focus_force()
+        if self.wizard is None:
+            return
+        self.side_tabs.select(0)                 # the Setup tab
+        self.wizard.jump(4)
+        self.status.set("Showcase paused. Nudge anything that is off, then choose Back to the game.")
 
     def _job(self, name, action):
         if self.busy:
@@ -350,8 +399,14 @@ class TicTacToeProgram:
 
     def speeds(self):
         """(slow, quick) in mm per second: for going down to a piece and up, and for the legs between."""
-        factor = min(2.0, max(0.3, self.speed_percent / 100.0))
-        return SLOW * factor, QUICK * factor
+        return speeds_for(self.speed_percent)
+
+    def speed_label(self):
+        try:
+            percent = min(SPEED_PERCENT[1], max(SPEED_PERCENT[0], float(self.speed.get())))
+        except (tk.TclError, ValueError):
+            percent = self.speed_percent
+        return f"Arm speed {percent:.0f}% ({MAX_SPEED * percent / 100:.0f} mm/s)"
 
     # ---- the setup, kept on disk
     def snapshot(self):
@@ -367,10 +422,11 @@ class TicTacToeProgram:
             "print_mm": wizard.print_mm.get(), "rest_shift": list(wizard.rest_shift),
             "adjustments": {name: list(shift) for name, shift in (calibration.adjustments if calibration else {}).items()},
             "piece_height": calibration.piece_height if calibration else None,
-            "pick_press": self.pick_press, "speed": float(self.speed.get()),
+            "pick_press": self.pick_press, "arm_speed": float(self.speed.get()),
             "tune": asdict(self.tune), "learned": self.learned.to_data(),
             "dobot_side": bool(self.dobot_side.get()), "level": self.level.get(), "human": self.player_choice.get(),
             "auto_reset": bool(self.auto_reset.get()), "setup_done": self.setup_done, "solo": bool(self.solo.get()),
+            "showcase": bool(self.showcase_mode.get()),
             "step": wizard.step, "furthest": wizard.furthest,
         }
         if getattr(self.reference, "source", None) is not None:
@@ -442,12 +498,15 @@ class TicTacToeProgram:
         self.latest, self.seen, self.view_clear = None, 0, False
         self.learned = Learned.from_data(data["learned"])
         self.pick_press = float(data.get("pick_press", 0.0))
-        self.speed.set(float(data.get("speed", 100.0)))
+        # Setups saved before the speed was a share of the arm's rating kept it as a percentage of a slow base speed (100 was
+        # normal). Half of that is about the same movement, and it is then the person's to raise.
+        self.speed.set(saved_speed(data))
         self.dobot_side.set(bool(data.get("dobot_side", False)))
         self.level.set(data.get("level", self.level.get()))
         self.player_choice.set(data.get("human", X))
         self.auto_reset.set(bool(data.get("auto_reset", True)))
         self.solo.set(bool(data.get("solo", False)))
+        self.showcase_mode.set(bool(data.get("showcase", False)))
         wizard.load(data, layout)
         self.poses = wizard.calibration.poses() if wizard.calibration else {}
         self.setup_done = bool(data.get("setup_done")) and wizard.calibration is not None
@@ -556,10 +615,14 @@ class TicTacToeProgram:
         self.setup_done = True
         self.poses = self.calibration.poses()
         self.status.set("Setup is finished. Open the Match tab and choose New game.")
+        if self.showcase_mode.get() and not self.studio.demo:
+            self.status.set("Setup is finished. Starting the showcase…")
+            self.window.after(400, self.start_showcase)
 
     def _playing(self):
         """A game, a reset or a move is under way: the game knows what every piece is, so the camera only looks for covered circles."""
-        return bool(self.ready or self.tidy_pending or self.tidying or self.checking or self.busy == "place")
+        showcase = self.showcase is not None and self.showcase.running and self.showcase.state != "away"
+        return bool(self.ready or self.tidy_pending or self.tidying or self.checking or self.busy == "place" or showcase)
 
     def _marked(self, occupied):
         """The occupied circles as pieces. During a game they are what the game says they are. Otherwise the camera's reading
@@ -642,7 +705,7 @@ class TicTacToeProgram:
         return True
 
     def new_game(self):
-        if (self.busy or self.checking or self.tidy_pending or self.tidying
+        if (self.showcase is not None or self.busy or self.checking or self.tidy_pending or self.tidying
                 or (self.ready and not self.studio.demo)):
             return
         if self._rest_first(self.new_game):
@@ -804,7 +867,7 @@ class TicTacToeProgram:
 
     def reset_board(self):
         """Have the Dobot put every piece back in its bank. It works in the middle of a game too: that game ends."""
-        if self.busy or self.checking:
+        if self.busy or self.checking or self.showcase is not None:
             return
         if self.ready:
             if not self.studio.demo and not messagebox.askokcancel(
@@ -818,7 +881,7 @@ class TicTacToeProgram:
 
     def cleared_by_hand(self):
         """The pieces were taken off by hand: forget the game, and do not move the arm."""
-        if self.busy or self.checking:
+        if self.busy or self.checking or self.showcase is not None:
             return
         self._cancel_tidy()
         self.ready, self.think_until, self.chosen = False, None, None
@@ -924,6 +987,8 @@ class TicTacToeProgram:
             self._job("release", lambda: self.studio.robot.set_suction(False))
 
     def stop(self):
+        if self.showcase is not None:
+            self.showcase.interrupted()
         self.ready = False
         self.think_until = None
         self.at_rest, self.after_rest = False, None
@@ -1016,10 +1081,15 @@ class TicTacToeProgram:
             self.busy = None
             if not error and name in ("rest", "place", "park", "tour", "pick_test"):
                 self.at_rest = True                          # these end with the arm at its resting place
+            if name == "place" and self.showcase is not None and self.showcase.working:
+                self.showcase.on_place(error)
+                continue
             if name == "rest":
                 callback, self.after_rest = self.after_rest, None
                 if error:
                     self.status.set(str(error))
+                    if self.showcase is not None:
+                        self.showcase.fault(f"The arm could not get to its resting place: {error}")
                 elif callback:
                     self.window.after(900, callback)          # a moment for the camera to see the mat without the arm
                 continue
@@ -1047,7 +1117,7 @@ class TicTacToeProgram:
                 updated = self._read_frame(*sample)
         now = monotonic()
         stale = now - self.analysed > VIEW_TIMEOUT
-        if self.busy == "place" and not self.abort.is_set() and now - self.timestamp > 0.85:
+        if self.busy == "place" and self.showcase is None and not self.abort.is_set() and now - self.timestamp > 0.85:
             self.stop()
             self.status.set("Camera stalled. Stopping the transfer.")
         if self.checking:
@@ -1078,13 +1148,15 @@ class TicTacToeProgram:
                 self.status.set("Waiting for a fresh overhead camera view.")
             elif updated:
                 self._automatic_tidy()
+        if self.showcase is not None:
+            self.showcase.tick()
         self._render()
         self.autosave()
         self.window.after(65, self._tick)
 
     def _render(self):
         ui = self.studio
-        idle = not self.busy and self.checking is None
+        idle = not self.busy and self.checking is None and self.showcase is None
         player = self.human if self.ready else self.player_choice.get()
         solo = self.solo_game if self.ready else bool(self.solo.get())
         self.roles.set("The Dobot plays both X and O." if solo else
@@ -1103,6 +1175,7 @@ class TicTacToeProgram:
             self.wizard.refresh()
             self._draw_guide()
             ui._set_button(self.release_button, idle and not self.ready and ui.robot is not None)
+            ui._set_button(self.showcase_start, idle and not self.ready and self.setup_done and not (self.tidy_pending or self.tidying))
         ui._set_button(self.new_button, idle and (ui.demo or (not self.ready and self.setup_done)) and not resetting)
         can_reset = any(self.board) if ui.demo else ui.homed and self.setup_done
         ui._set_button(self.reset_button, idle and not resetting and can_reset and (not self.ready or not ui.demo))
@@ -1313,6 +1386,8 @@ class TicTacToeProgram:
         if self.busy or self.checking:
             self.stop()
             return
+        if self.showcase is not None:
+            self.showcase.stop()
         self.autosave(force=True)
         if self.camera:
             self.camera.close()

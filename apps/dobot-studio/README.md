@@ -624,8 +624,11 @@ and an O bank (the compact, small, paper and A3 mats). Untick it to play the Dob
    seconds, the screen says the camera has read the mat, the Dobot **thinks** for a moment, and only then does it
    move. A change, obstruction or lost camera view restarts the countdown. If you play O, the Dobot opens after the
    same check.
-9. **Arm speed** (the slider on the Match tab, 30% to 200%) sets how fast the arm moves: 100% goes down to a piece and up
-   at 25 mm/s, and between them at 60 mm/s. The Dobot fetches its piece, places it, and goes **back to its resting place**. The camera verifies the destination
+9. **Arm speed** (the slider on the Match tab, and on the *Check every point* and *Ready to play* steps of the setup, 10% to
+   100% of what the Dobot Magician is rated for, 200 mm/s) sets how fast the arm moves: it starts at 50%. Going down to a piece and up
+   is at 40% of that speed, and the legs between are at the full setting, with the arm's acceleration following. The slider can never ask for
+   more than the arm's rating. 100% is 80 mm/s down to a piece and 200 mm/s between. Setups saved with the older slider are moved over.
+   The Dobot fetches its piece, places it, and goes **back to its resting place**. The camera verifies the destination
    and the cleared reserve slot after the transfer. Keep hands clear of the arm's path and keep the resting area
    clear. Use **Stop** or Escape to interrupt. Support any held piece before using **Release suction**. Watch the first
    lift and placement to check reach and suction.
@@ -642,6 +645,35 @@ and an O bank (the compact, small, paper and A3 mats). Untick it to play the Dob
 
 The camera and suction examples use simulated hardware. Print scale, camera
 contrast, reach and suction sealing need checking with the physical setup.
+
+### Showcase mode
+
+For an open day or a stall, **Showcase mode** turns the Dobot into a game that looks after itself and runs on a touch screen.
+Tick **Showcase mode** on the Setup tab's last step (or on the Match tab). You go through the usual setup, and the moment
+it is finished the program goes **full screen**. (Already set up? Press **Start the showcase**.) It needs a mat with an X bank and
+an O bank (the compact, small, paper and A3 mats), both banks loaded, the camera on and the arm homed.
+
+- **The screensaver.** The BNTS pixel logo with circuit traces and pulses of light, and X and O floating behind it. It says
+  **Move a piece when you are ready to play**.
+- **The player moves first.** The camera only has to see *which circle got covered*. Wherever on the circle the piece lands is
+  fine, and a hand passing over for a moment is ignored. The mark the player takes from its bank is theirs, and the Dobot plays
+  the opposite one. Moving two pieces at once is not a move, and the screen says so.
+- **The Dobot's turn is red.** The screen goes red with warning stripes and says **DOBOT'S TURN. DO NOT GO NEAR THE BOARD.**
+  When the arm is back it goes **green** and says **YOUR TURN**.
+- **No safety checks.** The showcase does not wait for hands to be clear of the mat, does not stop to ask, and does not pause. It goes by
+  the clock and looks at the circles afterwards to see where the pieces went. If the camera does not see the piece it placed, it
+  carries on rather than stall (and tries once more if the piece was never picked up).
+- **The end.** A trophy and confetti if the player wins, a sad face and the Dobot holding the trophy if the Dobot wins, a draw
+  screen otherwise. It says **Touch the screen to reset the board** and counts down **5 seconds**, then the Dobot puts every
+  piece back in its bank while a progress bar shows how far it has got. Then the screensaver is back for the next person.
+- **Staff menu.** Hold a finger on the screen: after **3 seconds** a loading bar appears, and when it is full at **10 seconds**
+  the menu opens (the Esc key opens it too). **Setup** shows the calibrated setup, to nudge a circle, the piece thickness, the pick depth or the arm
+  speed, and **Back to the showcase** brings the full screen back. **Reset** goes back to the start of the calibration (the saved setup is kept
+  aside, as with **Reset…** on the Setup tab). The menu also changes the difficulty (Medium to begin with), tries again after a problem,
+  and leaves the showcase. A menu choice waits for the arm to finish the move it is making.
+- **If something goes wrong** (the arm stopped, the camera dropped, a bank is empty) the screen says so in plain words and
+  waits for staff, who hold the screen for the menu and choose **Try again**.
+
 
 ## References
 
