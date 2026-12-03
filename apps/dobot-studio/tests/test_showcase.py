@@ -351,6 +351,71 @@ class ShowcaseTests(unittest.TestCase):
         self.assertTrue(showcase.stopped)
         self.assertIsNone(self.program_.showcase)
 
+    # ---- the setup window comes and goes
+    def test_the_setup_window_is_put_away_while_it_runs_and_comes_back_when_it_ends(self):
+        from dobot_studio.showcase import Showcase
+
+        program = self.program(A3_MAT)
+        showcase = Showcase(program, clock=lambda: self.now, screen=True)
+        program.showcase = showcase
+        self.addCleanup(showcase.stop)
+        self.root.update()
+        self.assertEqual(program.window.state(), "normal")
+        showcase.begin()
+        self.root.update()
+        self.assertEqual(program.window.state(), "withdrawn", "nothing but the showcase is on the screen")
+        showcase.stop()
+        self.root.update()
+        self.assertEqual(program.window.state(), "normal")
+
+    def test_the_only_way_to_the_menu_is_to_hold_the_screen(self):
+        from dobot_studio.showcase import Showcase
+
+        program = self.program(A3_MAT)
+        showcase = Showcase(program, clock=lambda: self.now, screen=True)
+        program.showcase = showcase
+        self.addCleanup(showcase.stop)
+        self.assertEqual(showcase.screen.win.bind("<Escape>"), "", "no key opens the menu")
+
+    def test_closing_the_setup_window_goes_back_to_the_showcase_rather_than_closing_the_program(self):
+        showcase = self.start()
+        self.program_.adjust_setup = lambda: None
+        showcase.open_menu()
+        showcase.menu_setup()
+        self.assertEqual(showcase.state, "away")
+        self.assertEqual(self.program_.done_button.cget("text"), "Back to the showcase")
+        self.program_.close()
+        self.assertTrue(self.program_.window.winfo_exists(), "the program is still there")
+        self.assertNotEqual(showcase.state, "away")
+        self.assertTrue(self.run_for(10, lambda: showcase.state == "attract"), showcase.state)
+
+    def test_minimising_the_setup_window_goes_back_to_the_showcase_too(self):
+        showcase = self.start()
+        self.program_.adjust_setup = lambda: None
+        showcase.open_menu()
+        showcase.menu_setup()
+        program = self.program_
+        program.window.state = lambda *args: "iconic"          # as the window manager reports a minimised window
+        program._minimised(SimpleNamespace(widget=program.window))
+        self.assertTrue(self.run_for(10, lambda: showcase.state == "attract"), showcase.state)
+
+    def test_a_window_that_is_still_open_is_not_mistaken_for_a_minimised_one(self):
+        showcase = self.start()
+        showcase.open_menu()
+        showcase.menu_setup()                       # the real thing: it brings the setup window back
+        self.root.update()
+        self.assertEqual(self.program_.window.state(), "normal")
+        self.program_._minimised(SimpleNamespace(widget=self.program_.window))
+        self.run_for(1)
+        self.assertEqual(showcase.state, "away")
+
+    def test_it_will_not_start_on_a_setup_that_is_not_finished(self):
+        showcase = self.showcase()
+        self.program_.setup_done = False
+        showcase.begin()
+        self.assertEqual(showcase.state, "fault")
+        self.assertIn("not finished", showcase.view()["hint"])
+
     # ---- when something is wrong
     def test_it_will_not_start_without_a_homed_arm(self):
         showcase = self.showcase()

@@ -69,6 +69,7 @@ class TicTacToeProgram:
         self.window.minsize(810, 525)
         self.window.protocol("WM_DELETE_WINDOW", self.close)
         self.window.bind("<Escape>", lambda _event: self.stop())
+        self.window.bind("<Unmap>", self._minimised)
 
         self.device = tk.StringVar(value=studio.camera_device.get())
         self.teaching = tk.StringVar(value="")
@@ -149,7 +150,8 @@ class TicTacToeProgram:
                   bg="#dce9f6").pack(side="left")
         ui._label(header, "DEMO" if ui.demo else "USB SUCTION", size=9,
                   fg=MUTED, bg="#dce9f6").pack(side="left", padx=8)
-        ui._button(header, "Done", self.close).pack(side="right")
+        self.done_button = ui._button(header, "Done", self.close)
+        self.done_button.pack(side="right")
         if ui.demo:
             ui._button(header, "Set up USB arm", self.setup_usb).pack(side="right", padx=5)
 
@@ -1157,6 +1159,7 @@ class TicTacToeProgram:
     def _render(self):
         ui = self.studio
         idle = not self.busy and self.checking is None and self.showcase is None
+        self.done_button.configure(text="Back to the showcase" if self.showcase is not None else "Done")
         player = self.human if self.ready else self.player_choice.get()
         solo = self.solo_game if self.ready else bool(self.solo.get())
         self.roles.set("The Dobot plays both X and O." if solo else
@@ -1382,7 +1385,22 @@ class TicTacToeProgram:
         canvas.create_text(x + 4, y + size - 4, text=f"Close-up of {target}", anchor="sw", fill="#ffffff",
                            font=self.studio.theme.font(8, "bold"))
 
+    def _minimised(self, event):
+        """Setup is open for a small change during a showcase: putting it away, any way, takes the showcase back."""
+        showcase = self.showcase
+        if event.widget is not self.window or showcase is None or showcase.state != "away":
+            return
+        try:
+            hidden = self.window.state() in ("iconic", "withdrawn")
+        except tk.TclError:
+            return
+        if hidden:
+            self.window.after_idle(showcase.resume)
+
     def close(self):
+        if self.showcase is not None and self.showcase.state == "away":
+            self.showcase.resume()                  # closing the setup window goes back to the showcase, not out of it
+            return
         if self.busy or self.checking:
             self.stop()
             return

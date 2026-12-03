@@ -1,43 +1,55 @@
 """The picture the showcase puts on a full screen, for a touch screen.
 
-Everything is drawn from what ``Showcase.view()`` says, with plain canvas shapes (no pictures), so it stays smooth on a
-small computer. The look is the school's: teal, purple and lilac, pixel squares for the logo and circuit traces with
-pulses of light running along them.
+Everything is drawn from what ``Showcase.view()`` says, with plain canvas shapes (no picture files), so it stays smooth on
+a small computer. The look is the school's: teal, purple and lilac, the staircase of squares from the school logo, and
+circuit traces with pulses of light running along them.
 """
 import math
 import random
 import tkinter as tk
+from tkinter import font as tkfont
 from time import monotonic
 
 from .theme import colour, gradient
 from .tictactoe import O, X
 
 TEAL, TEAL2, PURPLE, LILAC = "#19c1ca", "#04bbc1", "#704988", "#cfc2e0"
+LTEAL, LPURPLE, LLILAC = "#66d6da", "#7e5b95", "#dcd0e8"
 NIGHT_TOP, NIGHT_BOTTOM = "#09101f", "#2b1747"
-GOLD, GOLD_DARK = "#ffc83d", "#c98f1a"
+GOLD, GOLD_LIGHT, GOLD_DARK, GOLD_EDGE = "#ffc83d", "#ffe58a", "#d9951a", "#8a5a05"
+# a cross is warm and a nought is cool, on every page, so they are easy to tell apart across a room
+PIECE_COLOURS = {X: ("#ffb547", "#ffe3a3", "#a85f0a"), O: ("#35e0d0", "#d2fff9", "#0e7a73")}   # body, shine, shadow
 FRAME_MS = 33
 
-# The school's name in pixel squares: five columns by seven rows for each letter.
-LETTERS = {
-    "B": ("11110", "10001", "10001", "11110", "10001", "10001", "11110"),
-    "N": ("10001", "11001", "10101", "10101", "10011", "10001", "10001"),
-    "T": ("11111", "00100", "00100", "00100", "00100", "00100", "00100"),
-    "S": ("01111", "10000", "10000", "01110", "00001", "00001", "11110"),
-}
-# the page behind each state: (top, bottom)
+# The school logo's squares: (column, row, colour). The staircase of the real logo, in its real colours.
+LOGO_SQUARES = (
+    (1, 0, LTEAL), (3, 0, PURPLE), (5, 0, LILAC), (7, 0, TEAL),
+    (0, 1, TEAL), (2, 1, TEAL2), (4, 1, "#c3b2d6"), (6, 1, TEAL2),
+    (1, 2, LLILAC), (1, 3, LPURPLE),
+)
+# the page behind each look: (top, bottom)
 BACKGROUNDS = {
-    "night": (NIGHT_TOP, NIGHT_BOTTOM), "red": ("#d4232b", "#8e1117"), "green": ("#1ca64a", "#0d6a2d"),
-    "gold": ("#2a1448", "#704988"), "slate": ("#22314f", "#0c1424"), "teal": ("#0f6b73", "#19c1ca"),
+    "night": (NIGHT_TOP, NIGHT_BOTTOM), "red": ("#d4232b", "#7d0e14"), "green": ("#1fb455", "#0b5f2a"),
+    "gold": ("#2a1448", "#704988"), "slate": ("#1d2c4d", "#0a1222"), "teal": ("#0f6b73", "#19c1ca"),
     "fault": ("#3a0d10", "#14070a"),
 }
 SHOWS = {"start": "night", "attract": "night", "reset": "night", "player": "green", "dobot": "red", "fault": "fault",
          "away": "night"}
+# a little game that plays itself on the first page: (square, mark, seconds in)
+DEMO = ((4, X, 0.7), (0, O, 1.7), (2, X, 2.7), (1, O, 3.7), (6, X, 4.7))
+DEMO_LINE, DEMO_WIN_AT, DEMO_END = (2, 4, 6), 5.4, 8.6
 
 
 def background_for(view):
     if view["state"] == "over":
         return {"player": "gold", "dobot": "slate", "draw": "teal"}[view["result"]]
     return SHOWS[view["state"]]
+
+
+def ease_out_back(t):
+    """0 to 1 with a little overshoot, for a piece popping onto the board."""
+    t = min(1.0, max(0.0, t)) - 1
+    return 1 + 2.70158 * t ** 3 + 1.70158 * t ** 2
 
 
 class ShowcaseScreen:
@@ -56,11 +68,11 @@ class ShowcaseScreen:
         self.canvas.pack(fill="both", expand=True)
         self.canvas.bind("<ButtonPress-1>", self._press)
         self.canvas.bind("<ButtonRelease-1>", self._release)
-        self.win.bind("<Escape>", lambda _event: self.c.open_menu())
-        self.size = (0, 0)
         self.key = None
         self.buttons = []
-        self.floaters, self.paths, self.confetti = [], [], []
+        self.floaters, self.paths, self.confetti, self.rain = [], [], [], []
+        self.pop = {}                 # when each piece appeared on the board, so it can pop in
+        self.fonts = {}
         self.frame_id = None
         self.last = monotonic()
         self.shown = False
@@ -89,6 +101,10 @@ class ShowcaseScreen:
         if self.frame_id is not None:
             self.win.after_cancel(self.frame_id)
             self.frame_id = None
+        try:
+            self.win.attributes("-topmost", False)
+        except tk.TclError:
+            pass
         self.win.withdraw()
 
     def close(self):
@@ -103,7 +119,7 @@ class ShowcaseScreen:
         except tk.TclError:
             pass
 
-    # ---- touches
+    # ---- touches. The only way to the staff menu is to hold the screen.
     def _press(self, event):
         if self.c.menu:
             for x0, y0, x1, y1, action in self.buttons:
@@ -116,7 +132,89 @@ class ShowcaseScreen:
     def _release(self, _event):
         self.c.release()
 
-    # ---- drawing
+    # ---- drawing helpers
+    def font(self, pixels, bold=True):
+        return self.studio.theme.family, -max(8, int(pixels)), "bold" if bold else "normal"
+
+    def measure(self, words, pixels, bold=True):
+        key = (max(8, int(pixels)), bold)
+        if key not in self.fonts:
+            self.fonts[key] = tkfont.Font(root=self.win, family=self.studio.theme.family, size=-key[0],
+                                          weight="bold" if bold else "normal")
+        return self.fonts[key].measure(words)
+
+    def text(self, x, y, words, pixels, fill, anchor="center", bold=True, strong=False, shadow=True, width=None,
+             edge="#000000"):
+        """Words with a drop shadow, or (strong) a dark edge all round so they read on any colour."""
+        options = {"font": self.font(pixels, bold), "anchor": anchor, "tags": "dyn"}
+        if width:
+            options.update(width=width, justify="center" if anchor == "center" else "left")
+        canvas = self.canvas
+        if strong:
+            d = max(2, pixels * 0.03)
+            for dx, dy in ((-d, -d), (d, -d), (-d, d), (d, d), (0, d * 1.6)):
+                canvas.create_text(x + dx, y + dy, text=words, fill=edge, **options)
+        elif shadow:
+            canvas.create_text(x + pixels * 0.03, y + pixels * 0.05, text=words, fill=edge, **options)
+        canvas.create_text(x, y, text=words, fill=fill, **options)
+
+    def rounded(self, x0, y0, x1, y1, r, **options):
+        r = min(r, (x1 - x0) / 2, (y1 - y0) / 2)
+        points = [x0 + r, y0, x1 - r, y0, x1, y0, x1, y0 + r, x1, y1 - r, x1, y1, x1 - r, y1, x0 + r, y1, x0, y1,
+                  x0, y1 - r, x0, y0 + r, x0, y0]
+        return self.canvas.create_polygon(points, smooth=True, tags="dyn", **options)
+
+    def pill(self, x0, y0, x1, y1, fill, edge="#ffffff", width=3):
+        """A glossy rounded button or label: a body, a darker edge and a bright band along the top."""
+        r = (y1 - y0) / 2
+        self.rounded(x0, y0, x1, y1, r, fill=fill, outline=edge, width=width)
+        self.rounded(x0 + r * 0.45, y0 + (y1 - y0) * 0.1, x1 - r * 0.45, y0 + (y1 - y0) * 0.48, r * 0.5,
+                     fill=colour(fill, "#ffffff", 0.22), outline="")
+
+    def glow(self, cx, cy, radius, tone, back, strength=0.5, layers=9):
+        """A soft light: rings from faint to bright, towards the middle."""
+        for index in range(layers):
+            fraction = (index + 1) / layers
+            r = radius * (1 - fraction * 0.85)
+            self.canvas.create_oval(cx - r, cy - r, cx + r, cy + r, fill=colour(back, tone, strength * fraction ** 1.6),
+                                    outline="", tags="dyn")
+
+    def sparkle(self, x, y, size, phase, now, tone="#ffffff"):
+        twinkle = math.sin(now * 3 + phase)
+        if twinkle <= 0:
+            return
+        s = size * twinkle
+        points = []
+        for k in range(8):
+            a = k * math.pi / 4
+            r = s if k % 2 == 0 else s * 0.22
+            points += [x + math.cos(a) * r, y + math.sin(a) * r]
+        self.canvas.create_polygon(points, fill=tone, outline="", tags="dyn")
+
+    def piece(self, mark, cx, cy, size, scale=1.0, fade=0.0, back="#1a2a4a"):
+        """A cross or a nought, as a chunky toy piece with a shine and a shadow. ``fade`` mixes it into ``back``."""
+        canvas = self.canvas
+        size *= scale
+        if size < 2:
+            return
+        body, shine, shadow = (colour(c, back, fade) for c in PIECE_COLOURS[mark])
+        width = max(3, size * 0.2)
+        if mark == X:
+            reach = size * 0.3
+            for layer, (tone, dx, dy, w) in enumerate(((shadow, size * 0.035, size * 0.05, width),
+                                                       (body, 0, 0, width), (shine, -size * 0.025, -size * 0.03, width * 0.28))):
+                for sign in (1, -1):
+                    canvas.create_line(cx - reach + dx, cy - sign * reach + dy, cx + reach + dx, cy + sign * reach + dy,
+                                       fill=tone, width=w, capstyle="round", tags="dyn")
+        else:
+            r = size * 0.3
+            canvas.create_oval(cx - r + size * 0.035, cy - r + size * 0.05, cx + r + size * 0.035, cy + r + size * 0.05,
+                               outline=shadow, width=width, tags="dyn")
+            canvas.create_oval(cx - r, cy - r, cx + r, cy + r, outline=body, width=width, tags="dyn")
+            canvas.create_arc(cx - r, cy - r, cx + r, cy + r, start=105, extent=75, style="arc", outline=shine,
+                              width=max(2, width * 0.28), tags="dyn")
+
+    # ---- the frame
     def _frame(self):
         self.frame_id = None
         if not self.shown:
@@ -126,19 +224,6 @@ class ShowcaseScreen:
         finally:
             if self.shown:
                 self.frame_id = self.win.after(FRAME_MS, self._frame)
-
-    def font(self, pixels, bold=True):
-        return self.studio.theme.family, -max(8, int(pixels)), "bold" if bold else "normal"
-
-    def text(self, x, y, words, pixels, fill, anchor="center", bold=True, shadow=True, width=None):
-        canvas = self.canvas
-        options = {"font": self.font(pixels, bold), "anchor": anchor, "tags": "dyn"}
-        if width:
-            options.update(width=width, justify="center" if anchor == "center" else "left")
-        if shadow:
-            canvas.create_text(x + pixels * 0.04, y + pixels * 0.05, text=words, fill="#000000",
-                               **options)
-        canvas.create_text(x, y, text=words, fill=fill, **options)
 
     def draw(self):
         canvas = self.canvas
@@ -156,17 +241,23 @@ class ShowcaseScreen:
             self.key = key
         canvas.delete("dyn")
         self.buttons = []
+        self._track_pieces(view, now)
         getattr(self, f"_show_{view['state']}")(view, w, h, now, dt)
-        if look in ("night",):
-            pass
-        elif look == "red":
+        if look == "red":
             pulse = 0.5 + 0.5 * math.sin(now * 5)
-            frame = colour("#ff5a50", "#ffffff", 0.2 * pulse)
-            canvas.create_rectangle(8, 8, w - 8, h - 8, outline=frame, width=max(6, h // 90), tags="dyn")
+            canvas.create_rectangle(8, 8, w - 8, h - 8, outline=colour("#ff6a60", "#ffffff", 0.3 * pulse),
+                                    width=max(6, h // 90), tags="dyn")
         if view["hold"] is not None:
             self._hold_bar(view["hold"], w, h)
         if view["menu"]:
             self._menu(view, w, h)
+
+    def _track_pieces(self, view, now):
+        for index, mark in enumerate(view["board"]):
+            if mark and index not in self.pop:
+                self.pop[index] = now
+            elif not mark:
+                self.pop.pop(index, None)
 
     # ---- the pages behind everything
     def _paint(self, look, w, h):
@@ -194,11 +285,14 @@ class ShowcaseScreen:
                     x = index * stripe * 2
                     canvas.create_polygon(x, edge + band, x + stripe, edge + band, x + stripe + band, edge, x + band, edge,
                                           fill="#ffd400", outline="", tags="static")
-        elif look == "gold" or look == "teal":
+        elif look == "gold":
             self.confetti = [{"x": self.rng.random(), "speed": self.rng.uniform(0.07, 0.22), "phase": self.rng.uniform(0, 6.3),
                               "sway": self.rng.uniform(0.01, 0.03), "size": self.rng.uniform(0.008, 0.017),
                               "colour": self.rng.choice((GOLD, TEAL, LILAC, "#ffffff", "#ff7aa8")),
-                              "start": self.rng.random()} for _ in range(70)] if look == "gold" else []
+                              "start": self.rng.random()} for _ in range(70)]
+        elif look == "slate":
+            self.rain = [{"x": self.rng.random(), "speed": self.rng.uniform(0.25, 0.5), "start": self.rng.random(),
+                          "length": self.rng.uniform(0.02, 0.05)} for _ in range(40)]
 
     def _make_paths(self, w, h):
         """Circuit traces: runs of horizontal and vertical lines with chamfered corners, each with a pulse of light on it."""
@@ -232,11 +326,9 @@ class ShowcaseScreen:
     def _make_floaters(self):
         return [{"mark": self.rng.choice((X, O)), "x": self.rng.random(), "y": self.rng.random(),
                  "vx": self.rng.uniform(-0.012, 0.012), "vy": self.rng.uniform(-0.02, -0.006),
-                 "size": self.rng.uniform(0.05, 0.14), "angle": self.rng.uniform(0, 6.3),
-                 "spin": self.rng.uniform(-0.3, 0.3), "tone": self.rng.choice((TEAL, PURPLE, LILAC))}
-                for _ in range(15)]
+                 "size": self.rng.uniform(0.07, 0.15), "angle": self.rng.uniform(0, 6.3),
+                 "spin": self.rng.uniform(-0.3, 0.3)} for _ in range(13)]
 
-    # ---- pieces of the pictures
     def _point_on(self, path, distance):
         distance %= path["total"]
         for index in range(1, len(path["lengths"])):
@@ -247,7 +339,8 @@ class ShowcaseScreen:
                 return ax + (bx - ax) * fraction, ay + (by - ay) * fraction
         return path["points"][-1]
 
-    def _pulses(self, dt, h):
+    def _night_content(self, w, h, dt):
+        """The circuit board background: pulses of light along the traces, and crosses and noughts drifting upwards."""
         for path in self.paths:
             for index, distance in enumerate(path["pulses"]):
                 path["pulses"][index] = (distance + path["speed"] * dt) % path["total"]
@@ -256,8 +349,6 @@ class ShowcaseScreen:
                     r = max(3, h * 0.006) * (1.0 if tail == 0 else 0.75)
                     self.canvas.create_oval(x - r, y - r, x + r, y + r, fill=colour(NIGHT_BOTTOM, path["tone"], fade),
                                             outline="", tags="dyn")
-
-    def _drift(self, dt, w, h):
         for f in self.floaters:
             f["x"] += f["vx"] * dt
             f["y"] += f["vy"] * dt
@@ -265,173 +356,316 @@ class ShowcaseScreen:
             if f["y"] < -0.2:
                 f["y"], f["x"] = 1.2, self.rng.random()
             f["x"] %= 1.0
-            self._mark(f["mark"], f["x"] * w, f["y"] * h, f["size"] * h, f["angle"],
-                       colour(NIGHT_BOTTOM, f["tone"], 0.45), max(3, f["size"] * h * 0.18))
+            self.piece(f["mark"], f["x"] * w, f["y"] * h, f["size"] * h, fade=0.8, back=NIGHT_BOTTOM)
 
-    def _mark(self, mark, x, y, size, angle, fill, width):
+    # ---- the school logo
+    def _logo(self, cx, cy, cell, now):
+        """The school's logo: its staircase of squares, then BANYULE NILLUMBIK / TECH SCHOOL. The squares shimmer."""
         canvas = self.canvas
-        if mark == X:
-            for turn in (angle + math.pi / 4, angle - math.pi / 4):
-                dx, dy = math.cos(turn) * size / 2, math.sin(turn) * size / 2
-                canvas.create_line(x - dx, y - dy, x + dx, y + dy, fill=fill, width=width, capstyle="round", tags="dyn")
-        else:
-            canvas.create_oval(x - size / 2, y - size / 2, x + size / 2, y + size / 2, outline=fill, width=width, tags="dyn")
+        small, big = cell * 0.62, cell * 1.12
+        gap = cell * 0.7
+        mark_w = 8 * cell
+        text_w = max(self.measure("BANYULE NILLUMBIK", small * 0.78), self.measure("TECH SCHOOL", big))
+        left = cx - (mark_w + gap + text_w) / 2
+        top = cy - 2 * cell
+        wave = (now * 1.6) % 14
+        for column, row, base in LOGO_SQUARES:
+            x, y = left + column * cell, top + row * cell
+            pop = 0.9 + 0.05 * math.sin(now * 2 + column * 0.8 + row * 1.1)
+            lit = max(0.0, 1 - abs(wave - (column + row * 1.3)) / 2.2)
+            pad = cell * (1 - pop) / 2 + cell * 0.04
+            tone = colour(base, "#ffffff", 0.5 * lit)
+            canvas.create_rectangle(x + pad + cell * 0.04, y + pad + cell * 0.06, x + cell - pad + cell * 0.04,
+                                    y + cell - pad + cell * 0.06, fill=colour(base, NIGHT_TOP, 0.55),
+                                    outline="", tags="dyn")
+            canvas.create_rectangle(x + pad, y + pad, x + cell - pad, y + cell - pad, fill=tone, outline="", tags="dyn")
+            canvas.create_rectangle(x + pad, y + pad, x + cell - pad, y + pad + (cell - 2 * pad) * 0.34,
+                                    fill=colour(tone, "#ffffff", 0.28), outline="", tags="dyn")
+        tx = left + mark_w + gap
+        canvas.create_text(tx, cy - cell * 0.55, text="BANYULE NILLUMBIK", anchor="w", fill=LILAC,
+                           font=self.font(small * 0.78), tags="dyn")
+        canvas.create_text(tx, cy + cell * 0.55, text="TECH SCHOOL", anchor="w", fill="#ffffff", font=self.font(big),
+                           tags="dyn")
 
-    def _logo(self, cx, top, width, now):
-        """B N T S in pixel squares that shimmer."""
-        canvas = self.canvas
-        columns = len("BNTS") * 6 - 1
-        cell = width / columns
-        left = cx - width / 2
-        for letter_index, letter in enumerate("BNTS"):
-            for row, line in enumerate(LETTERS[letter]):
-                for column, bit in enumerate(line):
-                    if bit != "1":
-                        continue
-                    x = left + (letter_index * 6 + column) * cell
-                    y = top + row * cell
-                    glow = 0.5 + 0.5 * math.sin(now * 2.2 + (letter_index * 5 + column) * 0.7 + row * 0.9)
-                    base = (TEAL, PURPLE, TEAL2, LILAC)[(column + row + letter_index) % 4]
-                    canvas.create_rectangle(x + cell * 0.08, y + cell * 0.08, x + cell * 0.92, y + cell * 0.92,
-                                            fill=colour(base, "#ffffff", 0.22 * glow), outline="", tags="dyn")
-
-    def _board(self, view, cx, cy, size, now):
+    # ---- the board
+    def _board(self, view, cx, cy, size, now, chosen_ghost=True):
         canvas = self.canvas
         left, top, step = cx - size / 2, cy - size / 2, size / 3
-        canvas.create_rectangle(left - 10, top - 10, left + size + 10, top + size + 10, fill="#142340",
-                                outline="#ffffff", width=3, tags="dyn")
+        self.rounded(left - size * 0.04, top - size * 0.04, left + size * 1.04, top + size * 1.04, size * 0.08,
+                     fill="#0f1c3a", outline=colour("#0f1c3a", LILAC, 0.8), width=max(3, size * 0.012))
+        line = max(3, size * 0.022)
+        for k in (1, 2):
+            canvas.create_line(left + k * step, top + size * 0.06, left + k * step, top + size * 0.94, fill=colour("#0f1c3a", LILAC, 0.5),
+                               width=line, capstyle="round", tags="dyn")
+            canvas.create_line(left + size * 0.06, top + k * step, left + size * 0.94, top + k * step, fill=colour("#0f1c3a", LILAC, 0.5),
+                               width=line, capstyle="round", tags="dyn")
         for index in range(9):
             row, column = divmod(index, 3)
-            x, y = left + column * step, top + row * step
-            win = index in view["line"]
-            chosen = view["chosen"] == index
-            fill = "#2d6b6b" if win else "#1d3358"
-            canvas.create_rectangle(x + 4, y + 4, x + step - 4, y + step - 4, fill=fill, outline="#3b5a86", tags="dyn")
+            x, y = left + (column + 0.5) * step, top + (row + 0.5) * step
             mark = view["board"][index]
             if mark:
-                tone = "#ffd97d" if mark == X else "#8decdf"
-                self._mark(mark, x + step / 2, y + step / 2, step * 0.55, 0, tone, max(5, step * 0.1))
-            elif chosen and view["dobot"]:
+                self.piece(mark, x, y, step * 0.92, scale=ease_out_back((now - self.pop.get(index, 0)) / 0.4), back="#0f1c3a")
+            elif chosen_ghost and view["chosen"] == index and view["dobot"]:
                 pulse = 0.5 + 0.5 * math.sin(now * 6)
-                self._mark(view["dobot"], x + step / 2, y + step / 2, step * 0.5, 0,
-                           colour("#1d3358", "#ffffff", 0.35 + 0.35 * pulse), max(4, step * 0.08))
+                self.piece(view["dobot"], x, y, step * 0.92, fade=0.55 + 0.25 * (1 - pulse), back="#0f1c3a")
+        if view["line"]:
+            self._win_line(view["line"], left, top, step, now)
 
-    def _trophy(self, cx, bottom, size):
+    def _win_line(self, cells, left, top, step, now):
         canvas = self.canvas
-        s = size
-        canvas.create_rectangle(cx - 0.24 * s, bottom - 0.08 * s, cx + 0.24 * s, bottom, fill=GOLD_DARK, outline="#7a5208",
-                                width=2, tags="dyn")
-        canvas.create_rectangle(cx - 0.06 * s, bottom - 0.32 * s, cx + 0.06 * s, bottom - 0.08 * s, fill=GOLD,
-                                outline="#7a5208", width=2, tags="dyn")
-        bowl = [(-0.30, -0.98), (0.30, -0.98), (0.28, -0.66), (0.2, -0.47), (0.07, -0.34), (-0.07, -0.34), (-0.2, -0.47),
-                (-0.28, -0.66)]
-        canvas.create_polygon([(cx + dx * s, bottom + dy * s) for dx, dy in bowl], fill=GOLD, outline="#7a5208", width=2,
-                              tags="dyn")
-        for side, start in ((-1, 90), (1, -90)):
-            canvas.create_arc(cx + side * 0.46 * s - 0.15 * s, bottom - 0.92 * s, cx + side * 0.46 * s + 0.15 * s,
-                              bottom - 0.52 * s, start=start, extent=180, style="arc", outline=GOLD, width=max(3, 0.05 * s),
-                              tags="dyn")
-        canvas.create_polygon([(cx + dx * s, bottom + dy * s) for dx, dy in
-                               ((-0.2, -0.92), (-0.1, -0.92), (-0.14, -0.6), (-0.2, -0.62))], fill="#fff0b5", outline="",
-                              tags="dyn")
-        star = [(cx + math.cos(a) * r * s, bottom - 0.68 * s + math.sin(a) * r * s) for a, r in
-                ((-math.pi / 2 + k * math.pi / 5, 0.1 if k % 2 == 0 else 0.045) for k in range(10))]
-        canvas.create_polygon(star, fill="#fff7cf", outline=GOLD_DARK, tags="dyn")
+        (r0, c0), (r1, c1) = divmod(cells[0], 3), divmod(cells[-1], 3)
+        ax, ay = left + (c0 + 0.5) * step, top + (r0 + 0.5) * step
+        bx, by = left + (c1 + 0.5) * step, top + (r1 + 0.5) * step
+        length = math.dist((ax, ay), (bx, by)) or 1
+        ux, uy = (bx - ax) / length, (by - ay) / length
+        ax, ay, bx, by = ax - ux * step * 0.42, ay - uy * step * 0.42, bx + ux * step * 0.42, by + uy * step * 0.42
+        pulse = 0.5 + 0.5 * math.sin(now * 5)
+        for width, tone in ((step * 0.2, colour("#0f1c3a", GOLD, 0.35 + 0.2 * pulse)), (step * 0.1, GOLD), (step * 0.04, "#ffffff")):
+            canvas.create_line(ax, ay, bx, by, fill=tone, width=width, capstyle="round", tags="dyn")
 
-    def _sad_face(self, cx, cy, radius, now):
+    def _key_chip(self, view, cx, y, h):
+        """'You are [X]   Dobot is [O]', as the pieces themselves."""
+        if not view["human"]:
+            return
+        size = h * 0.075
+        words = (("You are", cx - h * 0.2, view["human"]), ("Dobot is", cx + h * 0.28, view["dobot"]))
+        for label, x, mark in words:
+            self.text(x, y, label, h * 0.036, "#ffffff", anchor="e")
+            self.piece(mark, x + size * 0.7, y, size, back=self.canvas.cget("bg"))
+
+    # ---- the big pictures
+    def _trophy(self, cx, bottom, s, now=0.0):
+        """A gold cup on a plinth, with handles, a shine and a star."""
         canvas = self.canvas
-        r = radius
-        canvas.create_oval(cx - r, cy - r, cx + r, cy + r, fill="#f2c13c", outline="#a8791b", width=max(3, r * 0.04),
-                           tags="dyn")
+
+        def at(points):
+            return [value for dx, dy in points for value in (cx + dx * s, bottom + dy * s)]
+
+        # the plinth
+        self.rounded(cx - 0.3 * s, bottom - 0.1 * s, cx + 0.3 * s, bottom, 0.03 * s, fill=GOLD_DARK, outline=GOLD_EDGE, width=2)
+        self.rounded(cx - 0.22 * s, bottom - 0.2 * s, cx + 0.22 * s, bottom - 0.1 * s, 0.025 * s, fill=GOLD, outline=GOLD_EDGE, width=2)
+        self.rounded(cx - 0.11 * s, bottom - 0.17 * s, cx + 0.11 * s, bottom - 0.13 * s, 0.01 * s, fill="#fff4c4", outline="")
+        # the stem
+        canvas.create_polygon(at(((-0.05, -0.2), (0.05, -0.2), (0.045, -0.32), (0.11, -0.4), (-0.11, -0.4), (-0.045, -0.32))),
+                              fill=GOLD, outline=GOLD_EDGE, width=2, tags="dyn")
+        canvas.create_polygon(at(((-0.05, -0.2), (-0.015, -0.2), (-0.012, -0.34), (-0.04, -0.34))), fill=GOLD_LIGHT, outline="", tags="dyn")
+        # the handles, drawn first so the cup is in front
         for side in (-1, 1):
-            canvas.create_oval(cx + side * 0.36 * r - 0.07 * r, cy - 0.15 * r - 0.1 * r, cx + side * 0.36 * r + 0.07 * r,
-                               cy - 0.15 * r + 0.1 * r, fill="#2b1d05", outline="", tags="dyn")
-            canvas.create_line(cx + side * 0.6 * r, cy - 0.32 * r, cx + side * 0.2 * r, cy - 0.5 * r, fill="#2b1d05",
-                               width=max(3, r * 0.06), capstyle="round", tags="dyn")
-        canvas.create_arc(cx - 0.42 * r, cy + 0.28 * r, cx + 0.42 * r, cy + 0.9 * r, start=30, extent=120, style="arc",
-                          outline="#2b1d05", width=max(4, r * 0.07), tags="dyn")
-        fall = (now * 0.6) % 1.0
-        tx, ty = cx - 0.4 * r, cy - 0.02 * r + fall * 0.8 * r
-        canvas.create_polygon(tx, ty - 0.14 * r, tx + 0.07 * r, ty, tx, ty + 0.07 * r, tx - 0.07 * r, ty, fill="#7ecbff",
-                              outline="#3a8fd0", tags="dyn")
+            handle = at(((side * 0.28, -0.9), (side * 0.5, -0.92), (side * 0.56, -0.74), (side * 0.42, -0.58), (side * 0.22, -0.52)))
+            canvas.create_line(*handle, smooth=True, fill=GOLD_EDGE, width=max(5, 0.1 * s), capstyle="round", tags="dyn")
+            canvas.create_line(*handle, smooth=True, fill=GOLD, width=max(3, 0.065 * s), capstyle="round", tags="dyn")
+        # the cup
+        cup = ((-0.34, -1.0), (-0.34, -1.0), (0.34, -1.0), (0.34, -1.0), (0.32, -0.76), (0.22, -0.54), (0.1, -0.43),
+               (0.09, -0.4), (-0.09, -0.4), (-0.1, -0.43), (-0.22, -0.54), (-0.32, -0.76))
+        canvas.create_polygon(at(cup), smooth=True, fill=GOLD, outline=GOLD_EDGE, width=2, tags="dyn")
+        canvas.create_polygon(at(((0.14, -0.98), (0.3, -0.98), (0.29, -0.76), (0.2, -0.56), (0.1, -0.46), (0.09, -0.46), (0.17, -0.7))),
+                              smooth=True, fill=GOLD_DARK, outline="", tags="dyn")                       # the shaded side
+        canvas.create_polygon(at(((-0.29, -0.95), (-0.2, -0.95), (-0.22, -0.72), (-0.17, -0.58), (-0.27, -0.72))),
+                              smooth=True, fill=GOLD_LIGHT, outline="", tags="dyn")                      # the shine
+        canvas.create_oval(cx - 0.34 * s, bottom - 1.05 * s, cx + 0.34 * s, bottom - 0.95 * s, fill=GOLD_LIGHT, outline=GOLD_EDGE,
+                           width=2, tags="dyn")
+        canvas.create_oval(cx - 0.29 * s, bottom - 1.03 * s, cx + 0.29 * s, bottom - 0.97 * s, fill=GOLD_DARK, outline="", tags="dyn")
+        # the star
+        star = []
+        for k in range(10):
+            a = -math.pi / 2 + k * math.pi / 5
+            r = 0.15 if k % 2 == 0 else 0.065
+            star += [cx + math.cos(a) * r * s, bottom - 0.72 * s + math.sin(a) * r * s]
+        canvas.create_polygon(star, fill="#fff7d0", outline=GOLD_EDGE, width=max(1, s * 0.006), tags="dyn")
+        for index, (dx, dy, size) in enumerate(((-0.45, -1.08, 0.09), (0.5, -0.85, 0.07), (0.2, -1.2, 0.06))):
+            self.sparkle(cx + dx * s, bottom + dy * s, size * s, index * 2.1, now)
 
-    def _arm(self, bx, by, size, now):
-        """The Dobot, holding a trophy up."""
+    def _sunburst(self, cx, cy, w, h, now):
+        reach = math.hypot(w, h)
+        for k in range(16):
+            a = now * 0.18 + k * math.pi / 8
+            half = math.pi / 32
+            self.canvas.create_polygon(cx, cy, cx + math.cos(a - half) * reach, cy + math.sin(a - half) * reach,
+                                       cx + math.cos(a + half) * reach, cy + math.sin(a + half) * reach,
+                                       fill=colour("#4a2a72", GOLD, 0.16), outline="", tags="dyn")
+        self.glow(cx, cy, h * 0.55, GOLD, "#4a2a72", 0.5, 9)
+
+    def _face(self, cx, cy, r, now):
+        """A glossy sad face: shaded like a ball, glossy eyes, worried brows, a frown and a tear."""
         canvas = self.canvas
-        s = size
+        canvas.create_oval(cx - r + r * 0.05, cy - r + r * 0.12, cx + r + r * 0.05, cy + r + r * 0.12, fill="#06101f",
+                           outline="", tags="dyn")
+        for index, (shade, scale, shift) in enumerate((("#d98a14", 1.0, 0), ("#f0a920", 0.96, -0.02), ("#f8c43a", 0.84, -0.07),
+                                                       ("#ffd95a", 0.62, -0.15), ("#ffe58a", 0.36, -0.28))):
+            rr = r * scale
+            canvas.create_oval(cx - rr, cy - rr + r * shift, cx + rr, cy + rr + r * shift, fill=shade, outline="", tags="dyn")
+        bob = math.sin(now * 2) * r * 0.01
+        for side in (-1, 1):
+            ex, ey = cx + side * 0.37 * r, cy - 0.08 * r + bob
+            canvas.create_oval(ex - 0.1 * r, ey - 0.16 * r, ex + 0.1 * r, ey + 0.16 * r, fill="#3a2706", outline="", tags="dyn")
+            canvas.create_oval(ex - 0.07 * r, ey - 0.12 * r, ex - 0.005 * r, ey - 0.03 * r, fill="#ffffff", outline="", tags="dyn")
+            canvas.create_line(cx + side * 0.62 * r, cy - 0.34 * r, cx + side * 0.2 * r, cy - 0.5 * r, fill="#6b4310",
+                               width=max(4, r * 0.075), capstyle="round", tags="dyn")
+        mouth = [cx - 0.3 * r, cy + 0.5 * r, cx - 0.15 * r, cy + 0.38 * r, cx, cy + 0.34 * r, cx + 0.15 * r, cy + 0.38 * r,
+                 cx + 0.3 * r, cy + 0.5 * r]
+        canvas.create_line(*mouth, smooth=True, fill="#6b4310", width=max(5, r * 0.09), capstyle="round", tags="dyn")
+        fall = (now * 0.5) % 1.0
+        tx, ty = cx - 0.42 * r, cy + 0.08 * r + fall * 0.75 * r
+        tear = colour("#5cc0ff", "#f0a920", fall ** 3)
+        canvas.create_polygon(tx, ty - 0.17 * r, tx + 0.085 * r, ty, tx + 0.07 * r, ty + 0.08 * r, tx, ty + 0.1 * r,
+                              tx - 0.07 * r, ty + 0.08 * r, tx - 0.085 * r, ty, smooth=True, fill=tear, outline="", tags="dyn")
+
+    def _arm(self, bx, by, s, now, trophy=True):
+        """The Dobot, drawn like its icon: a white arm with round purple-ringed joints on a flat base."""
+        canvas = self.canvas
         sway = math.sin(now * 2) * 0.03
-        joint = (bx, by - 0.16 * s)
-        elbow = (bx + 0.2 * s, by - 0.62 * s)
-        wrist = (bx - 0.2 * s + sway * s, by - 0.95 * s)
-        canvas.create_rectangle(bx - 0.34 * s, by - 0.1 * s, bx + 0.34 * s, by, fill="#dfe6ee", outline="#8d99a8",
-                                width=3, tags="dyn")
-        canvas.create_rectangle(bx - 0.17 * s, by - 0.18 * s, bx + 0.17 * s, by - 0.1 * s, fill="#c6d0dc", outline="#8d99a8",
-                                width=3, tags="dyn")
-        for a, b in ((joint, elbow), (elbow, wrist)):
-            canvas.create_line(*a, *b, fill="#8d99a8", width=max(8, 0.13 * s), capstyle="round", tags="dyn")
-            canvas.create_line(*a, *b, fill="#eef2f7", width=max(5, 0.09 * s), capstyle="round", tags="dyn")
-        for x, y in (joint, elbow, wrist):
-            canvas.create_oval(x - 0.065 * s, y - 0.065 * s, x + 0.065 * s, y + 0.065 * s, fill="#19c1ca", outline="#0b7f86",
-                               width=3, tags="dyn")
-        cup_y = wrist[1] - 0.07 * s
-        canvas.create_polygon(wrist[0] - 0.05 * s, cup_y, wrist[0] + 0.05 * s, cup_y, wrist[0] + 0.1 * s, cup_y - 0.05 * s,
-                              wrist[0] - 0.1 * s, cup_y - 0.05 * s, fill="#4b5563", outline="#1f2937", tags="dyn")
-        self._trophy(wrist[0], cup_y - 0.05 * s, 0.42 * s)
-        canvas.create_oval(bx + 0.2 * s, by - 0.08 * s, bx + 0.26 * s, by - 0.02 * s, fill="#3ddc84", outline="", tags="dyn")
+        shoulder = (bx, by - 0.2 * s)
+        elbow = (bx + 0.24 * s, by - 0.66 * s)
+        wrist = (bx - 0.18 * s + sway * s, by - 0.92 * s)
+        # the base, with the dark slot it has on its icon
+        self.rounded(bx - 0.46 * s, by - 0.12 * s, bx + 0.46 * s, by + 0.02 * s, 0.05 * s, fill="#e9eef5", outline="#8d99a8", width=3)
+        canvas.create_oval(bx + 0.1 * s, by - 0.085 * s, bx + 0.32 * s, by - 0.03 * s, fill="#3b2a5c", outline="", tags="dyn")
+        self.rounded(bx - 0.14 * s, by - 0.22 * s, bx + 0.14 * s, by - 0.12 * s, 0.03 * s, fill="#f6f8fb", outline="#8d99a8", width=3)
+        for a, b in ((shoulder, elbow), (elbow, wrist)):
+            canvas.create_line(*a, *b, fill="#8d99a8", width=max(12, 0.17 * s), capstyle="round", tags="dyn")
+            canvas.create_line(*a, *b, fill="#f6f8fb", width=max(8, 0.125 * s), capstyle="round", tags="dyn")
+            canvas.create_line(a[0] - 0.02 * s, a[1], b[0] - 0.02 * s, b[1], fill="#ffffff", width=max(2, 0.025 * s),
+                               capstyle="round", tags="dyn")
+        for x, y in (shoulder, elbow, wrist):
+            r = 0.075 * s
+            canvas.create_oval(x - r, y - r, x + r, y + r, fill="#ffffff", outline=PURPLE, width=max(3, 0.03 * s), tags="dyn")
+            canvas.create_oval(x - r * 0.35, y - r * 0.35, x + r * 0.35, y + r * 0.35, fill=PURPLE, outline="", tags="dyn")
+        cup_y = wrist[1] - 0.075 * s
+        canvas.create_polygon(wrist[0] - 0.045 * s, cup_y + 0.04 * s, wrist[0] + 0.045 * s, cup_y + 0.04 * s, wrist[0] + 0.1 * s, cup_y - 0.05 * s,
+                              wrist[0] - 0.1 * s, cup_y - 0.05 * s, fill="#4b5563", outline="#1f2937", width=2, tags="dyn")
+        if trophy:
+            self._trophy(wrist[0], cup_y - 0.05 * s, 0.46 * s, now)
+        return wrist
 
-    def _bar(self, x0, y0, x1, y1, fraction, fill, back="#00000055"):
-        canvas = self.canvas
-        canvas.create_rectangle(x0, y0, x1, y1, fill="#101a2e", outline="#ffffff", width=2, tags="dyn")
-        inner = (x1 - x0 - 8) * min(1.0, max(0.0, fraction))
-        if inner > 1:
-            canvas.create_rectangle(x0 + 4, y0 + 4, x0 + 4 + inner, y1 - 4, fill=fill, outline="", tags="dyn")
+    def _warning(self, cx, cy, size, now, tone="#ffd400"):
+        """A warning triangle with an exclamation mark, pulsing."""
+        pulse = 1 + 0.06 * math.sin(now * 6)
+        s = size * pulse
+        points = [cx, cy - s * 0.62, cx + s * 0.58, cy + s * 0.4, cx - s * 0.58, cy + s * 0.4]
+        self.canvas.create_polygon(points, fill="#000000", outline="#000000", width=int(s * 0.16), joinstyle="round", tags="dyn")
+        self.canvas.create_polygon(points, fill=tone, outline=tone, width=int(s * 0.09), joinstyle="round", tags="dyn")
+        self.canvas.create_text(cx, cy + s * 0.07, text="!", fill="#101010", font=self.font(s * 0.55), tags="dyn")
+
+    def _tick_badge(self, cx, cy, r, now):
+        """A round white badge with a green tick."""
+        r *= 1 + 0.04 * math.sin(now * 4)
+        self.glow(cx, cy, r * 1.9, "#ffffff", "#1fb455", 0.35, 7)
+        self.canvas.create_oval(cx - r, cy - r, cx + r, cy + r, fill="#ffffff", outline="#0b5f2a", width=max(3, r * 0.08), tags="dyn")
+        self.canvas.create_line(cx - r * 0.45, cy + r * 0.02, cx - r * 0.12, cy + r * 0.38, cx + r * 0.5, cy - r * 0.34, fill="#1fb455",
+                                width=max(5, r * 0.22), capstyle="round", joinstyle="round", tags="dyn")
+
+    def _bar(self, x0, y0, x1, y1, fraction, now=None):
+        """A glossy progress bar."""
+        r = (y1 - y0) / 2
+        self.rounded(x0, y0, x1, y1, r, fill="#0d1730", outline="#ffffff", width=3)
+        inner = (x1 - x0 - 10) * min(1.0, max(0.0, fraction))
+        if inner > r:
+            self.rounded(x0 + 5, y0 + 5, x0 + 5 + inner, y1 - 5, r - 5, fill=TEAL, outline="")
+            self.rounded(x0 + 5 + r * 0.3, y0 + 7, x0 + 5 + inner - r * 0.3, y0 + (y1 - y0) * 0.45, r * 0.4, fill=colour(TEAL, "#ffffff", 0.45),
+                         outline="")
+            if now is not None and fraction < 1.0:
+                sx = x0 + 5 + (inner - 40) * ((now * 0.9) % 1.0)
+                self.rounded(max(x0 + 5, sx), y0 + 7, min(x0 + 5 + inner, sx + 40), y1 - 7, r * 0.4, fill=colour(TEAL, "#ffffff", 0.6),
+                             outline="")
 
     # ---- the pages
-    def _night_content(self, w, h, now, dt):
-        self._pulses(dt, h)
-        self._drift(dt, w, h)
-
     def _show_start(self, view, w, h, now, dt):
-        self._night_content(w, h, now, dt)
-        self._logo(w / 2, h * 0.2, w * 0.42, now)
-        dots = "." * (int(now * 2) % 4)
-        self.text(w / 2, h * 0.62, view["message"].rstrip("…") + dots, h * 0.07, "#ffffff")
-        self.text(w / 2, h * 0.72, view["hint"], h * 0.035, LILAC)
+        self._night_content(w, h, dt)
+        self._logo(w / 2, h * 0.3, h * 0.085, now)
+        for k in range(3):
+            phase = (now * 1.6 - k * 0.25) % 1.0
+            r = h * 0.014 * (1 + 0.8 * math.sin(phase * math.pi))
+            self.canvas.create_oval(w / 2 + (k - 1) * h * 0.06 - r, h * 0.56 - r, w / 2 + (k - 1) * h * 0.06 + r, h * 0.56 + r,
+                                    fill=colour(NIGHT_BOTTOM, TEAL, 0.5 + 0.5 * math.sin(phase * math.pi)), outline="", tags="dyn")
+        self.text(w / 2, h * 0.68, view["message"].rstrip("…"), h * 0.07, "#ffffff", strong=True)
+        self.text(w / 2, h * 0.78, view["hint"], h * 0.035, LILAC, bold=False)
+
+    def _demo_board(self, cx, cy, size, now):
+        """A tiny game that plays itself, round and round, to catch the eye."""
+        canvas = self.canvas
+        t = now % DEMO_END
+        left, top, step = cx - size / 2, cy - size / 2, size / 3
+        self.rounded(left - size * 0.12, top - size * 0.12, left + size * 1.12, top + size * 1.12, size * 0.1,
+                     fill="#0f1c3a", outline=colour("#0f1c3a", LILAC, 0.6), width=3)
+        line = max(3, size * 0.03)
+        for k in (1, 2):
+            canvas.create_line(left + k * step, top, left + k * step, top + size, fill=colour("#0f1c3a", LILAC, 0.6), width=line,
+                               capstyle="round", tags="dyn")
+            canvas.create_line(left, top + k * step, left + size, top + k * step, fill=colour("#0f1c3a", LILAC, 0.6), width=line,
+                               capstyle="round", tags="dyn")
+        for cell, mark, at in DEMO:
+            if t >= at:
+                row, column = divmod(cell, 3)
+                fade = max(0.0, (t - (DEMO_END - 0.8)) / 0.8)
+                self.piece(mark, left + (column + 0.5) * step, top + (row + 0.5) * step, step * 0.9,
+                           scale=ease_out_back((t - at) / 0.4), fade=fade, back="#0f1c3a")
+        if t >= DEMO_WIN_AT and t < DEMO_END - 0.8:
+            row_a, col_a = divmod(DEMO_LINE[0], 3)
+            row_b, col_b = divmod(DEMO_LINE[2], 3)
+            progress = min(1.0, (t - DEMO_WIN_AT) / 0.5)
+            ax, ay = left + (col_a + 0.5) * step, top + (row_a + 0.5) * step
+            bx, by = left + (col_b + 0.5) * step, top + (row_b + 0.5) * step
+            canvas.create_line(ax, ay, ax + (bx - ax) * progress, ay + (by - ay) * progress, fill=GOLD, width=step * 0.09,
+                               capstyle="round", tags="dyn")
 
     def _show_attract(self, view, w, h, now, dt):
-        self._night_content(w, h, now, dt)
-        self._logo(w / 2, h * 0.075, w * 0.42, now)
-        self.text(w / 2, h * 0.43, "TIC-TAC-TOE", h * 0.13, "#ffffff")
-        self.text(w / 2, h * 0.54, "Play against the Dobot", h * 0.05, LILAC)
+        self._night_content(w, h, dt)
+        self._logo(w / 2, h * 0.115, h * 0.05, now)
+        self.text(w / 2, h * 0.32, "TIC-TAC-TOE", h * 0.115, "#ffffff", strong=True)
+        self.text(w / 2, h * 0.415, "Can you beat the Dobot?", h * 0.047, LTEAL)
+        self._demo_board(w / 2, h * 0.585, h * 0.2, now)
         pulse = 0.5 + 0.5 * math.sin(now * 3)
-        self.text(w / 2, h * 0.74, view["message"], h * (0.062 + 0.004 * pulse), colour(TEAL, "#ffffff", 0.45 + 0.4 * pulse),
-                  width=w * 0.9)
-        self.text(w / 2, h * 0.85, view["hint"], h * 0.034, LILAC)
-        self.text(w / 2, h * 0.95, "Banyule Nillumbik Tech School", h * 0.028, colour(NIGHT_BOTTOM, LILAC, 0.7), bold=False,
-                  shadow=False)
+        words = view["message"]
+        half = self.measure(words, h * 0.047) / 2 + h * 0.06
+        y = h * 0.8
+        grow = h * 0.012 * pulse
+        self.rounded(w / 2 - half - grow, y - h * 0.045 - grow, w / 2 + half + grow, y + h * 0.045 + grow, h * 0.05,
+                     fill="", outline=colour(NIGHT_BOTTOM, TEAL, 0.35 + 0.4 * pulse), width=3)
+        self.pill(w / 2 - half, y - h * 0.045, w / 2 + half, y + h * 0.045, colour(TEAL2, "#0a6f76", 0.3 + 0.2 * pulse))
+        self.text(w / 2, y, words, h * 0.047, "#ffffff")
+        self.text(w / 2, h * 0.905, view["hint"], h * 0.031, LILAC, bold=False)
 
     def _show_player(self, view, w, h, now, dt):
-        self.text(w / 2, h * 0.11, "YOUR TURN", h * 0.12, "#ffffff")
-        self.text(w / 2, h * 0.21, view["hint"], h * 0.045, "#e8ffe9")
-        self._board(view, w / 2, h * 0.6, min(w * 0.5, h * 0.62), now)
-        self.text(w / 2, h * 0.95, f"You are {view['human'] or '…'}   ·   Dobot is {view['dobot'] or '…'}", h * 0.035,
-                  "#e8ffe9")
+        self._tick_badge(w * 0.5 - self.measure("YOUR TURN", h * 0.12) / 2 - h * 0.1, h * 0.1, h * 0.05, now)
+        self.text(w / 2, h * 0.1, "YOUR TURN", h * 0.12, "#ffffff", strong=True, edge="#0b5f2a")
+        self.text(w / 2, h * 0.205, view["hint"], h * 0.042, "#eaffee", edge="#0b5f2a")
+        self._board(view, w / 2, h * 0.58, min(w * 0.5, h * 0.6), now)
+        self._key_chip(view, w / 2, h * 0.935, h)
 
     def _show_dobot(self, view, w, h, now, dt):
-        self.text(w / 2, h * 0.14, "DOBOT'S TURN", h * 0.12, "#ffffff")
-        self.text(w / 2, h * 0.24, "DO NOT GO NEAR THE BOARD", h * 0.062, "#ffe14d")
-        self._board(view, w / 2, h * 0.6, min(w * 0.5, h * 0.58), now)
+        half = self.measure("DOBOT'S TURN", h * 0.12) / 2
+        for side in (-1, 1):
+            self._warning(w / 2 + side * (half + h * 0.1), h * 0.145, h * 0.12, now)
+        self.text(w / 2, h * 0.145, "DOBOT'S TURN", h * 0.12, "#ffffff", strong=True, edge="#5a0a0f")
+        words = "DO NOT GO NEAR THE BOARD"
+        wide = self.measure(words, h * 0.05) / 2 + h * 0.04
+        self.pill(w / 2 - wide, h * 0.235 - h * 0.04, w / 2 + wide, h * 0.235 + h * 0.04, "#ffd400", edge="#7a5a00", width=3)
+        self.text(w / 2, h * 0.235, words, h * 0.05, "#2a1a00", shadow=False)
+        self._board(view, w / 2, h * 0.6, min(w * 0.5, h * 0.55), now)
+        dots = "." * (int(now * 2.5) % 4)
+        self.text(w / 2, h * 0.93, f"Thinking{dots}", h * 0.035, "#ffe9e6", bold=False)
 
-    def _countdown_lines(self, view, w, h):
-        remaining = view["countdown"]
+    def _countdown(self, view, w, h, now):
+        remaining = view["remaining"]
         if remaining is None:
             return
-        self.text(w / 2, h * 0.84, "Touch the screen to reset the board", h * 0.05, "#ffffff")
-        self.text(w / 2, h * 0.92, f"Resetting by itself in {remaining}", h * 0.04, "#ffe9b0")
+        pulse = 0.5 + 0.5 * math.sin(now * 4)
+        words = "Touch the screen to reset the board"
+        half = self.measure(words, h * 0.043) / 2 + h * 0.2
+        y = h * 0.885
+        self.pill(w / 2 - half, y - h * 0.05, w / 2 + half, y + h * 0.05, colour("#14284a", TEAL, 0.25 + 0.2 * pulse), edge="#ffffff")
+        self.text(w / 2 - h * 0.05, y, words, h * 0.043, "#ffffff", shadow=False)
+        cx, r = w / 2 + half - h * 0.075, h * 0.036
+        self.canvas.create_oval(cx - r, y - r, cx + r, y + r, outline="#2a4066", width=max(4, r * 0.28), tags="dyn")
+        fraction = min(1.0, remaining / 5.0)
+        self.canvas.create_arc(cx - r, y - r, cx + r, y + r, start=90, extent=359.9 * fraction, style="arc", outline=GOLD,
+                               width=max(4, r * 0.28), tags="dyn")
+        self.text(cx, y, str(view["countdown"]), r * 1.1, "#ffffff", shadow=False)
 
     def _show_over(self, view, w, h, now, dt):
         result = view["result"]
         if result == "player":
+            self._sunburst(w / 2, h * 0.5, w, h, now)
             for piece in self.confetti:
                 fall = ((now * piece["speed"] + piece["start"]) % 1.0)
                 x = (piece["x"] + math.sin(now * 2 + piece["phase"]) * piece["sway"]) * w
@@ -441,41 +675,47 @@ class ShowcaseScreen:
                 dx, dy = math.cos(spin) * size, math.sin(spin) * size * 0.5
                 self.canvas.create_polygon(x - dx, y - dy, x + dy, y + dx, x + dx, y + dy, x - dy, y - dx,
                                            fill=piece["colour"], outline="", tags="dyn")
-            self._trophy(w / 2, h * 0.74, h * 0.42)
-            self.text(w / 2, h * 0.12, "YOU WIN!", h * 0.15, GOLD)
-            self.text(w / 2, h * 0.23, "Brilliant game!", h * 0.05, "#ffffff")
+            bounce = abs(math.sin(now * 2.2)) * h * 0.012
+            self._trophy(w / 2, h * 0.76 - bounce, h * 0.4, now)
+            self.text(w / 2, h * 0.115, "YOU WIN!", h * 0.15, GOLD, strong=True, edge="#3a1a00")
+            self.text(w / 2, h * 0.225, "Brilliant game!", h * 0.05, "#ffffff", edge="#2a1448")
         elif result == "dobot":
-            self._sad_face(w * 0.27, h * 0.5, h * 0.23, now)
-            self._arm(w * 0.8, h * 0.8, h * 0.4, now)
-            self.text(w / 2, h * 0.12, "DOBOT WINS", h * 0.14, "#ffffff")
-            self.text(w / 2, h * 0.23, "Better luck next time!", h * 0.05, "#bcd0ee")
+            for drop in self.rain:
+                x = drop["x"] * w
+                y = ((now * drop["speed"] + drop["start"]) % 1.0) * (h * 1.1) - h * 0.05
+                self.canvas.create_line(x, y, x - h * 0.006, y + drop["length"] * h, fill="#2f4a7a", width=2, tags="dyn")
+            self._face(w * 0.27, h * 0.5, h * 0.2, now)
+            self._arm(w * 0.78, h * 0.83, h * 0.36, now)
+            self.text(w / 2, h * 0.115, "DOBOT WINS", h * 0.14, "#ffffff", strong=True, edge="#0a1222")
+            self.text(w / 2, h * 0.22, "Better luck next time!", h * 0.05, "#bcd0ee", edge="#0a1222")
         else:
             size = h * 0.3
-            self._mark(X, w * 0.34, h * 0.5, size, 0, "#ffd97d", size * 0.12)
-            self._mark(O, w * 0.66, h * 0.5, size, 0, "#e6fffb", size * 0.12)
-            self.text(w / 2, h * 0.5, "=", h * 0.16, "#ffffff")
-            self.text(w / 2, h * 0.12, "IT'S A DRAW!", h * 0.14, "#ffffff")
-            self.text(w / 2, h * 0.23, "Evenly matched. Well played!", h * 0.05, "#d8fbff")
-        self._countdown_lines(view, w, h)
+            self.piece(X, w * 0.3, h * 0.5, size, scale=1 + 0.03 * math.sin(now * 3), back="#128a94")
+            self.piece(O, w * 0.7, h * 0.5, size, scale=1 + 0.03 * math.sin(now * 3 + 1.5), back="#128a94")
+            r = h * 0.07
+            self.canvas.create_oval(w / 2 - r, h * 0.5 - r, w / 2 + r, h * 0.5 + r, fill="#ffffff", outline=LLILAC, width=4, tags="dyn")
+            for dy in (-0.015, 0.015):
+                self.canvas.create_line(w / 2 - r * 0.5, h * (0.5 + dy), w / 2 + r * 0.5, h * (0.5 + dy), fill=PURPLE,
+                                        width=max(4, r * 0.18), capstyle="round", tags="dyn")
+            self.text(w / 2, h * 0.115, "IT'S A DRAW!", h * 0.14, "#ffffff", strong=True, edge="#0a4a50")
+            self.text(w / 2, h * 0.22, "Evenly matched. Well played!", h * 0.05, "#e6fdff", edge="#0a4a50")
+        self._countdown(view, w, h, now)
 
     def _show_reset(self, view, w, h, now, dt):
-        self._night_content(w, h, now, dt)
+        self._night_content(w, h, dt)
         done, total = view["progress"]
-        self.text(w / 2, h * 0.12, "RESETTING THE BOARD", h * 0.095, "#ffffff")
-        self.text(w / 2, h * 0.21, "The Dobot is putting the pieces away", h * 0.04, LILAC)
-        self._board(view, w / 2, h * 0.5, min(w * 0.36, h * 0.42), now)
-        x0, x1 = w * 0.2, w * 0.8
+        self.text(w / 2, h * 0.1, "RESETTING THE BOARD", h * 0.09, "#ffffff", strong=True)
+        self.text(w / 2, h * 0.19, "The Dobot is putting the pieces away", h * 0.04, LILAC)
+        self._board({**view, "line": ()}, w * 0.4, h * 0.5, min(w * 0.34, h * 0.42), now, chosen_ghost=False)
+        self._arm(w * 0.78, h * 0.72, h * 0.36, now, trophy=False)
         fraction = done / total if total else 0.0
-        self._bar(x0, h * 0.8, x1, h * 0.86, fraction, TEAL)
-        sweep = (now * 0.8) % 1.0
-        if fraction < 1.0:
-            sx = x0 + 4 + (x1 - x0 - 8) * sweep
-            self.canvas.create_rectangle(sx, h * 0.8 + 4, min(sx + 40, x1 - 4), h * 0.86 - 4, fill=colour(TEAL, "#ffffff", 0.5), outline="", tags="dyn")
-        self.text(w / 2, h * 0.92, f"{done} of {total} pieces" if total else "", h * 0.045, "#ffffff")
+        self._bar(w * 0.18, h * 0.8, w * 0.82, h * 0.86, fraction, now)
+        self.text(w / 2, h * 0.925, f"{done} of {total} pieces" if total else "Nearly done…", h * 0.043, "#ffffff")
 
     def _show_fault(self, view, w, h, now, dt):
-        self.text(w / 2, h * 0.3, view["message"].upper(), h * 0.09, "#ffffff")
-        self.text(w / 2, h * 0.48, view["hint"], h * 0.04, "#ffd1d1", width=w * 0.8)
+        self._warning(w / 2, h * 0.2, h * 0.2, now)
+        self.text(w / 2, h * 0.43, view["message"].upper(), h * 0.085, "#ffffff", strong=True, edge="#3a0d10")
+        self.text(w / 2, h * 0.58, view["hint"], h * 0.04, "#ffd1d1", width=w * 0.8)
         self.text(w / 2, h * 0.9, "Staff: hold the screen for 10 seconds for the menu", h * 0.032, "#e9a7a7", bold=False)
 
     def _show_away(self, view, w, h, now, dt):
@@ -483,23 +723,20 @@ class ShowcaseScreen:
 
     # ---- the hold bar and the staff menu
     def _hold_bar(self, fraction, w, h):
-        canvas = self.canvas
         x0, x1, y0, y1 = w * 0.2, w * 0.8, h * 0.88, h * 0.94
-        canvas.create_rectangle(x0 - 20, y0 - h * 0.075, x1 + 20, y1 + 18, fill="#101a2e", outline="#ffffff", width=3,
-                                tags="dyn")
-        self.text(w / 2, y0 - h * 0.035, "Keep holding for the staff menu…", h * 0.036, "#ffffff", shadow=False)
-        self._bar(x0, y0, x1, y1, fraction, TEAL)
+        self.rounded(x0 - 24, y0 - h * 0.085, x1 + 24, y1 + 22, 26, fill="#101a2e", outline="#ffffff", width=3)
+        self.text(w / 2, y0 - h * 0.04, "Keep holding for the staff menu…", h * 0.036, "#ffffff", shadow=False)
+        self._bar(x0, y0, x1, y1, fraction)
 
     def _button(self, label, y, action, w, h, tone="#2b4a78"):
         x0, x1, y0, y1 = w * 0.25, w * 0.75, y, y + h * 0.085
-        self.canvas.create_rectangle(x0, y0, x1, y1, fill=tone, outline="#ffffff", width=3, tags="dyn")
+        self.pill(x0, y0, x1, y1, tone)
         self.text((x0 + x1) / 2, (y0 + y1) / 2, label, h * 0.04, "#ffffff", shadow=False)
         self.buttons.append((x0, y0, x1, y1, action))
 
     def _menu(self, view, w, h):
-        canvas = self.canvas
-        canvas.create_rectangle(w * 0.18, h * 0.08, w * 0.82, h * 0.94, fill="#0e1830", outline=TEAL, width=4, tags="dyn")
         c = self.c
+        self.rounded(w * 0.18, h * 0.06, w * 0.82, h * 0.94, h * 0.04, fill="#0e1830", outline=TEAL, width=4)
         if view["menu"] == "confirm":
             self.text(w / 2, h * 0.24, "Start the calibration again?", h * 0.06, "#ffffff", shadow=False)
             self.text(w / 2, h * 0.34, "The setup that is saved now is kept aside, so it can be used again.", h * 0.032,

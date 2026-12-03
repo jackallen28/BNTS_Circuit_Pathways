@@ -12,6 +12,7 @@ for ten seconds.
 
 This file is the rules and the clock. The picture is drawn by ``showcase_screen``.
 """
+import tkinter as tk
 from time import monotonic
 
 from .tictactoe import CELLS, EMPTY, LEVELS, MEDIUM, O, X, outcome, robot_move, tidy_plan, winning_line, with_move
@@ -68,10 +69,30 @@ class Showcase:
         if not p.studio.robot or not p.studio.homed:
             self.fault("The Dobot is not connected and homed. A teacher needs to set it up.")
             return
+        try:
+            p._check_setup()
+        except ValueError as error:
+            self.fault(f"The setup is not finished. {error}")
+            return
         if self.screen:
             self.screen.show()
+        self._put_setup_away()
         if not p._rest_first(self._after_rest):
             self._after_rest()
+
+    def _put_setup_away(self):
+        """The program's own window (the Setup tab and the rest) is hidden: it comes back only from the staff menu."""
+        try:
+            self.p.window.withdraw()
+        except tk.TclError:
+            pass
+
+    def _bring_setup_back(self):
+        try:
+            self.p.window.deiconify()
+            self.p.window.lift()
+        except tk.TclError:
+            pass
 
     def _after_rest(self):
         if self.state == "start":
@@ -81,6 +102,7 @@ class Showcase:
         if self.stopped:
             return
         self.stopped = True
+        self._bring_setup_back()
         if self.screen:
             self.screen.close()
             self.screen = None
@@ -288,11 +310,16 @@ class Showcase:
         text = {"player": "You win!", "dobot": "The Dobot wins", "draw": "It's a draw"}[self.result]
         self._enter("over", text, "Touch the screen to reset the board.")
 
-    def countdown(self):
-        """Whole seconds left on the end screen, or None when it is not showing."""
+    def remaining(self):
+        """Seconds left on the end screen, or None when it is not showing."""
         if self.state != "over":
             return None
-        return max(0, AUTO_RESET_SECONDS - int(self.clock() - self.over_since))
+        return max(0.0, AUTO_RESET_SECONDS - (self.clock() - self.over_since))
+
+    def countdown(self):
+        """Whole seconds left on the end screen, or None when it is not showing."""
+        left = self.remaining()
+        return None if left is None else max(0, AUTO_RESET_SECONDS - int(self.clock() - self.over_since))
 
     def _tick_over(self, now):
         if now - self.over_since >= AUTO_RESET_SECONDS:
@@ -427,7 +454,7 @@ class Showcase:
             "state": "dobot" if self.state == "settle" else self.state, "message": self.message,
             "hint": warning or self.hint, "board": self.board, "chosen": self.chosen if self.state in ("dobot", "settle")
             else None, "line": winning_line(self.board), "human": self.human, "dobot": self.dobot,
-            "result": self.result, "countdown": self.countdown(), "progress": (self.reset_done, self.reset_total),
+            "result": self.result, "countdown": self.countdown(), "remaining": self.remaining(), "progress": (self.reset_done, self.reset_total),
             "hold": self.hold_progress(), "menu": self.menu, "level": self.level,
             "fault": self.state == "fault",
         }

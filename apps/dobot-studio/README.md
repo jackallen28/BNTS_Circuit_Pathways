@@ -653,22 +653,24 @@ Tick **Showcase mode** on the Setup tab's last step (or on the Match tab). You g
 it is finished the program goes **full screen**. (Already set up? Press **Start the showcase**.) It needs a mat with an X bank and
 an O bank (the compact, small, paper and A3 mats), both banks loaded, the camera on and the arm homed.
 
-- **The screensaver.** The BNTS pixel logo with circuit traces and pulses of light, and X and O floating behind it. It says
-  **Move a piece when you are ready to play**.
+- **The screensaver.** The school's own logo (its staircase of squares, shimmering, with Banyule Nillumbik Tech School beside it),
+  circuit traces with pulses of light, and X and O floating behind. A little game plays itself on the page, and it says
+  **Move a piece when you are ready to play**. The program's own window is put away, so only the showcase is on the screen.
 - **The player moves first.** The camera only has to see *which circle got covered*. Wherever on the circle the piece lands is
   fine, and a hand passing over for a moment is ignored. The mark the player takes from its bank is theirs, and the Dobot plays
   the opposite one. Moving two pieces at once is not a move, and the screen says so.
-- **The Dobot's turn is red.** The screen goes red with warning stripes and says **DOBOT'S TURN. DO NOT GO NEAR THE BOARD.**
-  When the arm is back it goes **green** and says **YOUR TURN**.
+- **The Dobot's turn is red.** The screen goes red with warning stripes and triangles and says **DOBOT'S TURN. DO NOT GO NEAR THE
+  BOARD.** When the arm is back it goes **green** and says **YOUR TURN**. The pieces are drawn the same way throughout: a warm gold cross and a
+  cool teal nought.
 - **No safety checks.** The showcase does not wait for hands to be clear of the mat, does not stop to ask, and does not pause. It goes by
   the clock and looks at the circles afterwards to see where the pieces went. If the camera does not see the piece it placed, it
   carries on rather than stall (and tries once more if the piece was never picked up).
-- **The end.** A trophy and confetti if the player wins, a sad face and the Dobot holding the trophy if the Dobot wins, a draw
-  screen otherwise. It says **Touch the screen to reset the board** and counts down **5 seconds**, then the Dobot puts every
+- **The end.** A gold trophy on a sunburst with confetti if the player wins. If the Dobot wins, a sad face in the rain and the Dobot
+  holding the trophy. A draw screen otherwise. It says **Touch the screen to reset the board** with a ring that counts down **5 seconds**, then the Dobot puts every
   piece back in its bank while a progress bar shows how far it has got. Then the screensaver is back for the next person.
 - **Staff menu.** Hold a finger on the screen: after **3 seconds** a loading bar appears, and when it is full at **10 seconds**
-  the menu opens (the Esc key opens it too). **Setup** shows the calibrated setup, to nudge a circle, the piece thickness, the pick depth or the arm
-  speed, and **Back to the showcase** brings the full screen back. **Reset** goes back to the start of the calibration (the saved setup is kept
+  the menu opens. That is the only way in: no key opens it. **Setup** puts the program's window back, to nudge a circle, the piece thickness, the pick depth
+  or the arm speed. Its **Back to the showcase** button, closing the window and minimising it all take the full screen back, so the setup is never in the way. **Reset** goes back to the start of the calibration (the saved setup is kept
   aside, as with **Reset…** on the Setup tab). The menu also changes the difficulty (Medium to begin with), tries again after a problem,
   and leaves the showcase. A menu choice waits for the arm to finish the move it is making.
 - **If something goes wrong** (the arm stopped, the camera dropped, a bank is empty) the screen says so in plain words and
