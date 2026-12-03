@@ -96,13 +96,13 @@ for b in chromium-browser chromium google-chrome; do
   printf '#!/bin/sh\nfor a in "$@"; do echo "$a"; done\n' > "$WORK/fakebin/$b"; chmod +x "$WORK/fakebin/$b"
 done
 echo '{"first":"Mia","school":"Eltham High","class":""}' > "$WORK/home/.config/circuitpathways/student.json"
-OPENED="$(HOME="$WORK/home" CP_ETC="$WORK/etc" PATH="$WORK/fakebin:$PATH" "$WORK/root/usr/local/bin/circuitpathways" home)"
+OPENED="$(XDG_CONFIG_HOME= HOME="$WORK/home" CP_ETC="$WORK/etc" PATH="$WORK/fakebin:$PATH" "$WORK/root/usr/local/bin/circuitpathways" home)"
 grep -q -- "--app=http://localhost:$PORT/?pi=.*#who=" <<<"$OPENED" || { echo "the launcher didn't pass the student on: $OPENED" >&2; exit 1; }
 rm "$WORK/home/.config/circuitpathways/student.json"
-OPENED="$(HOME="$WORK/home" CP_ETC="$WORK/etc" PATH="$WORK/fakebin:$PATH" "$WORK/root/usr/local/bin/circuitpathways" home)"
+OPENED="$(XDG_CONFIG_HOME= HOME="$WORK/home" CP_ETC="$WORK/etc" PATH="$WORK/fakebin:$PATH" "$WORK/root/usr/local/bin/circuitpathways" home)"
 if grep -q "#who=" <<<"$OPENED"; then echo "the launcher invented a student" >&2; exit 1; fi
 # other words go to the program itself, so "circuitpathways course check" works on a Pi (the launcher has the same name)
-HOME="$WORK/home" CP_ETC="$WORK/etc" CP_APP="$WORK/root/usr/local/lib/circuitpathways/circuitpathways" "$WORK/root/usr/local/bin/circuitpathways" version | grep -q "^circuitpathways "
+XDG_CONFIG_HOME= HOME="$WORK/home" CP_ETC="$WORK/etc" CP_APP="$WORK/root/usr/local/lib/circuitpathways/circuitpathways" "$WORK/root/usr/local/bin/circuitpathways" version | grep -q "^circuitpathways "
 echo "ok"
 
 step "3c. the Smart Bin beta: a locked-down edition, opened full screen"
@@ -126,7 +126,7 @@ mkdir -p "$WORK/etc2" "$WORK/home2/.config/circuitpathways"
 cp "$WORK/root2/etc/circuitpathways-pi.id" "$WORK/root2/etc/circuitpathways-pi.edition" "$WORK/etc2/"
 echo "http://localhost:$((PORT + 1))" > "$WORK/etc2/circuitpathways-pi.site"
 echo '{"first":"Mia","class":"9B"}' > "$WORK/home2/.config/circuitpathways/student.json"
-OPENED="$(HOME="$WORK/home2" CP_ETC="$WORK/etc2" PATH="$WORK/fakebin:$PATH" "$WORK/root2/usr/local/bin/circuitpathways" home)"
+OPENED="$(XDG_CONFIG_HOME= HOME="$WORK/home2" CP_ETC="$WORK/etc2" PATH="$WORK/fakebin:$PATH" "$WORK/root2/usr/local/bin/circuitpathways" home)"
 grep -q -- "^--kiosk$" <<<"$OPENED" || { echo "the Smart Bin beta didn't open full screen: $OPENED" >&2; exit 1; }
 grep -q -- "--app=http://localhost:$((PORT + 1))/smartbin/" <<<"$OPENED" || { echo "the Smart Bin beta opened the wrong page: $OPENED" >&2; exit 1; }
 if grep -q "#who=" <<<"$OPENED"; then echo "the Smart Bin beta passed a student on: it asks for no name" >&2; exit 1; fi
