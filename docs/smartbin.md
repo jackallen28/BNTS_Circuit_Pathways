@@ -13,8 +13,9 @@ hand), a **push button**, an **LED** and the **lid servo**.
    model bin or press **Begin**. The bin, drawn from its CAD model, builds itself every few seconds. The real bin runs its **demo**: a hand over
    the sensor opens the lid, which closes 3 seconds after the hand goes, and the button opens or closes it (the LED is on while the lid is
    open). The screen says *The lid is open.* when it is.
-2. **Build.** The bin's parts fly together in the order students assemble them (base, back panel, left and right frames, front panel, then the
-   lid, which comes pre-assembled). Beside it, **systems thinking**: an *open loop* (button, Arduino, servo; nothing checks the result) and a
+2. **Build.** The bin's parts fly together in the order students assemble them: the base (dark purple), the back, left, right and front
+   frames (light blue), the cardboard panels in their openings (light purple), then the lid (dark purple), which comes pre-assembled with its
+   flap (dark blue) and servo. Then the servo opens the flap and shuts it. The sensors and the sensor attachment aren't in this animation. Beside it, **systems thinking**: an *open loop* (button, Arduino, servo; nothing checks the result) and a
    *closed loop* (the ultrasonic sensor keeps measuring, so the program closes the lid when the hand moves away).
 3. **Circuit Pathways.** Three levels of support, courses for your class, and the other boards the bin can use. **Explore Circuit Pathways**.
 4. **Button and LED**, in a much simpler copy of the ArduinoPath window. A guide (Vista balloon tips) points at the instructions, the hints, the
@@ -107,7 +108,9 @@ The page's API (`internal/server/showcase.go`): `GET /api/showcase/status`, `POS
   the simulators, `ui.js` the frame, the guide and the code view, `link.js` the link to the bin, `copy.js` loads `copy.json`).
 - The bin drawing: `site/smartbin/bin-parts.svg` and `bin-build.css` are **made** by `tools/step_to_svg.py` from
   `assets-src/Smart_Bin_v7_Assembly.step` (it needs `pip install cadquery-ocp`). Don't edit them by hand: change the script's colours, view or
-  timing and run it again.
+  timing and run it again. The cardboard panels and the servo aren't in the CAD model: the script adds them (the panels sized to the walls'
+  openings, the servo a 9 g micro servo in the lid's cradle with its shaft on the flap's hinge). The Build screen's list follows the drawing's
+  timing (`data-arrive` on the SVG).
 - The Arduino program: `firmware/smartbin_showcase/smartbin_showcase.ino` (built into the Go program; `showcase flash` compiles and uploads it).
 - The link: `internal/showcase` (the serial port, the pretend bin) and `cmd/circuitpathways/showcase.go` (the commands).
 - In `-dev` the showcase uses a **pretend bin** (`-bin fake`): a hand or a button press is `POST /api/showcase/pretend {"line": "DIST 8"}`.

@@ -4,10 +4,12 @@
     pip install cadquery-ocp         # OpenCascade for Python (only this tool needs it)
     python3 tools/step_to_svg.py assets-src/Smart_Bin_v7_Assembly.step
 
-It writes site/smartbin/bin-parts.svg (one shaded <g class="part part-NAME"> per part, seen from the front right,
-a little above) and site/smartbin/bin-build.css (each part flies in from its own side, in the order a student builds
-it). The sensors and the sensor attachment are left out. Run it again when the model changes; don't edit the two
-files by hand.
+It writes site/smartbin/bin-parts.svg (one shaded <g class="part part-NAME"> per step of the build, seen from the
+front right, a little above) and site/smartbin/bin-build.css (each step flies in from its own side, in the order a
+student builds it, then the servo opens the flap and shuts it). It adds what the model doesn't have: cardboard panels
+in the walls' openings, and a 9 g micro servo in the lid's cradle, driving the flap (drawn in a few poses, which the
+animation steps through). The sensors and the sensor attachment are left out. Colours, timing and the view are at the
+top. Run it again when the model changes; don't edit the two files by hand.
 """
 import math
 import sys
@@ -25,21 +27,70 @@ from OCP.TopExp import TopExp_Explorer
 from OCP.TopLoc import TopLoc_Location
 from OCP.TopoDS import TopoDS
 from OCP.XCAFDoc import XCAFDoc_DocumentTool
+from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder
+from OCP.BRepBuilderAPI import BRepBuilderAPI_Transform
+from OCP.gp import gp_Ax1, gp_Ax2, gp_Dir, gp_Pnt, gp_Trsf
 
 ROOT = Path(__file__).resolve().parent.parent
 
-# (a word in the part's name, its class, colour, where it flies in from (x, y, z in mm), when it arrives (0..1))
+LID_DARK = "#5e3d78"     # the lid and the base: darker purple
+WALL = "#8fd0ea"         # the four walls: light blue
+CARD = "#cfc2e0"         # the cardboard panels: lighter purple
+FLAP = "#1d4f91"         # the flap: dark blue
+SERVO = "#2f2f38"        # the servo (a 9 g micro servo): black
+HORN = "#f4f4f4"         # its horn: white
+
+# (a word in the part's name, its group, its layer inside the group, colour). Each group flies in on its own (see BUILD).
 PARTS = [
-    ("Base floor plate", "floor", "#4c2f60", (0, -160, 0), 0),
-    ("Back wall plate", "back", "#19c1ca", (0, 0, 220), 1),
-    ("Left wall frame", "left", "#704988", (-220, 0, 0), 2),
-    ("Right wall frame", "right", "#704988", (220, 0, 0), 3),
-    ("Front wall plate", "front", "#04bbc1", (0, 0, -240), 4),
-    ("Lid plate", "lid", "#cfc2e0", (0, 230, 0), 5),
-    ("Flap", "lid", "#8d6aa8", (0, 230, 0), 5),
-    ("Micro limit switch", "lid", "#3a3a3a", (0, 230, 0), 5),
+    ("Base floor plate", "floor", "body", LID_DARK),
+    ("Back wall plate", "back", "body", WALL),
+    ("Left wall frame", "left", "body", WALL),
+    ("Right wall frame", "right", "body", WALL),
+    ("Front wall plate", "front", "body", WALL),
+    ("Lid plate", "lid", "body", LID_DARK),
+    ("Micro limit switch", "lid", "body", "#3a3a3a"),
+    ("Flap", "lid", "flap", FLAP),
 ]
+# Left out of the build: the ultrasonic sensors and the sensor attachment (the programming screens show the sensor).
 SKIP = ("Ultrasonic", "Sensor attachment")
+
+# The build, in the order a student puts the bin together: group -> (where it flies in from (x, y, z in mm), its step).
+# The cardboard panels drop in from above, into the walls' openings; the lid comes with its flap and servo on it.
+BUILD = {
+    "floor": ((0, -160, 0), 0),
+    "back": ((0, 0, 220), 1),
+    "left": ((-220, 0, 0), 2),
+    "right": ((220, 0, 0), 3),
+    "front": ((0, 0, -240), 4),
+    "card-back": ((0, 230, 0), 5), "card-left": ((0, 230, 0), 5),
+    "card-right": ((0, 230, 0), 5), "card-front": ((0, 230, 0), 5),
+    "lid": ((0, 230, 0), 6),
+}
+LAYERS = ["body", "flap", "servo"]   # drawn in this order inside a group (the servo sits on top of the lid)
+
+# The walls' openings (measured from the model), where the cardboard goes: (group, x0, x1, y0, y1, z0, z1) in mm.
+# Each panel is 2.5 mm card, inside its wall.
+CARDS = [
+    ("card-front", -132.25, -17.75, 25.25, 165.25, 3.5, 6.0),
+    ("card-back", -132.25, -17.75, 25.25, 165.25, 144.0, 146.5),
+    ("card-right", -9.5, -7.0, 25.25, 165.25, 14.75, 135.25),
+    ("card-left", -143.0, -140.5, 25.25, 165.25, 14.75, 135.25),
+]
+
+# The flap turns about the servo's shaft: along x, through y = 191, z = 114 (the flap's hinge pin and lug).
+HINGE = (191.0, 114.0)
+FLAP_POSES = [0, 25, 50, 72]   # degrees open; each is drawn, and the animation steps through them
+
+# The servo, a 9 g micro servo lying in the lid's cradle with its shaft along x into the flap's lug (mm).
+SERVO_BOXES = [   # (x0, x1, y0, y1, z0, z1, colour)
+    (-72.7, -50.0, HINGE[0] - 6.1, HINGE[0] + 6.1, 108.1, 130.6, SERVO),   # the body
+    (-55.5, -53.0, HINGE[0] - 6.1, HINGE[0] + 6.1, 103.0, 135.2, SERVO),   # the mounting tabs
+]
+SERVO_CYLS = [   # (x0, x1, radius, colour), on the shaft's axis: the gear boss, the horn's hub
+    (-50.0, -47.5, 5.8, SERVO),
+    (-47.5, -45.5, 3.8, HORN),
+]
+SERVO_HORN = (-47.5, -45.5, 2.6, 16.0)   # x0, x1, half-width, length: the horn's arm, along the flap (it turns with it)
 
 CAM = (1.0, 0.9, -1.25)          # from the bin towards the camera: front (low z), right (high x), above
 LIGHT = (0.35, 0.85, -0.45)
@@ -131,76 +182,180 @@ def faces(shape):
 
 def shade(hex_colour, n):
     r, g, b = (int(hex_colour[i:i + 2], 16) for i in (1, 3, 5))
-    k = round((0.62 + 0.38 * max(0.0, dot(n, L))) * 25) / 25   # a few shades only, so neighbours share a path
+    k = round((0.72 + 0.28 * max(0.0, dot(n, L))) * 25) / 25   # a few shades only, so neighbours share a path
     return "#%02x%02x%02x" % tuple(min(255, int(c * k)) for c in (r, g, b))
+
+
+def box(x0, x1, y0, y1, z0, z1):
+    return BRepPrimAPI_MakeBox(gp_Pnt(x0, y0, z0), gp_Pnt(x1, y1, z1)).Shape()
+
+
+def cylinder_x(x0, x1, r):
+    """A cylinder along x, on the hinge's axis."""
+    return BRepPrimAPI_MakeCylinder(gp_Ax2(gp_Pnt(x0, HINGE[0], HINGE[1]), gp_Dir(1, 0, 0)), r, x1 - x0).Shape()
+
+
+def turned(shape, degrees):
+    """The shape turned about the hinge, opening the flap (its front edge goes up)."""
+    t = gp_Trsf()
+    t.SetRotation(gp_Ax1(gp_Pnt(0, HINGE[0], HINGE[1]), gp_Dir(1, 0, 0)), math.radians(degrees))
+    return BRepBuilderAPI_Transform(shape, t, True).Shape()
+
+
+def triangles(shape, colour):
+    """(depth, shade, 2D triangle) for every triangle facing the camera."""
+    out = []
+    for tris in faces(shape):
+        for a, b, c in tris:
+            n = cross(tuple(b[i] - a[i] for i in range(3)), tuple(c[i] - a[i] for i in range(3)))
+            if not any(n):
+                continue
+            n = norm(n)
+            if dot(n, C) <= 0.02:
+                continue
+            p2 = [project(p) for p in (a, b, c)]
+            out.append((sum(p[2] for p in p2) / 3, shade(colour, n), p2))
+    return out
 
 
 def main():
     step = Path(sys.argv[1] if len(sys.argv) > 1 else ROOT / "assets-src/Smart_Bin_v7_Assembly.step")
     shapes, _doc = leaves(step)
-    groups = {}   # class -> {colour faces, depth, arrive, offset}
+    # group -> layer -> pose ("" or "pose-N") -> triangles
+    groups = {g: {} for g in BUILD}
+
+    def add(group, layer, shape, colour, pose=""):
+        groups[group].setdefault(layer, {}).setdefault(pose, []).extend(triangles(shape, colour))
+
+    # the flap's poses: its horn turns with it
+    horn_x0, horn_x1, hw, length = SERVO_HORN
+    horn = box(horn_x0, horn_x1, HINGE[0] - hw, HINGE[0] + hw, HINGE[1] - length, HINGE[1])
     for name, shape in shapes:
-        if any(s in name for s in SKIP):
+        if any(k in name for k in SKIP):
             continue
-        spec = next((p for p in PARTS if p[0] in name), None)
+        spec = next((q for q in PARTS if q[0] in name), None)
         if spec is None:
             print("not drawn (no entry in PARTS):", name)
             continue
-        _, cls, colour, offset, arrive = spec
-        g = groups.setdefault(cls, {"faces": [], "offset": offset, "arrive": arrive, "depths": []})
-        for tris in faces(shape):
-            # one colour per triangle (curved faces shade smoothly), back faces dropped
-            for tri in tris:
-                a, b, c = tri
-                n = norm(cross(tuple(b[i] - a[i] for i in range(3)), tuple(c[i] - a[i] for i in range(3)))) \
-                    if any(cross(tuple(b[i] - a[i] for i in range(3)), tuple(c[i] - a[i] for i in range(3)))) else (0, 0, 0)
-                if dot(n, C) <= 0.02:
-                    continue
-                p2 = [project(p) for p in tri]
-                depth = sum(p[2] for p in p2) / 3
-                g["faces"].append((depth, shade(colour, n), p2))
-                g["depths"].append(depth)
+        _, group, layer, colour = spec
+        if layer == "flap":
+            for i, deg in enumerate(FLAP_POSES):
+                add(group, layer, turned(shape, deg), colour, f"pose-{i}")
+                add(group, "servo", turned(horn, deg), HORN, f"pose-{i}")
+        else:
+            add(group, layer, shape, colour)
+    for group, x0, x1, y0, y1, z0, z1 in CARDS:
+        add(group, "body", box(x0, x1, y0, y1, z0, z1), CARD)
+    for x0, x1, y0, y1, z0, z1, colour in SERVO_BOXES:
+        add("lid", "servo", box(x0, x1, y0, y1, z0, z1), colour)
+    for x0, x1, r, colour in SERVO_CYLS:
+        add("lid", "servo", cylinder_x(x0, x1, r), colour)
 
-    all2 = [p for g in groups.values() for _, _, tri in g["faces"] for p in tri]
+    all2 = [p for g in groups.values() for lay in g.values() for tris in lay.values() for _, _, tri in tris for p in tri]
     minx, maxx = min(p[0] for p in all2), max(p[0] for p in all2)
     miny, maxy = min(p[1] for p in all2), max(p[1] for p in all2)
     pad = 6
     w, h = maxx - minx + 2 * pad, maxy - miny + 2 * pad
     ox, oy = -minx + pad, -miny + pad
 
+    # the timing (ms): each step flies in for FLY ms, STEP ms after the last; then the servo opens the flap and closes it
+    FIRST, STEP, FLY = 300, 850, 700
+    arrive = [FIRST + i * STEP for i in range(max(b[1] for b in BUILD.values()) + 1)]
+    landed = arrive[-1] + FLY
+    servo_at = landed + 600
+    frame = 120                     # ms per flap pose
+    hold = 1400
+    total = servo_at + 2 * frame * (len(FLAP_POSES) - 1) + hold + 900
+
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0f} {h:.0f}" class="bin-build" role="img" '
-           f'aria-label="The smart bin: the base, four walls and the lid">']
-    # whole parts back to front (the farthest first), then faces back to front inside each part
-    for cls, g in sorted(groups.items(), key=lambda kv: (kv[1]["arrive"] == 5, sum(kv[1]["depths"]) / len(kv[1]["depths"]))):
-        out.append(f'<g class="part part-{cls}">')
-        run, run_colour = [], None   # triangles next to each other in drawing order, of one colour, share a path
+           f'data-arrive="{",".join(map(str, arrive))}" data-servo="{servo_at}" '
+           f'aria-label="The smart bin: the base, four walls, cardboard panels, and the lid with its flap and servo">']
+
+    def depth(g):
+        ds = [t[0] for lay in g.values() for tris in lay.values() for t in tris]
+        return sum(ds) / len(ds)
+
+    def paths(tris):
+        lines, run, run_colour = [], [], None   # neighbouring triangles of one colour share a path
+
         def flush():
             if run:
-                out.append(f'<path d="{"".join(run)}" fill="{run_colour}" stroke="{run_colour}" stroke-width="0.4" stroke-linejoin="round"/>')
-        for depth, colour, tri in sorted(g["faces"], key=lambda f: f[0]):
+                lines.append(f'<path d="{"".join(run)}" fill="{run_colour}" stroke="{run_colour}" stroke-width="0.4" stroke-linejoin="round"/>')
+        for _, colour, tri in sorted(tris, key=lambda f: f[0]):
             if colour != run_colour:
                 flush()
                 run, run_colour = [], colour
             run.append("M" + "L".join(f"{p[0] + ox:.1f} {p[1] + oy:.1f}" for p in tri) + "Z")
         flush()
+        return lines
+
+    # whole groups back to front (the lid last, on top), layers in order, and the flap's poses one above the other
+    order = sorted((g for g in groups if groups[g]), key=lambda g: (g == "lid", depth(groups[g])))
+    for g in order:
+        kind = "card" if g.startswith("card-") else g
+        out.append(f'<g class="part part-{kind}{" " + g if kind != g else ""}">')
+        layers = groups[g]
+        # in the lid, the flap and its horn are drawn pose by pose, after the lid and before the servo's body
+        if g == "lid":
+            out.extend(paths(layers.get("body", {}).get("", [])))
+            for i in range(len(FLAP_POSES)):
+                out.append(f'<g class="flap-pose pose-{i}">')
+                out.extend(paths(layers["flap"][f"pose-{i}"]))
+                out.append("</g>")
+            out.extend(paths(layers["servo"][""]))
+            for i in range(len(FLAP_POSES)):
+                out.append(f'<g class="flap-pose pose-{i}">')
+                out.extend(paths(layers["servo"][f"pose-{i}"]))
+                out.append("</g>")
+        else:
+            for layer in LAYERS:
+                for tris in layers.get(layer, {}).values():
+                    out.extend(paths(tris))
         out.append("</g>")
     out.append("</svg>")
     (ROOT / "site/smartbin/bin-parts.svg").write_text("\n".join(out) + "\n")
 
-    # each part flies in from its side, one after another; then the lid lifts once to show it opens
+    pct = lambda ms: f"{100 * ms / total:.2f}%"
     css = ["/* Made by tools/step_to_svg.py from the bin's CAD model: don't edit by hand. */",
-           ".bin-build .part { animation-duration: 7s; animation-timing-function: cubic-bezier(.2,.75,.25,1);"
+           f".bin-build .part {{ animation-duration: {total / 1000:.2f}s; animation-timing-function: cubic-bezier(.2,.75,.25,1);"
+           " animation-fill-mode: both; animation-iteration-count: 1; }",
+           ".bin-build .flap-pose { opacity: 0; }",
+           ".bin-build .flap-pose.pose-0 { opacity: 1; }",
+           f".bin-build.play .flap-pose {{ animation-duration: {total / 1000:.2f}s; animation-timing-function: step-end;"
            " animation-fill-mode: both; animation-iteration-count: 1; }"]
-    for cls, g in groups.items():
-        dx, dy, _ = project(g["offset"])
-        a = g["arrive"]
-        start, end = 4 + a * 11, 12 + a * 11       # percent of 7 s
-        css.append(f".bin-build.play .part-{cls} {{ animation-name: build-{cls}; }}")
-        css.append(f"@keyframes build-{cls} {{ 0%, {start}% {{ transform: translate({dx:.0f}px, {dy:.0f}px); opacity: 0; }}"
-                   f" {start + 2}% {{ opacity: 1; }} {end}%, 100% {{ transform: none; opacity: 1; }} }}")
+    done = set()
+    for g, (offset, n) in BUILD.items():
+        kind = "card" if g.startswith("card-") else g
+        if kind in done:
+            continue
+        done.add(kind)
+        dx, dy, _ = project(offset)
+        a = arrive[n]
+        css.append(f".bin-build.play .part-{kind} {{ animation-name: build-{kind}; }}")
+        css.append(f"@keyframes build-{kind} {{ 0%, {pct(a)} {{ transform: translate({dx:.0f}px, {dy:.0f}px); opacity: 0; }}"
+                   f" {pct(a + 150)} {{ opacity: 1; }} {pct(a + FLY)}, 100% {{ transform: none; opacity: 1; }} }}")
+    # the servo: the flap steps open through its poses, waits, and steps shut again
+    last = len(FLAP_POSES) - 1
+    for i in range(len(FLAP_POSES)):
+        on = []   # (from, to) ms while this pose shows
+        up = servo_at + i * frame
+        down = servo_at + last * frame + hold + (last - i) * frame
+        if i == 0:
+            on = [(0, up + frame), (down, total)]
+        elif i == last:
+            on = [(up, down + frame)]
+        else:
+            on = [(up, up + frame), (down, down + frame)]
+        if i == 0:   # shut at the start and at the end
+            keys = [f"0% {{ opacity: 1; }} {pct(on[0][1])} {{ opacity: 0; }} {pct(on[1][0])}, 100% {{ opacity: 1; }}"]
+        else:
+            keys = ["0% { opacity: 0; }"] + [f"{pct(a)} {{ opacity: 1; }} {pct(b)} {{ opacity: 0; }}" for a, b in on]
+            keys.append("100% { opacity: 0; }")
+        css.append(f".bin-build.play .flap-pose.pose-{i} {{ animation-name: flap-{i}; }}")
+        css.append(f"@keyframes flap-{i} {{ {' '.join(keys)} }}")
     (ROOT / "site/smartbin/bin-build.css").write_text("\n".join(css) + "\n")
-    n = sum(len(g["faces"]) for g in groups.values())
-    print(f"wrote site/smartbin/bin-parts.svg ({n} triangles, {len(groups)} parts) and site/smartbin/bin-build.css")
+    n = sum(len(t) for g in groups.values() for lay in g.values() for t in lay.values())
+    print(f"wrote site/smartbin/bin-parts.svg ({n} triangles, {len(order)} groups, {total} ms) and site/smartbin/bin-build.css")
 
 
 if __name__ == "__main__":

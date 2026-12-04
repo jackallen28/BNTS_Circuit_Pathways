@@ -37,7 +37,7 @@ test("the ids the tours build from parts are all there", () => {
   for (let n = 1; n <= 2; n++) need.push(`led.gap.${n}.label`, `led.gap.${n}.why`, `led.gap.${n}.note`);
   for (let n = 1; n <= 3; n++) need.push(`led.hint.${n}`, `bin.gap.${n}.label`, `bin.gap.${n}.why`, `bin.gap.${n}.note`);
   for (let n = 1; n <= 2; n++) need.push(`bin.hint.${n}`);
-  for (let n = 1; n <= 6; n++) need.push(`build.part.${n}`);
+  for (let n = 1; n <= 7; n++) need.push(`build.part.${n}`);
   for (const k of ["build", "pathways", "led", "bin", "more"]) need.push(`bar.step.${k}`);
   for (const k of ["open", "closed"]) need.push(`build.${k}.name`, `build.${k}.note`, `build.${k}.in`, `build.${k}.in.sub`);
   for (let n = 1; n <= 3; n++) need.push(`pathways.f${n}.title`, `pathways.f${n}.text`);

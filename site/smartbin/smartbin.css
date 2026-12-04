@@ -24,7 +24,7 @@ body.smartbin { margin: 0; }
 .ss-live { min-height: 1.5em; margin: 0 0 16px; color: #d6fbff; font-size: 19px; font-weight: 600; text-shadow: 0 0 10px rgba(25, 193, 202, 0.9); }
 .sb-go { min-width: 200px; font-size: 20px; }
 .sb-hero-art { display: grid; place-items: center; animation: sb-fade-in 0.9s 0.15s ease-out both; }
-.sb-hero-art .sb-bin-drawing { width: min(460px, 40vw); }
+.sb-hero-art .sb-bin-drawing { width: min(420px, 40vw, 46vh); } /* tall enough for the open flap, and fits the screen */
 
 /* the bin, drawn from its CAD model (bin-parts.svg; the build animation is in bin-build.css) */
 .sb-bin-drawing { width: 100%; max-width: 420px; }
@@ -59,7 +59,7 @@ body.smartbin { margin: 0; }
 
 /* building the bin */
 .build-art { display: grid; justify-items: center; align-content: start; gap: 12px; padding: 10px; border: 1px solid var(--groupbox-border); border-radius: 3px; background: linear-gradient(180deg, #f7fafc, #e9f0f6); }
-.build-art .sb-bin-drawing { max-width: 330px; }
+.build-art .sb-bin-drawing { max-width: 250px; }
 .build-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 16px; margin: 0; padding: 0; list-style: none; counter-reset: part; width: 100%; }
 .build-steps li { counter-increment: part; padding: 3px 6px; border: 1px solid transparent; border-radius: 3px; color: var(--text-muted); font-size: 14px; }
 .build-steps li::before { content: counter(part) ". "; }

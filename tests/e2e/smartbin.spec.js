@@ -28,7 +28,10 @@ test("the screensaver: the titles, the bin's demo, and a Begin button", async ({
   await expect(page.locator(".sb-lead")).toContainText("Test the model bin");
   await expect(page.locator("#begin")).toBeVisible();
   await expect(page.locator("input")).toHaveCount(0); // nobody types a name
-  await expect(page.locator(".sb-bin-drawing svg .part")).toHaveCount(6);
+  // the base, four frames, four cardboard panels, and the lid (with its flap, in four poses, and the servo)
+  await expect(page.locator(".sb-bin-drawing svg .part")).toHaveCount(10);
+  await expect(page.locator(".sb-bin-drawing svg .part-card")).toHaveCount(4);
+  await expect(page.locator(".sb-bin-drawing svg .part-lid .flap-pose")).toHaveCount(8);
   await expect.poll(() => binMode(request)).toBe("demo");
   // a hand over the real bin: the page says so
   await pretend(request, "DIST 8");
@@ -44,7 +47,9 @@ test("building the bin, then what Circuit Pathways is", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Students build the bin" })).toBeVisible();
   await expect(page.locator(".sb-step.now")).toHaveText("1. Build");
   await expect(page.locator(".loop-row legend")).toHaveText(["Open loop", "Closed loop"]);
-  await expect(page.locator(".build-steps li.seen")).toHaveCount(6, { timeout: 10_000 });
+  await expect(page.locator(".build-steps li")).toHaveCount(7);
+  await expect(page.locator(".build-steps li.seen")).toHaveCount(7, { timeout: 12_000 });
+  await expect(page.locator(".build-steps li.on")).toHaveText("Lid, flap and servo");
   await page.screenshot({ path: "test-results/screenshots/showcase-build.png" });
   await page.click("#next");
   await expect(page.getByRole("heading", { name: "Students program the bin in Circuit Pathways" })).toBeVisible();

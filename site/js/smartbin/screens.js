@@ -38,7 +38,7 @@ export async function screensaver(root, { begin }) {
 /** Students build the bin, and learn systems thinking: open and closed loops. */
 export async function buildScreen(root, { next, onExit }) {
   const drawing = await binDrawing();
-  const steps = h("ol", { class: "build-steps" }, [1, 2, 3, 4, 5, 6].map((n) => h("li", { text: t(`build.part.${n}`) })));
+  const steps = h("ol", { class: "build-steps" }, [1, 2, 3, 4, 5, 6, 7].map((n) => h("li", { text: t(`build.part.${n}`) })));
   frame(root, {
     step: "build", onExit,
     body: vistaWindow(t("build.window"), { cls: "sb-wide" },
@@ -54,13 +54,18 @@ export async function buildScreen(root, { next, onExit }) {
           loops())),
       h("div", { class: "sb-actions" }, h("button", { class: "btn default", type: "button", id: "next", onclick: next }, t("build.next")))),
   });
-  // light up each part's name as it arrives (the animation's timing: 7 s, parts 0.77 s apart)
+  // light up each step's name as its parts land (the times come from the drawing: data-arrive, in ms)
+  const svg = drawing.querySelector("svg");
+  const arrive = (svg?.dataset.arrive || "").split(",").map(Number).filter((n) => n >= 0);
   async function run() {
     playBuild(drawing);
     const items = [...steps.children];
     items.forEach((li) => li.classList.remove("on", "seen"));
+    let at = 0;
     for (let i = 0; i < items.length; i++) {
-      await sleep(i === 0 ? 450 : 770);
+      const when = (arrive[i] ?? at + 850) + 350; // halfway through its flight
+      await sleep(Math.max(0, when - at));
+      at = when;
       if (!steps.isConnected) return;
       items.forEach((li, j) => li.classList.toggle("on", j === i));
       items[i].classList.add("seen");
