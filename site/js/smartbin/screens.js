@@ -74,18 +74,28 @@ export async function buildScreen(root, { next, onExit }) {
   run();
 }
 
-/** Open and closed loops, drawn as Vista group boxes. */
+/** Open and closed loops, drawn as Vista group boxes: the open loop is a line, the closed loop a cycle (its feedback goes back to the sensor). */
 function loops() {
   const box = (cls, title, text) => h("div", { class: ["loop-box", cls] }, h("b", { text: title }), h("span", { text }));
-  const arrow = () => h("span", { class: "loop-arrow", "aria-hidden": "true", text: "→" });
-  const row = (kind, input, inputSub) => h("fieldset", { class: ["groupbox", "loop-row", kind] },
+  const arrow = (cls, text = "→") => h("span", { class: ["loop-arrow", cls], "aria-hidden": "true", text });
+  const chain = (input, inputSub, cls, ...addOn) => h("div", { class: ["loop-chain", cls] },
+    ...addOn,
+    box("in", t(input), t(inputSub)), arrow("a1"), box("pro", t("build.pro"), t("build.pro.sub")), arrow("a2"), box("out", t("build.out"), t("build.out.sub")));
+  const row = (kind, diagram, ...extra) => h("fieldset", { class: ["groupbox", "loop-row", kind] },
     h("legend", { text: t(`build.${kind}.name`) }),
-    h("div", { class: "loop-chain" },
-      box("in", t(input), t(inputSub)), arrow(), box("pro", t("build.pro"), t("build.pro.sub")), arrow(), box("out", t("build.out"), t("build.out.sub"))),
-    h("p", { class: "loop-note", text: t(`build.${kind}.note`) }));
+    diagram,
+    h("p", { class: "loop-note", text: t(`build.${kind}.note`) }),
+    ...extra);
   return h("div", { class: "loops" },
-    row("open", "build.open.in", "build.open.in.sub"),
-    row("closed", "build.closed.in", "build.closed.in.sub"));
+    row("open", chain("build.open.in", "build.open.in.sub")),
+    row("closed",
+      h("div", { class: "loop-flow" },
+        chain("build.closed.in", "build.closed.in.sub", "cycle",
+          // an add-on (purple, dashed): a second sensor, under the lid, into the Arduino
+          box("add", t("build.closed.add"), t("build.closed.add.sub")), arrow("down", "↓")),
+        // the feedback: from the servo, back round to the sensor
+        h("div", { class: "loop-back" }, h("span", { class: "loop-back-label", text: t("build.closed.back") }))),
+      h("p", { class: "loop-note loop-add-note", text: t("build.closed.add.note") })));
 }
 
 /** What Circuit Pathways is. */

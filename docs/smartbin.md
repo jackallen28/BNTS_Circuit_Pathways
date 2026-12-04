@@ -15,8 +15,10 @@ hand), a **push button**, an **LED** and the **lid servo**.
    open). The screen says *The lid is open.* when it is.
 2. **Build.** The bin's parts fly together in the order students assemble them: the base (dark purple), the back, left, right and front
    frames (light blue), the cardboard panels in their openings (light purple), then the lid (dark purple), which comes pre-assembled with its
-   flap (dark blue) and servo. Then the servo opens the flap and shuts it. The sensors and the sensor attachment aren't in this animation. Beside it, **systems thinking**: an *open loop* (button, Arduino, servo; nothing checks the result) and a
-   *closed loop* (the ultrasonic sensor keeps measuring, so the program closes the lid when the hand moves away).
+   flap (dark blue) and servo. Then the servo opens the flap and shuts it. The sensors and the sensor attachment aren't in this animation. Beside it, **systems thinking**: an *open loop* (button, Arduino, servo in a line; nothing checks the
+   result) and a *closed loop*, drawn as a cycle (ultrasonic sensor, Arduino, servo, with the feedback arrow back to the sensor: it keeps
+   measuring, so the program closes the lid when the hand moves away). On the closed loop, a dashed purple box shows an **add-on**: a second
+   ultrasonic sensor under the lid, feeding the Arduino, that tells when the bin is full.
 3. **Circuit Pathways.** Three levels of support, courses for your class, and the other boards the bin can use. **Explore Circuit Pathways**.
 4. **Button and LED**, in a much simpler copy of the ArduinoPath window. A guide (Vista balloon tips) points at the instructions, the hints, the
    code and the simulator. Then the **same project at three levels**, by itself, about 2½ seconds each: **Advanced** (the goal and an empty

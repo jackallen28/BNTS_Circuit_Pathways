@@ -47,6 +47,8 @@ test("building the bin, then what Circuit Pathways is", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Students build the bin" })).toBeVisible();
   await expect(page.locator(".sb-step.now")).toHaveText("1. Build");
   await expect(page.locator(".loop-row legend")).toHaveText(["Open loop", "Closed loop"]);
+  await expect(page.locator(".loop-row.closed .loop-back")).toHaveText("Feedback: the sensor measures again"); // a cycle, not a line
+  await expect(page.locator(".loop-row.closed .loop-box.add")).toContainText("Second sensor (add-on)"); // the add-on, on the chart
   await expect(page.locator(".build-steps li")).toHaveCount(7);
   await expect(page.locator(".build-steps li.seen")).toHaveCount(7, { timeout: 12_000 });
   await expect(page.locator(".build-steps li.on")).toHaveText("Lid, flap and servo");
