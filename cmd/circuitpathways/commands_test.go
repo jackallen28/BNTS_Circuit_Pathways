@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -62,7 +63,8 @@ func TestPiKeyIsMadeOnceAndKept(t *testing.T) {
 	if !regexp.MustCompile(`^[0-9A-Z]{4}-[0-9A-Z]{4}\n$`).Match(id) {
 		t.Errorf("this-pi-id: %q", id)
 	}
-	if info, _ := os.Stat(filepath.Join(dir, "pi-key-secret")); info == nil || info.Mode().Perm() != 0o600 {
+	// (Windows has no Unix permissions: there the file is private by being in the user's own folder.)
+	if info, _ := os.Stat(filepath.Join(dir, "pi-key-secret")); info == nil || (runtime.GOOS != "windows" && info.Mode().Perm() != 0o600) {
 		t.Error("the secret should be private")
 	}
 }
