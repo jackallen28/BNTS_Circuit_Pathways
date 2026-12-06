@@ -8,9 +8,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
-	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -31,6 +29,9 @@ func showcaseCommand(words []string, port, tools, server, board string) error {
 	case "status":
 		if server == "" {
 			server = "http://127.0.0.1:8080"
+			if desktopByDefault() {
+				server = "http://" + desktopAddr
+			}
 		}
 		res, err := (&http.Client{Timeout: 5 * time.Second}).Get(strings.TrimRight(server, "/") + "/api/showcase/status")
 		if err != nil {
@@ -67,7 +68,7 @@ func flashShowcase(port, tools, board string) error {
 	}
 	env := &arduino.Env{Dir: tools, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
 	if !env.HasFamily("avr") {
-		return fmt.Errorf("the board tools for Arduino aren't installed in %s. Install them first:  sudo circuitpathways tools install -families avr", tools)
+		return fmt.Errorf("the board tools for Arduino aren't installed in %s. Install them first:  sudo circuitpathways tools install -families avr (on Windows, use the button on the showcase's first screen instead)", tools)
 	}
 	if port == "" {
 		ports := showcase.FindPorts()
@@ -76,18 +77,11 @@ func flashShowcase(port, tools, board string) error {
 		}
 		port = ports[0]
 	}
-	dir, err := os.MkdirTemp("", "showcase-")
+	sketch, cleanup, err := writeShowcaseSketch()
 	if err != nil {
 		return err
 	}
-	defer os.RemoveAll(dir)
-	sketch := filepath.Join(dir, "smartbin_showcase")
-	if err := os.MkdirAll(sketch, 0o755); err != nil {
-		return err
-	}
-	if err := os.WriteFile(filepath.Join(sketch, "smartbin_showcase.ino"), []byte(circuitpathways.ShowcaseFirmware), 0o644); err != nil {
-		return err
-	}
+	defer cleanup()
 	restart := false
 	if sc, err := exec.LookPath("systemctl"); err == nil && exec.Command(sc, "is-active", "--quiet", "circuitpathways").Run() == nil {
 		fmt.Println("Pausing Circuit Pathways while the program goes on (it uses the same USB port)...")

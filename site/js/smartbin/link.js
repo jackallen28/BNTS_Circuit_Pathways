@@ -1,5 +1,5 @@
-// The showcase's link to the bin, through the program on this Pi (it keeps the Arduino's USB port open, so the
-// browser never asks about serial ports). The page tells it which test to run, and hears every line the bin says.
+// The showcase's link to the bin, through the program on this computer (a Pi, or the Windows app): it keeps the
+// Arduino's USB port open, so the browser never asks about serial ports. The page tells it which test to run, and hears every line the bin says.
 
 const listeners = new Set();
 let status = { connected: false, firmware: false, problem: "Connecting to the bin..." };
@@ -16,7 +16,7 @@ export function connect() {
     for (const fn of listeners) fn(e, status);
   };
   source.onerror = () => {
-    status = { ...status, connected: false, problem: "The showcase program on this Pi isn't answering." };
+    status = { ...status, connected: false, problem: "The showcase program on this computer isn't answering." };
     for (const fn of listeners) fn({ type: "status" }, status);
   };
 }
@@ -41,7 +41,7 @@ export async function setMode(mode) {
     const body = await res.json().catch(() => ({}));
     return res.ok ? { ok: true } : { ok: false, message: body.message || "The bin didn't answer." };
   } catch {
-    return { ok: false, message: "The showcase program on this Pi isn't answering." };
+    return { ok: false, message: "The showcase program on this computer isn't answering." };
   }
 }
 
@@ -59,3 +59,33 @@ export function waitForLine(test, ms = 120_000) {
     });
   });
 }
+
+let info = null;
+
+/** What this copy of the showcase can do: { desktop, can_flash, ... } (desktop: the Windows app on a laptop). */
+export async function appInfo() {
+  if (!info) {
+    try { info = await (await fetch("/api/info", { credentials: "omit" })).json(); } catch { info = {}; }
+  }
+  return info;
+}
+
+async function post(path) {
+  try {
+    const res = await fetch(path, {
+      method: "POST", credentials: "omit",
+      headers: { "Content-Type": "application/json", "X-Circuit-Pathways": "1" },
+      body: "{}",
+    });
+    const body = await res.json().catch(() => ({}));
+    return res.ok ? { ok: true } : { ok: false, message: body.message || "That didn't work." };
+  } catch {
+    return { ok: false, message: "The showcase program on this computer isn't answering." };
+  }
+}
+
+/** The Windows app: puts the showcase program on the bin's Arduino (how it's going comes in the bin's status). */
+export const flashBin = () => post("/api/showcase/flash");
+
+/** The Windows app: closes the showcase (the window and the program). */
+export const quitApp = () => post("/api/showcase/quit");

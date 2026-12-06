@@ -55,6 +55,15 @@ type Config struct {
 	Edition string
 	// Bin is the Smart Bin showcase's link to the bin's Arduino (nil: no showcase routes).
 	Bin *showcase.Bin
+	// Desktop is set when the showcase runs as an app on a laptop (the Windows EXE): the page can close it, and
+	// put the showcase program on the bin itself (nil: on a Pi).
+	Desktop *Desktop
+}
+
+// Desktop is what the showcase app on a laptop can do from its screens.
+type Desktop struct {
+	Quit  func()       // close the app (the browser window and the program)
+	Flash func() error // start putting the showcase program on the bin (nil: it can't); an error if it's already going
 }
 
 // Server is the http.Handler.
@@ -242,6 +251,10 @@ func (s *Server) handleInfo(w http.ResponseWriter, r *http.Request) {
 	}
 	if s.Edition == courses.EditionSmartBin {
 		info["smartbin"] = true
+	}
+	if s.Desktop != nil {
+		info["desktop"] = true
+		info["can_flash"] = s.Desktop.Flash != nil
 	}
 	if f, ok := s.Compiler.(interface{ Families() []string }); ok {
 		info["compile_families"] = f.Families() // which kinds of board this Pi can upload to

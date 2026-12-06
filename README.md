@@ -16,7 +16,7 @@ It has two learning apps in one Windows Vista (Aero) look: **PiPath** (Python on
 boards in blocks or C++, with a Wiring Wizard, a simulator and Upload to a real board). Everything a student does is saved
 on that Pi, and a **Reset** menu clears it.
 
-**Put it on a Pi:** [`docs/pi.md`](docs/pi.md). **Make a course:** [`docs/courses.md`](docs/courses.md). **The Smart Bin showcase for teachers:** [`docs/smartbin.md`](docs/smartbin.md). **About to test on
+**Put it on a Pi:** [`docs/pi.md`](docs/pi.md). **Make a course:** [`docs/courses.md`](docs/courses.md). **The Smart Bin showcase for teachers:** [`docs/smartbin.md`](docs/smartbin.md) (on a Windows laptop: [`docs/windows.md`](docs/windows.md)). **About to test on
 real hardware:** [`docs/test-day.md`](docs/test-day.md).
 
 ## Where things are

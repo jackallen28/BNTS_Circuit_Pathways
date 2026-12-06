@@ -28,6 +28,7 @@ test("the screensaver: the titles, the bin's demo, and a Begin button", async ({
   await expect(page.locator(".sb-lead")).toContainText("Test the model bin");
   await expect(page.locator("#begin")).toBeVisible();
   await expect(page.locator("input")).toHaveCount(0); // nobody types a name
+  await expect(page.locator("#close-app, .sb-setup-note")).toHaveCount(0); // on a Pi: no Close, nothing to set up
   // the base, four frames, four cardboard panels, and the lid (with its flap, in four poses, and the servo)
   await expect(page.locator(".sb-bin-drawing svg .part")).toHaveCount(10);
   await expect(page.locator(".sb-bin-drawing svg .part-card")).toHaveCount(4);

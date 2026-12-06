@@ -6,6 +6,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"circuitpathways"
@@ -30,13 +31,18 @@ const commandHelp = `circuitpathways commands:
   pi-installer -server URL -key KEY    the Pi Link installer (the Pi installer uses this)
   pi-app -server URL                   the Pi Link app, for that address
 
+  desktop [-windowed] [-dev]           the Smart Bin showcase as an app on a laptop (what the Windows EXE does)
+
 Run with no command to start Circuit Pathways. -dev tries it on this computer.`
 
 func command(name string, args []string) error {
+	if name == "desktop" {
+		return desktopCommand(args)
+	}
 	fs := flag.NewFlagSet(name, flag.ContinueOnError)
 	data := fs.String("data", env("CIRCUITPATHWAYS_DATA", defaultData), "the data folder")
 	serverURL := fs.String("server", "", "pi-installer: the site the Pi links to; doctor: where Circuit Pathways listens")
-	tools := fs.String("tools", env("TOOLS_DIR", "/opt/circuitpathways"), "tools: the board tools folder")
+	tools := fs.String("tools", env("TOOLS_DIR", defaultToolsDir()), "tools: the board tools folder")
 	families := fs.String("families", "", "tools install: avr, esp8266, esp32 (comma list; default all)")
 	asJSON := fs.Bool("json", false, "doctor and tools status: machine-readable output")
 	warm := fs.Bool("warm", false, "tools install: compile once for each board afterwards")
@@ -144,4 +150,12 @@ func checkCourses(files []string) error {
 		return fmt.Errorf("%d file(s) can't be used as a course", bad)
 	}
 	return nil
+}
+
+// defaultToolsDir: the Pi's board tools, or (Windows) the showcase app's own.
+func defaultToolsDir() string {
+	if desktopByDefault() {
+		return filepath.Join(desktopDataDir(), "tools")
+	}
+	return "/opt/circuitpathways"
 }

@@ -2,7 +2,7 @@
 
 A Raspberry Pi with a real smart bin plugged into it, for showing **teachers** what students do: they build the bin, then code it with
 Circuit Pathways. It is the same program as Circuit Pathways with `CP_EDITION=smartbin`. It keeps nothing about anyone: there are
-no names, no saves and no accounts.
+no names, no saves and no accounts. It also runs as an EXE on a Windows 10 or 11 laptop: see [`windows.md`](windows.md).
 
 The bin is **Arduino only** for the showcase: an Arduino Uno with a Grove Base Shield, an **ultrasonic sensor** (it opens the lid for a
 hand), a **push button**, an **LED** and the **lid servo**.

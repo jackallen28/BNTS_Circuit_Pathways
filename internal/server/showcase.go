@@ -22,6 +22,40 @@ func (s *Server) showcaseRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/showcase/mode", s.handleShowcaseMode)
 	mux.HandleFunc("GET /api/showcase/events", s.handleShowcaseEvents)
 	mux.HandleFunc("POST /api/showcase/pretend", s.handleShowcasePretend)
+	if s.Desktop != nil {
+		mux.HandleFunc("POST /api/showcase/quit", s.handleShowcaseQuit)
+		mux.HandleFunc("POST /api/showcase/flash", s.handleShowcaseFlash)
+	}
+}
+
+// handleShowcaseQuit: the app on a laptop closes (its browser window and the program).
+func (s *Server) handleShowcaseQuit(w http.ResponseWriter, r *http.Request) {
+	var req struct{}
+	if !readJSON(w, r, &req) {
+		return
+	}
+	w.WriteHeader(http.StatusAccepted)
+	if s.Desktop.Quit != nil {
+		go s.Desktop.Quit()
+	}
+}
+
+// handleShowcaseFlash: the app on a laptop puts the showcase program on the bin (it reports how it's going in the
+// bin's status: flash_step, flash_error).
+func (s *Server) handleShowcaseFlash(w http.ResponseWriter, r *http.Request) {
+	var req struct{}
+	if !readJSON(w, r, &req) {
+		return
+	}
+	if s.Desktop.Flash == nil {
+		writeError(w, http.StatusNotFound, "no_flash", "This copy of the showcase can't put the program on the bin.")
+		return
+	}
+	if err := s.Desktop.Flash(); err != nil {
+		writeError(w, http.StatusConflict, "busy", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusAccepted, s.Bin.Status())
 }
 
 func (s *Server) handleShowcaseMode(w http.ResponseWriter, r *http.Request) {
@@ -33,7 +67,7 @@ func (s *Server) handleShowcaseMode(w http.ResponseWriter, r *http.Request) {
 	}
 	switch err := s.Bin.SetMode(req.Mode); {
 	case errors.Is(err, showcase.ErrNotConnected):
-		writeError(w, http.StatusServiceUnavailable, "bin_not_connected", "The bin isn't connected to this Pi. "+s.Bin.Status().Problem)
+		writeError(w, http.StatusServiceUnavailable, "bin_not_connected", "The bin isn't connected. "+s.Bin.Status().Problem)
 	case err != nil:
 		writeError(w, http.StatusBadRequest, "bad_mode", err.Error()+".")
 	default:

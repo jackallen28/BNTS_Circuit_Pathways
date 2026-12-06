@@ -4,9 +4,28 @@ package showcase
 
 import (
 	"os"
+	"path/filepath"
+	"sort"
 	"syscall"
 	"unsafe"
 )
+
+// findPorts: the Arduino's name first, then every USB serial port.
+func findPorts() []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, pat := range []string{"/dev/serial/by-id/*rduino*", "/dev/ttyACM*", "/dev/ttyUSB*"} {
+		m, _ := filepath.Glob(pat)
+		sort.Strings(m)
+		for _, x := range m {
+			if !seen[x] {
+				seen[x] = true
+				out = append(out, x)
+			}
+		}
+	}
+	return out
+}
 
 // OpenSerial opens a USB serial port at 115200 baud, 8 data bits, no parity, one stop bit, raw (no echo, no line
 // editing), as the showcase program on the Arduino expects. Opening it restarts an Arduino Uno: the program then

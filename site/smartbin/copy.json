@@ -9,7 +9,14 @@
         { "id": "saver.lead", "where": "Line under the subtitle", "text": "Test the model bin: hold your hand above the sensor, or press its button. Or press Begin to see how students are guided through programming it." },
         { "id": "saver.lidOpen", "where": "Shown while the real bin's lid is open", "text": "The lid is open." },
         { "id": "saver.begin", "where": "Button", "text": "Begin" },
-        { "id": "saver.school", "where": "Under the logo", "text": "Banyule Nillumbik Tech School" }
+        { "id": "saver.school", "where": "Under the logo", "text": "Banyule Nillumbik Tech School" },
+        { "id": "saver.setup.unplugged", "where": "Laptop app: note when the bin isn't plugged in", "text": "The bin isn't connected. Plug its USB cable into this laptop." },
+        { "id": "saver.setup.noProgram", "where": "Laptop app: note when the bin's Arduino needs the showcase program", "text": "The bin's Arduino doesn't have the showcase program on it yet." },
+        { "id": "saver.setup.button", "where": "Laptop app: button that puts the program on the bin", "text": "Put the program on the bin" },
+        { "id": "saver.setup.done", "where": "Laptop app: note once the program is on", "text": "The program is on the bin. Try it: hold your hand above the sensor." },
+        { "id": "saver.setup.retry", "where": "Laptop app: button after it didn't work", "text": "Try again" },
+        { "id": "saver.close", "where": "Laptop app: button in the bottom corner", "text": "Close the showcase" },
+        { "id": "saver.closeSure", "where": "Laptop app: the same button after one tap", "text": "Tap again to close" }
       ]
     },
     {

@@ -3,12 +3,13 @@
 
 import { h, icon, clear } from "/arduinopath/js/dom.js";
 import { frame, vistaWindow, binDrawing, playBuild, sleep } from "./ui.js";
-import { onBin } from "./link.js";
+import { onBin, binStatus, appInfo, flashBin, quitApp } from "./link.js";
 import { t } from "./copy.js";
 
 /** The screensaver: the titles, the bin, and Begin. The real bin runs its demo. */
 export async function screensaver(root, { begin }) {
-  const drawing = await binDrawing();
+  const [drawing, info] = await Promise.all([binDrawing(), appInfo()]);
+  const setup = h("div", { class: "sb-setup", id: "bin-setup", "aria-live": "polite" });
   const lidNote = h("p", { class: "ss-live", id: "ss-live", "aria-live": "polite" });
   clear(root).append(h("div", { class: "logon sb-saver", id: "saver" },
     h("header", { class: "logon-brand" },
@@ -20,19 +21,78 @@ export async function screensaver(root, { begin }) {
         h("p", { class: "sb-subtitle", text: t("saver.subtitle") }),
         h("p", { class: "sb-lead", text: t("saver.lead") }),
         lidNote,
-        h("button", { class: "pill big default sb-go", type: "button", id: "begin", onclick: begin }, t("saver.begin"))),
+        h("button", { class: "pill big default sb-go", type: "button", id: "begin", onclick: begin }, t("saver.begin")),
+        setup),
       h("div", { class: "sb-hero-art" }, drawing)),
-    h("img", { class: "bnts-pixels", src: "/arduinopath/img/bnts-pixels.svg", alt: "" })));
+    h("img", { class: "bnts-pixels", src: "/arduinopath/img/bnts-pixels.svg", alt: "" }),
+    info.desktop ? closeButton() : null));
   // the drawing builds itself again now and then
   playBuild(drawing);
   const again = setInterval(() => { if (drawing.isConnected) playBuild(drawing); else clearInterval(again); }, 16_000);
-  // say what the real bin is doing
-  const stop = onBin((e) => {
+  // say what the real bin is doing (and, in the laptop app, what it needs)
+  let flashed = false;
+  const showSetup = (st) => { if (info.desktop) flashed = binSetup(setup, st, info, flashed); };
+  showSetup(binStatus());
+  const stop = onBin((e, st) => {
     if (!lidNote.isConnected) return stop();
     if (e.line === "LID OPEN") lidNote.textContent = t("saver.lidOpen");
     if (e.line === "LID CLOSED") lidNote.textContent = "";
+    if (e.type === "status") showSetup(st);
   });
   root.querySelector("#begin")?.focus();
+}
+
+/**
+ * The laptop app: what the bin needs, in a Vista note under Begin. Nothing when the bin is ready (or pretend).
+ * Returns whether the program has just been put on (so "it's on" stays until the bin is ready).
+ */
+function binSetup(box, st, info, flashed) {
+  const note = (kind, ...body) => box.replaceChildren(h("div", { class: ["note", kind, "sb-setup-note"] }, ...body));
+  const button = (label) => h("button", {
+    class: "btn default", type: "button", id: "flash",
+    onclick: async (ev) => {
+      ev.currentTarget.disabled = true;
+      const r = await flashBin();
+      if (!r.ok) note("error", h("p", { text: r.message }));
+    },
+  }, label);
+  if (st.fake) {
+    box.replaceChildren();
+  } else if (st.flash_step) {
+    note("info", h("p", { text: st.flash_step }), h("span", { class: "progress sb-setup-bar" }, h("span", {})));
+    return true;
+  } else if (st.flash_error) {
+    note("error", h("p", { text: st.flash_error }), info.can_flash ? button(t("saver.setup.retry")) : null);
+    return false;
+  } else if (st.connected && st.firmware) {
+    if (flashed) note("info", h("p", { text: t("saver.setup.done") }));
+    else box.replaceChildren();
+  } else if (st.no_firmware) {
+    note("safety", h("p", { text: t("saver.setup.noProgram") }), info.can_flash ? button(t("saver.setup.button")) : null);
+  } else if (!st.connected && !flashed) {
+    note("safety", h("p", { text: t("saver.setup.unplugged") }));
+  }
+  return flashed;
+}
+
+/** The laptop app: closes the showcase. It takes two taps, so a bump doesn't close it. */
+function closeButton() {
+  let armed = 0;
+  const btn = h("button", {
+    class: "btn sb-close", type: "button", id: "close-app",
+    onclick: () => {
+      if (!armed) {
+        btn.textContent = t("saver.closeSure");
+        btn.classList.add("armed");
+        armed = setTimeout(() => { armed = 0; btn.textContent = t("saver.close"); btn.classList.remove("armed"); }, 4000);
+        return;
+      }
+      clearTimeout(armed);
+      btn.disabled = true;
+      quitApp();
+    },
+  }, t("saver.close"));
+  return btn;
 }
 
 /** Students build the bin, and learn systems thinking: open and closed loops. */

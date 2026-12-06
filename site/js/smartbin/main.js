@@ -68,6 +68,9 @@ async function start() {
     onBin((e) => { if (e.type === "line" && !e.line.startsWith("DIST")) awake(); });
     awake();
     window.addEventListener("hashchange", () => { awake(); route(); });
+    // a touch screen: a long press opens no menu, and pictures don't drag
+    window.addEventListener("contextmenu", (e) => { if (!e.target.closest?.("input")) e.preventDefault(); });
+    window.addEventListener("dragstart", (e) => e.preventDefault());
     await route();
   } catch (err) {
     clear(root).append(h("div", { class: "note error", role: "alert" }, `The showcase couldn't start: ${err.message}`));

@@ -6,6 +6,7 @@ import (
 	"circuitpathways/internal/showcase"
 	"context"
 	"encoding/json"
+	"errors"
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
@@ -487,5 +488,83 @@ func TestShowcaseLink(t *testing.T) {
 	defer o.Close()
 	if res, _ := http.Get(o.URL + "/api/showcase/status"); res.StatusCode != 404 {
 		t.Errorf("Circuit Pathways shouldn't have the showcase: %d", res.StatusCode)
+	}
+}
+
+// The showcase as an app on a laptop: the page can close it and put the program on the bin; on a Pi it can't.
+func TestShowcaseDesktop(t *testing.T) {
+	cat, _ := content.Load(circuitpathways.Content())
+	post := func(url string) int {
+		r, _ := http.NewRequest("POST", url, strings.NewReader("{}"))
+		r.Header.Set("Content-Type", "application/json")
+		r.Header.Set(headerName, "1")
+		res, err := http.DefaultClient.Do(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		return res.StatusCode
+	}
+	info := func(url string) map[string]any {
+		res, err := http.Get(url + "/api/info")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer res.Body.Close()
+		var m map[string]any
+		json.NewDecoder(res.Body).Decode(&m)
+		return m
+	}
+	site := fstest.MapFS{"index.html": {Data: []byte("x")}}
+
+	// on a Pi: no closing, no flashing from the page
+	pi := httptest.NewServer(New(Config{Site: site, Catalogue: cat, Bin: showcase.New(showcase.Options{Port: "fake"}), Edition: "smartbin"}))
+	defer pi.Close()
+	if m := info(pi.URL); m["desktop"] != nil {
+		t.Errorf("a Pi says desktop: %v", m)
+	}
+	if code := post(pi.URL + "/api/showcase/quit"); code != http.StatusNotFound && code != http.StatusMethodNotAllowed {
+		t.Errorf("quit on a Pi: %d", code)
+	}
+
+	// the laptop app
+	quit := make(chan struct{}, 1)
+	flashes := 0
+	busy := false
+	desk := &Desktop{
+		Quit: func() { quit <- struct{}{} },
+		Flash: func() error {
+			if busy {
+				return errors.New("The program is already going on the bin.")
+			}
+			flashes++
+			busy = true
+			return nil
+		},
+	}
+	app := httptest.NewServer(New(Config{Site: site, Catalogue: cat, Bin: showcase.New(showcase.Options{Port: "fake"}), Edition: "smartbin", Desktop: desk}))
+	defer app.Close()
+	if m := info(app.URL); m["desktop"] != true || m["can_flash"] != true {
+		t.Errorf("info: %v", m)
+	}
+	if code := post(app.URL + "/api/showcase/flash"); code != http.StatusAccepted || flashes != 1 {
+		t.Errorf("flash: %d (%d)", code, flashes)
+	}
+	if code := post(app.URL + "/api/showcase/flash"); code != http.StatusConflict {
+		t.Errorf("a second flash while one is going: %d", code)
+	}
+	// without the page's header, nothing happens
+	r, _ := http.NewRequest("POST", app.URL+"/api/showcase/quit", strings.NewReader("{}"))
+	r.Header.Set("Content-Type", "application/json")
+	if res, err := http.DefaultClient.Do(r); err != nil || res.StatusCode != http.StatusForbidden {
+		t.Errorf("quit without the header: %v %v", res.StatusCode, err)
+	}
+	if code := post(app.URL + "/api/showcase/quit"); code != http.StatusAccepted {
+		t.Errorf("quit: %d", code)
+	}
+	select {
+	case <-quit:
+	case <-time.After(2 * time.Second):
+		t.Error("Quit wasn't called")
 	}
 }

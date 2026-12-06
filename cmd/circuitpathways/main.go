@@ -9,6 +9,7 @@
 //	circuitpathways tools install|status          the board tools for uploading, by family (avr, esp8266, esp32)
 //	circuitpathways pi-key | pi-installer | pi-app   used by the Pi installer
 //	circuitpathways -setup [-warm] -tools DIR     install the board tools for uploading (needs the internet once)
+//	circuitpathways desktop [-windowed]           the Smart Bin showcase as an app on a laptop (the Windows EXE does this)
 package main
 
 import (
@@ -18,6 +19,7 @@ import (
 	"flag"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -44,6 +46,15 @@ var (
 const defaultData = "/var/lib/circuitpathways"
 
 func main() {
+	useParentConsole() // Windows: words from a command go to the Command Prompt it was run from
+	// Windows: double-clicking the EXE (or a shortcut to it, perhaps with -windowed) opens the Smart Bin showcase
+	if desktopByDefault() && (len(os.Args) == 1 || strings.HasPrefix(os.Args[1], "-")) {
+		if err := desktopCommand(os.Args[1:]); err != nil && !errors.Is(err, flag.ErrHelp) {
+			showMessage("Smart Bin showcase", "Sorry, the Smart Bin showcase couldn't start.\n\n"+err.Error())
+			os.Exit(1)
+		}
+		return
+	}
 	if len(os.Args) > 1 && !strings.HasPrefix(os.Args[1], "-") {
 		if err := command(os.Args[1], os.Args[2:]); err != nil {
 			fmt.Fprintln(os.Stderr, "Sorry:", err)
@@ -93,6 +104,8 @@ type options struct {
 	binPort           string // the showcase bin's serial port ("" = look; "fake")
 	shared            bool   // many students (each with their own login) use this Pi
 	dev               bool
+	desktop           *server.Desktop // the showcase as an app on a laptop (the Windows EXE)
+	noFirmwareHint    string          // what to do when the bin's Arduino has no showcase program ("": the Pi's command)
 }
 
 // truthy: "yes", "true", "1" or "on" (any case).
@@ -113,10 +126,35 @@ func versionLine() string {
 }
 
 func serve(log *slog.Logger, o options) error {
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	app, err := prepare(ctx, log, &o)
+	if err != nil {
+		return err
+	}
+	ln, err := net.Listen("tcp", o.addr)
+	if err != nil {
+		return fmt.Errorf("%s: %w", o.addr, err)
+	}
+	return app.run(ctx, ln)
+}
+
+// app is the program, ready to serve.
+type app struct {
+	srv *http.Server
+	bin *showcase.Bin // the Smart Bin showcase's link to the bin (nil: not the showcase)
+	log *slog.Logger
+	o   options
+	cfg server.Config
+	mgr *courses.Manager
+}
+
+// prepare loads the content and courses, starts the bin's link (the showcase), and makes the web server.
+func prepare(ctx context.Context, log *slog.Logger, o *options) (*app, error) {
 	if o.dev && (o.data == defaultData || o.data == "") {
 		d, err := os.MkdirTemp("", "circuitpathways-dev-")
 		if err != nil {
-			return err
+			return nil, err
 		}
 		o.data = d
 	}
@@ -125,15 +163,15 @@ func serve(log *slog.Logger, o options) error {
 		for _, p := range problems {
 			log.Error("content problem", "problem", p.Error())
 		}
-		return errors.New("the projects and lessons have problems")
+		return nil, errors.New("the projects and lessons have problems")
 	}
 	if err := os.MkdirAll(o.data, 0o755); err != nil {
-		return fmt.Errorf("the data folder %s: %w", o.data, err)
+		return nil, fmt.Errorf("the data folder %s: %w", o.data, err)
 	}
 	mgr := courses.New(circuitpathways.Courses(), filepath.Join(o.data, "courses"), func(raw json.RawMessage) error { return cat.ValidateProject(raw) })
 	mgr.Shared = o.shared
 	if o.edition != "" && o.edition != courses.EditionSmartBin {
-		return fmt.Errorf("the edition %q isn't one I know: use smartbin, or leave it out", o.edition)
+		return nil, fmt.Errorf("the edition %q isn't one I know: use smartbin, or leave it out", o.edition)
 	}
 	mgr.Edition = o.edition
 	if o.systemCourses == "" {
@@ -143,16 +181,14 @@ func serve(log *slog.Logger, o options) error {
 	for _, p := range mgr.Problems {
 		log.Error("a course couldn't be used", "problem", p.Error())
 	}
-	cfg := server.Config{Site: circuitpathways.Site(), Catalogue: cat, Courses: mgr, Version: Version, Commit: Commit, Log: log, Edition: o.edition}
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
+	cfg := server.Config{Site: circuitpathways.Site(), Catalogue: cat, Courses: mgr, Version: Version, Commit: Commit, Log: log, Edition: o.edition, Desktop: o.desktop}
 	if o.edition == courses.EditionSmartBin {
 		// the showcase's link to the bin's Arduino (with -dev and no port given: a pretend bin)
 		port := o.binPort
 		if port == "" && o.dev {
 			port = "fake"
 		}
-		cfg.Bin = showcase.New(showcase.Options{Port: port, Log: log})
+		cfg.Bin = showcase.New(showcase.Options{Port: port, Log: log, NoFirmwareHint: o.noFirmwareHint})
 		go cfg.Bin.Run(ctx)
 	}
 	if host, err := os.Hostname(); err == nil {
@@ -164,12 +200,12 @@ func serve(log *slog.Logger, o options) error {
 	if !o.dev {
 		var err error
 		if piSecret, err = secretIn(o.data, "pi-key-secret"); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	keys, err := pilink.NewKeys(piSecret, nil)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	cfg.PiKeys = keys
 	if b, err := os.ReadFile(filepath.Join(o.data, "this-pi-id")); err == nil {
@@ -179,23 +215,28 @@ func serve(log *slog.Logger, o options) error {
 	}
 	if tools, err := arduino.InstalledTools(o.tools, log); err == nil {
 		cfg.Compiler = tools
-	} else if !o.dev {
+	} else if !o.dev && o.desktop == nil {
 		log.Warn("no board tools: uploading to Arduino and ESP boards won't work until they are installed (circuitpathways tools install)", "err", err)
 	}
 
 	srv := &http.Server{
-		Addr: o.addr, Handler: server.New(cfg),
+		Handler:           server.New(cfg),
 		ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second,
 		WriteTimeout: 8 * time.Minute, IdleTimeout: 2 * time.Minute,
 	}
+	return &app{srv: srv, bin: cfg.Bin, log: log, o: *o, cfg: cfg, mgr: mgr}, nil
+}
+
+// run serves on ln until ctx ends.
+func (a *app) run(ctx context.Context, ln net.Listener) error {
 	errs := make(chan error, 1)
 	go func() {
-		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			errs <- fmt.Errorf("%s: %w", srv.Addr, err)
+		if err := a.srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			errs <- fmt.Errorf("%s: %w", ln.Addr(), err)
 		}
 	}()
-	log.Info("Circuit Pathways is ready", "listening", srv.Addr, "version", Version, "compile", cfg.Compiler != nil,
-		"courses", len(mgr.List()), "data", o.data, "system_courses", o.systemCourses, "shared_pi", o.shared, "edition", o.edition)
+	a.log.Info("Circuit Pathways is ready", "listening", ln.Addr().String(), "version", Version, "compile", a.cfg.Compiler != nil,
+		"courses", len(a.mgr.List()), "data", a.o.data, "system_courses", a.o.systemCourses, "shared_pi", a.o.shared, "edition", a.o.edition)
 	select {
 	case <-ctx.Done():
 	case err := <-errs:
@@ -203,7 +244,7 @@ func serve(log *slog.Logger, o options) error {
 	}
 	sc, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	return srv.Shutdown(sc)
+	return a.srv.Shutdown(sc)
 }
 
 func env(k, def string) string {

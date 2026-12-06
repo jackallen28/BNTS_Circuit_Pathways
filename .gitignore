@@ -6,3 +6,4 @@
 /launch
 __pycache__/
 *.pyc
+cmd/circuitpathways/rsrc_windows_*.syso

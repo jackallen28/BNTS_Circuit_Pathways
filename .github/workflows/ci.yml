@@ -97,3 +97,62 @@ jobs:
           for f in postinst prerm postrm; do bash -n "tools/deb/$f"; done
       - name: The package installs, upgrades, removes and purges (on this runner)
         run: bash tests/pi-server/deb.sh
+      - name: The Smart Bin showcase for Windows (x64 and Arm, with its icon and version)
+        run: |
+          sudo apt-get install -y llvm
+          bash tools/build-windows.sh
+          file dist/windows/SmartBinShowcase-x64.exe | grep -q "PE32+ executable (GUI) x86-64"
+      - uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: smart-bin-showcase-windows
+          path: dist/windows/*.zip
+          retention-days: 14
+
+  # The Smart Bin showcase for Windows 10 and 11 laptops, on a real Windows runner: the Go tests (the COM-port code
+  # compiles and the port ranking, single copy and Close work), then the EXE itself starts, answers, opens Edge and
+  # closes when asked, as the Close button does. No Arduino is plugged in here: the real serial link is untested in CI.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Go tests on Windows (the showcase link, the desktop app, the server)
+        run: go test ./internal/showcase/ ./cmd/circuitpathways/ ./internal/server/
+      - name: Build the EXE
+        run: go build -trimpath -ldflags "-H windowsgui" -o showcase.exe ./cmd/circuitpathways
+      - name: The EXE starts, answers and closes (no browser)
+        shell: pwsh
+        run: |
+          $data = Join-Path $env:RUNNER_TEMP "sb-nobrowser"
+          $p = Start-Process -FilePath .\showcase.exe -ArgumentList "-dev","-no-browser","-data",$data -PassThru
+          $info = $null
+          for ($i = 0; $i -lt 60 -and -not $info; $i++) {
+            Start-Sleep -Milliseconds 500
+            try { $info = Invoke-RestMethod http://127.0.0.1:47823/api/info } catch {}
+          }
+          if (-not $info.smartbin -or -not $info.desktop) { throw "the showcase didn't answer: $($info | ConvertTo-Json)" }
+          Invoke-WebRequest http://127.0.0.1:47823/smartbin/ -UseBasicParsing | Out-Null
+          Invoke-RestMethod -Method Post -Uri http://127.0.0.1:47823/api/showcase/quit -Headers @{ "X-Circuit-Pathways" = "1" } -ContentType "application/json" -Body "{}"
+          if (-not $p.WaitForExit(15000)) { throw "the showcase didn't close" }
+          Get-Content (Join-Path $data "showcase.log")
+      - name: The EXE opens Edge full screen, and closes it with the showcase
+        shell: pwsh
+        run: |
+          $data = Join-Path $env:RUNNER_TEMP "sb-edge"
+          $p = Start-Process -FilePath .\showcase.exe -ArgumentList "-dev","-data",$data -PassThru
+          $edge = $null
+          for ($i = 0; $i -lt 60 -and -not $edge; $i++) {
+            Start-Sleep -Milliseconds 500
+            $edge = Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like "*$data*" }
+          }
+          if (-not $edge) { throw "Edge didn't open" }
+          $edge | Select-Object -First 1 -ExpandProperty CommandLine
+          Start-Sleep -Seconds 8   # let it load the page
+          if ($p.HasExited) { throw "the showcase stopped by itself (exit $($p.ExitCode))" }
+          Invoke-RestMethod -Method Post -Uri http://127.0.0.1:47823/api/showcase/quit -Headers @{ "X-Circuit-Pathways" = "1" } -ContentType "application/json" -Body "{}"
+          if (-not $p.WaitForExit(15000)) { throw "the showcase didn't close" }
+          Get-Content (Join-Path $data "showcase.log")

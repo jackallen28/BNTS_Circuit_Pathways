@@ -31,5 +31,13 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 180_000,
     },
+    {
+      // the Smart Bin showcase as the Windows app runs it (desktop mode, here with a pretend bin and no browser of
+      // its own): tests/e2e/showcase-desktop.spec.js
+      command: `go run ./cmd/circuitpathways desktop -dev -no-browser -addr 127.0.0.1:${PORT + 2}`,
+      url: `http://127.0.0.1:${PORT + 2}/healthz`,
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
   ],
 });

@@ -244,3 +244,19 @@ body.smartbin { margin: 0; }
   .build-art .sb-bin-drawing { max-width: 210px; }
   .sb-actions { margin-top: 8px; }
 }
+
+/* the laptop app: what the bin needs (under Begin), and Close (top right) */
+.sb-setup { max-width: 40ch; margin-top: 18px; }
+.sb-setup-note { flex-direction: column; gap: 8px; margin: 0; color: var(--text); font-size: 15px; line-height: 1.4; text-shadow: none; }
+.sb-setup-note p { margin: 0; }
+.sb-setup-bar { display: block; width: 100%; }
+.sb-setup-bar > span { width: 40%; animation: sb-marquee 1.4s linear infinite; }
+@keyframes sb-marquee { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.sb-close { position: fixed; right: 18px; top: 14px; min-height: 34px; padding: 4px 16px; font-size: 14px; }
+.sb-close.armed { border-color: #c25e00; background: linear-gradient(180deg, #fff6ec, #fde2c4); }
+
+/* touch screens: no text selection, long-press menus or dragging pictures (typing in the gaps still works) */
+body.smartbin { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+body.smartbin input { -webkit-user-select: text; user-select: text; }
+body.smartbin img, body.smartbin svg { -webkit-user-drag: none; }
+body.smartbin button { touch-action: manipulation; }
