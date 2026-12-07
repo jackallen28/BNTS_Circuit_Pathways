@@ -1,8 +1,7 @@
 """Showcase mode: a full-screen game against the Dobot that looks after itself.
 
-Once the mat is set up, the Dobot sits at its resting place and the screen invites someone to touch it. The screen then
-says "move a piece to start", and the camera
-only has to see *which circle on the mat got covered*. That is the player's move, wherever on the circle the piece
+Once the mat is set up, the Dobot sits at its resting place and the screen invites someone to move a piece. Nobody has to
+touch the screen to play. The camera only has to see *which circle on the mat got covered*. That is the player's move, wherever on the circle the piece
 landed, and the Dobot replies with the opposite mark. While it moves the screen is red, and it turns green when it is
 the player's turn again. At the end a trophy, a sad face or a draw is shown, a touch (or five seconds) has the Dobot put
 the pieces back, and the game is ready for the next person.
@@ -13,13 +12,14 @@ for ten seconds.
 
 This file is the rules and the clock. The picture is drawn by ``showcase_screen``.
 """
+import random
 import tkinter as tk
 from time import monotonic
 
-from .tictactoe import CELLS, EMPTY, LEVELS, MEDIUM, O, X, outcome, robot_move, tidy_plan, winning_line, with_move
+from .tictactoe import CELLS, EASY, EMPTY, LEVELS, MEDIUM, O, UNKNOWN, X, outcome, robot_move, tidy_plan, winning_line, with_move
 from .tictactoe_vision import PIECE
 
-HOLD_SHOW, HOLD_MENU = 3.0, 10.0      # seconds: the bar appears after the first, and the staff menu opens at the second
+HOLD_SHOW, HOLD_MENU = 1.0, 5.0       # seconds: the bar appears after the first, and the staff menu opens at the second
 TAP_SECONDS = 0.6                     # a touch shorter than this is a tap
 MOVE_STABLE = 0.9                     # the covered circle must stay covered this long to be a move and not a hand passing over
 THINK_SECONDS = 1.2                   # the Dobot is seen to think before it moves
@@ -27,7 +27,8 @@ SETTLE_SECONDS = 3.0                  # after it sets a piece down, the longest 
 SETTLE_MINIMUM = 0.6
 AUTO_RESET_SECONDS = 5                # the end screen counts down from this and then resets by itself
 START_WAIT = 4.0
-IDLE_SECONDS = 60.0                   # "move a piece" waits this long for a move, then the welcome screen comes back
+SCAN_SECONDS = 1.5                    # the mat must look right this long, with the arm out of the way, before a game can start
+PROBLEM_SECONDS = 12.0                # while waiting for a player: a piece missing from a bank this long (and not on the board) is checked
 FRESH = 1.0                           # a camera reading older than this is not used
 
 
@@ -36,6 +37,9 @@ class Showcase:
         self.p = program
         self.clock = clock
         self.level = getattr(program.studio, "tictactoe_showcase_level", MEDIUM)
+        self.kind_games = True                # one game in three is played easy, so that somebody gets to win
+        self.rng = random.Random()
+        self.games, self.kind_slot, self.kind = 0, 0, False
         self.state = "start"
         self.board, self.human, self.dobot = EMPTY, None, None
         self.chosen = self.target = self.source = None
@@ -44,7 +48,10 @@ class Showcase:
         self.baseline = None                  # the banks as they were before a piece was picked up
         self.think_until = self.settle_until = self.settle_from = None
         self.retries = 0
-        self.waiting_since = 0.0              # when "move a piece to start" came up
+        self.mat_goal = "layout"              # what the mat check is waiting for: the whole layout, or a piece for the Dobot
+        self.mat_phase, self.mat_problem = "waiting", ""
+        self.mat_ok_since = self.bad_since = None
+        self.skip_check = False               # staff said to carry on without the mat check
         self.moves, self.current, self.working = [], None, False
         self.reset_total = self.reset_done = 0
         self.result, self.over_since = None, None
@@ -163,7 +170,7 @@ class Showcase:
         if self.p.busy:
             return
         if self._fresh() is not None or now >= self.deadline:
-            self._to_welcome()
+            self._to_mat()
 
     def _clear_game(self):
         self.board, self.human, self.dobot = EMPTY, None, None
@@ -172,27 +179,117 @@ class Showcase:
         self.think_until = self.settle_until = None
         self.retries = 0
 
-    def _to_welcome(self):
-        """The screensaver: it waits for someone to touch the screen."""
-        self._clear_game()
-        self.baseline = self._banks()
-        self._enter("welcome", "Touch the screen to play", "Then move one of your pieces onto the board.")
+    # ---- looking over the mat
+    def _layout_check(self, occupied):
+        """Is the mat as it should be before a game: no piece on the board, and a piece on every bank circle?
+
+        Returns (True or False, what is wrong in plain words).
+        """
+        layout = self.p.layout
+        if any(value == UNKNOWN for value in (*occupied.board, *occupied.reserve)):
+            return False, "Looking closely at the mat…"
+        on_board = sum(1 for value in occupied.board if value == PIECE)
+        words = []
+        if on_board:
+            words.append("Take the piece off the board." if on_board == 1 else "Take the pieces off the board.")
+        for mark in (X, O):
+            short = sum(1 for slot, value in zip(layout.reserve, occupied.reserve)
+                        if slot in layout.bank(mark) and value != PIECE)
+            if short:
+                words.append(f"Put {'the missing piece' if short == 1 else str(short) + ' pieces'} back in the {mark} bank.")
+        return not words, " ".join(words)
+
+    def _mat_check(self):
+        """What the camera says about what the mat needs right now: (True, False or None if it cannot see, words)."""
+        occupied = self._fresh()
+        if occupied is None:
+            return None, "Waiting for the camera…"
+        if self.mat_goal == "piece":
+            layout = self.p.layout
+            has = any(value == PIECE for slot, value in zip(layout.reserve, occupied.reserve)
+                      if slot in layout.bank(self.dobot))
+            return has, "" if has else f"The Dobot has no {self.dobot} pieces left. Put a piece in the {self.dobot} bank."
+        return self._layout_check(occupied)
+
+    def _to_mat(self, goal="layout"):
+        """The Dobot goes to its resting place, looks at the mat, and waits until it is as it should be and has been
+        scanned again. It does not fault: a piece that was taken away by hand is simply waited for."""
+        if goal == "layout":
+            self._clear_game()
+        self.mat_goal, self.mat_ok_since, self.bad_since = goal, None, None
+        self.mat_problem, self.mat_phase = "", "resting"
+        self.think_until = self.settle_until = None
+        self._enter("mat", "Checking the mat", "The Dobot is looking at the mat.")
+        self.mat_problem = self._mat_check()[1] if self._mat_check()[0] is False else ""
+
+    def _tick_mat(self, now):
+        p = self.p
+        if p.busy:
+            self.mat_phase = "resting"
+            return
+        if not p.at_rest and p._rest_first(lambda: None):       # always look with the arm out of the way
+            self.mat_phase = "resting"
+            return
+        ready, words = self._mat_check()
+        self.mat_problem = words
+        if not ready:
+            self.mat_phase, self.mat_ok_since = "waiting", None
+            self.hint = words or "The Dobot is looking at the mat."
+            return
+        if self.mat_ok_since is None:
+            self.mat_ok_since = now
+        self.mat_phase = "scanning"
+        self.hint = "Scanning the mat…"
+        if now - self.mat_ok_since >= SCAN_SECONDS:
+            if self.mat_goal == "piece":
+                self.think_until = now
+                self._enter("dobot", "Dobot's turn", "Do not go near the board.")
+            else:
+                self._to_attract()
+
+    def menu_skip(self):
+        """Staff: carry on although the camera is not happy with the mat."""
+        self.menu = None
+        if self.state != "mat":
+            return
+        if self.mat_goal == "piece":
+            self.fault(f"The Dobot has run out of {self.dobot} pieces. A teacher needs to reload its bank.")
+        else:
+            self._to_attract()
+            self.skip_check = True
+
+    def scan_progress(self):
+        """0 to 1 while the mat is being scanned, else None."""
+        if self.state != "mat" or self.mat_phase != "scanning" or self.mat_ok_since is None:
+            return None
+        return min(1.0, (self.clock() - self.mat_ok_since) / SCAN_SECONDS)
 
     def _to_attract(self):
-        """Someone touched the screen: now the screen asks them to move a piece."""
+        """Waiting for the next player: the screensaver asks someone to move a piece. Nothing needs to be touched."""
+        self.bad_since = None
         self._clear_game()
         self.baseline = self._banks()
-        self.waiting_since = self.clock()
-        self._enter("attract", "Move a piece to start the game",
+        self._enter("attract", "Move a piece when you are ready to play",
                     "Pick up one of your pieces and put it on the board.")
-
-    def _tick_welcome(self, now):
-        pass
 
     def _tick_attract(self, now):
         self._watch_player(now)
-        if self.state == "attract" and self.candidate is None and now - self.waiting_since >= IDLE_SECONDS:
-            self._to_welcome()
+        if self.state == "attract":
+            self._watch_banks(now)
+
+    def _watch_banks(self, now):
+        """While nobody is playing the Dobot keeps an eye on the mat. A piece that has gone from a bank and is not on the
+        board for a good while was taken away by hand (a player picking one up and choosing takes a few seconds, and
+        is not mistaken for that). The Dobot then waits for it to be put back and scans the mat again."""
+        occupied = None if self.skip_check else self._fresh()
+        problem = (occupied is not None and not any(value == PIECE for value in occupied.board)
+                   and not self._layout_check(occupied)[0])
+        if not problem:
+            self.bad_since = None
+        elif self.bad_since is None:
+            self.bad_since = now
+        elif now - self.bad_since >= PROBLEM_SECONDS:
+            self._to_mat()
 
     def _tick_player(self, now):
         self._watch_player(now)
@@ -228,12 +325,22 @@ class Showcase:
     def _player_moved(self, cell, reserve):
         if self.human is None:
             self._choose_marks(reserve)
+            self._start_game()
         self.candidate = None
         self.board = with_move(self.board, cell, self.human)
         if outcome(self.board):
             self._finish()
         else:
             self._dobot_turn()
+
+    def _start_game(self):
+        """Medium is the usual level. In every block of three games, one (picked at random) is kind: the Dobot plays
+        any free cell and does not take a win, so whoever is playing has a good chance to win."""
+        if self.games % 3 == 0:
+            self.kind_slot = self.rng.randrange(3)
+        self.skip_check = False
+        self.kind = self.kind_games and self.games % 3 == self.kind_slot
+        self.games += 1
 
     def _choose_marks(self, reserve):
         """The player plays whichever mark they took from its bank. The Dobot plays the opposite one."""
@@ -249,7 +356,12 @@ class Showcase:
 
     # ---- the Dobot's turn
     def _dobot_turn(self):
-        self.chosen = robot_move(self.board, self.dobot, self.level)
+        self.chosen = robot_move(self.board, self.dobot, EASY if self.kind else self.level, self.rng)
+        if self.kind:
+            free = [index for index in range(9) if not self.board[index]]
+            safe = [index for index in free if outcome(with_move(self.board, index, self.dobot)) != self.dobot]
+            if self.chosen not in safe and safe:
+                self.chosen = self.rng.choice(safe)
         self.think_until = self.clock() + THINK_SECONDS
         self._enter("dobot", "Dobot's turn", "Do not go near the board.")
 
@@ -265,8 +377,8 @@ class Showcase:
         reserve = tuple(occupied.reserve) if occupied is not None else self.baseline
         bank = layout.bank(self.dobot)
         slot = next((name for name, value in zip(layout.reserve, reserve or ()) if name in bank and value == PIECE), None)
-        if slot is None:
-            self.fault(f"The Dobot has run out of {self.dobot} pieces. A teacher needs to reload its bank.")
+        if slot is None:                          # a piece was taken away by hand: wait for it to be put back
+            self._to_mat("piece")
             return
         self.source, self.working = slot, True
         pick, drop, rest = (p.poses[name] for name in (slot, CELLS[self.chosen], "Rest"))
@@ -345,9 +457,11 @@ class Showcase:
         if now - self.over_since >= AUTO_RESET_SECONDS:
             self.start_reset()
 
-    def start_reset(self):
-        """Have the Dobot put every piece back in its bank. It does not wait for hands to be clear."""
-        if self.state != "over":
+    def start_reset(self, forced=False):
+        """Have the Dobot put every piece back in its bank. It does not wait for hands to be clear.
+
+        ``forced`` is the staff menu's Reset board: it works from any page, and not only when a game has ended."""
+        if self.state != "over" and not (forced and self.state not in ("away", "start", "reset")):
             return
         p = self.p
         covered = self._covered() or set()
@@ -356,13 +470,13 @@ class Showcase:
         reserve = tuple(occupied.reserve) if occupied is not None else ("",) * len(p.layout.reserve)
         try:
             moves, _ = tidy_plan(p.layout, marks, reserve, self.dobot or O)
-        except ValueError as error:
-            self.fault(str(error))
+        except ValueError:                        # no free place for a piece in its bank: the mat check says what to do
+            self._to_mat()
             return
         self.moves, self.reset_total, self.reset_done = list(moves), len(moves), 0
         self.board = marks
         if not moves:
-            self._to_welcome()
+            self._to_mat()
             return
         self._enter("reset", "Resetting the board", "Please keep clear while the Dobot tidies up.")
         self._reset_next()
@@ -370,11 +484,17 @@ class Showcase:
     def _reset_next(self):
         if not self.moves:
             self.working = False
-            self._to_welcome()
+            self._to_mat()                        # scan the mat once more, to be sure it is ready for the next player
             return
         p = self.p
         self.current = self.moves.pop(0)
         cell, _, slot = self.current
+        covered = self._covered()
+        if covered is not None and cell not in covered:       # someone took that piece away: do not fetch nothing
+            self.board = with_move(self.board, cell, "")
+            self.reset_done += 1
+            self._reset_next()
+            return
         pick, drop, rest = (p.poses[name] for name in (CELLS[cell], slot, "Rest"))
         self.working = True
         p._job("place", lambda: p._carry_out(pick, drop, rest))
@@ -393,12 +513,8 @@ class Showcase:
     def release(self):
         held = None if self.press_at is None else self.clock() - self.press_at
         self.press_at = None
-        if held is None or held >= TAP_SECONDS or self.menu:
-            return
-        if self.state == "over":
+        if held is not None and held < TAP_SECONDS and self.state == "over" and not self.menu:
             self.start_reset()
-        elif self.state == "welcome":
-            self._to_attract()
 
     def hold_progress(self):
         """0 to 1 over the last seven seconds of the ten, or None while the bar is not showing."""
@@ -431,6 +547,10 @@ class Showcase:
             self.think_until = self.settle_until = None
         else:
             action()
+
+    def menu_tidy(self):
+        """Staff: put the pieces back and start again. The arm finishes the move it is making first."""
+        self._when_free(lambda: self.start_reset(forced=True))
 
     def menu_setup(self):
         """Show the calibrated settings in the setup, for small changes. The showcase comes back when it is done."""
@@ -497,5 +617,6 @@ class Showcase:
             else None, "line": winning_line(self.board), "human": self.human, "dobot": self.dobot,
             "result": self.result, "countdown": self.countdown(), "remaining": self.remaining(), "progress": (self.reset_done, self.reset_total),
             "hold": self.hold_progress(), "menu": self.menu, "level": self.level,
-            "fault": self.state == "fault", "phase": self.phase(),
+            "fault": self.state == "fault", "phase": self.phase(), "problem": self.mat_problem,
+            "scan": self.scan_progress(), "mat_phase": self.mat_phase, "skip": self.state == "mat" and not self.skip_check,
         }

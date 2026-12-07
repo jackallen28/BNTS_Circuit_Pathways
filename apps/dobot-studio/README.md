@@ -661,10 +661,8 @@ an O bank (the compact, small, paper and A3 mats), both banks loaded, the camera
 - **The screensaver.** **BNTS** in big, solid letters that drop in, bounce and shine, with the school's squares sparkling around them and
   *Banyule Nillumbik Tech School* underneath, circuit traces with pulses of light, and X and O floating behind. A cross and a nought hop beside
   the button, and ripples spread out from it. A little game plays itself on the page, and it says
-  **Touch the screen to play**. The program's own window is put away, so only the showcase is on the screen.
-- **Touch, then move a piece.** After the touch the screen says **MOVE A PIECE to start the game**. If nobody does for a minute,
-  the screensaver comes back. A hand-held press (longer than a moment) is not a touch to begin, so it never gets in the way of the
-  staff menu.
+  **Move a piece when you are ready to play**. Nobody has to touch the screen to play: moving a piece starts the game. The program's own
+  window is put away, so only the showcase is on the screen.
 - **The player moves first.** The camera only has to see *which circle got covered*. Wherever on the circle the piece lands is
   fine, and a hand passing over for a moment is ignored. The mark the player takes from its bank is theirs, and the Dobot plays
   the opposite one. Moving two pieces at once is not a move, and the screen says so.
@@ -678,11 +676,21 @@ an O bank (the compact, small, paper and A3 mats), both banks loaded, the camera
 - **The end.** A gold trophy on a sunburst with confetti if the player wins. If the Dobot wins, a sad face in the rain and the Dobot
   holding the trophy. A draw screen otherwise. It says **Touch the screen to reset the board** with a ring that counts down **5 seconds**, then the Dobot puts every
   piece back in its bank while a progress bar shows how far it has got. Then the screensaver is back for the next person.
-- **Staff menu.** Hold a finger on the screen: after **3 seconds** a loading bar appears, and when it is full at **10 seconds**
-  the menu opens. **Setup** puts the program's window back, to nudge a circle, the piece thickness, the pick depth
+- **Staff menu.** Hold a finger on the screen: after **1 second** a loading bar appears, and when it is full at **5 seconds**
+  the menu opens. **Reset the board** has the Dobot put every piece back in its bank, whatever the screen is showing. **Setup** puts the program's window back, to nudge a circle, the piece thickness, the pick depth
   or the arm speed. Its **Back to the showcase** button, closing the window and minimising it all take the full screen back, so the setup is never in the way. **Reset** goes back to the start of the calibration (the saved setup is kept
   aside, as with **Reset…** on the Setup tab). The menu also changes the difficulty (Medium to begin with), tries again after a problem,
-  and leaves the showcase. A menu choice waits for the arm to finish the move it is making.
+  carries on without the mat check (see below) and leaves the showcase. A menu choice waits for the arm to finish the move it is making.
+- **One game in three is let go.** The Dobot plays at the chosen level (Medium to begin with: it wins or blocks when it can). In every
+  block of three games, one, picked at random, is played kindly: it plays any free circle and does not take a win, so
+  whoever is playing has a good chance to win. Nothing on the screen says which game it is.
+- **The Dobot checks the mat itself.** If a piece is moved by hand when the Dobot does not know (taken away while it tidies up, or
+  taken from a bank and not put on the board), nothing stops with an error. The Dobot goes to its resting place, looks at the mat,
+  and the screen says **PLEASE CHECK THE MAT** and what to do (*Put the missing piece back in the X bank*, *Take the piece off the
+  board*). When the piece comes back, the Dobot **scans the mat** again, and only when it looks right for a moment is the game ready
+  for the next player. The same happens after every reset, and if a bank runs out of pieces in the middle of a game the Dobot waits for
+  one and carries on with the same game. While it waits for a player it notices a piece that has been away for 12 seconds. If the camera
+  keeps seeing a problem that is not there, hold the screen for the menu and choose **Carry on without the mat check**.
 - **Esc leaves the full screen.** Press **Esc** on a keyboard at any time and the screen lets go of the desktop at once and the
   showcase ends (if the arm is in the middle of a move, it finishes that move first). It is for staff, so players cannot stumble on it
   with a touch screen.

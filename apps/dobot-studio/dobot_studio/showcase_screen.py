@@ -33,7 +33,7 @@ BACKGROUNDS = {
     "gold": ("#2a1448", "#704988"), "slate": ("#1d2c4d", "#0a1222"), "teal": ("#0f6b73", "#19c1ca"),
     "fault": ("#3a0d10", "#14070a"),
 }
-SHOWS = {"start": "night", "welcome": "night", "attract": "night", "reset": "night", "player": "green", "dobot": "red", "fault": "fault",
+SHOWS = {"start": "night", "mat": "night", "attract": "night", "reset": "night", "player": "green", "dobot": "red", "fault": "fault",
          "away": "night"}
 # a little game that plays itself on the first page: (square, mark, seconds in)
 DEMO = ((4, X, 0.7), (0, O, 1.7), (2, X, 2.7), (1, O, 3.7), (6, X, 4.7))
@@ -642,7 +642,7 @@ class ShowcaseScreen:
             canvas.create_line(ax, ay, ax + (bx - ax) * progress, ay + (by - ay) * progress, fill=GOLD, width=step * 0.09,
                                capstyle="round", tags="dyn")
 
-    def _show_welcome(self, view, w, h, now, dt):
+    def _show_attract(self, view, w, h, now, dt):
         self._night_content(w, h, dt)
         self._logo(w / 2, h * 0.17, h * 0.2, now)
         self.text(w / 2, h * 0.43, "TIC-TAC-TOE", h * 0.085, "#ffffff", strong=True)
@@ -676,22 +676,24 @@ class ShowcaseScreen:
         self.canvas.create_arc(cx - r, cy - r, cx + r, cy + r, start=-(now * 280) % 360, extent=100, style="arc", outline=tone,
                                width=width, tags="dyn")
 
-    def _show_attract(self, view, w, h, now, dt):
+    def _show_mat(self, view, w, h, now, dt):
+        """The Dobot is looking over the mat: waiting for a piece to be put back, or scanning it before the next player."""
         self._night_content(w, h, dt)
-        self.text(w / 2, h * 0.12, "MOVE A PIECE", h * 0.11, "#ffffff", strong=True)
-        self.text(w / 2, h * 0.215, "to start the game", h * 0.06, LTEAL)
-        size = min(w * 0.4, h * 0.5)
-        self._board(view, w / 2, h * 0.56, size, now, chosen_ghost=False)
-        # a cross and a nought hop above the board, asking to be picked up and put down on it
-        for side, mark, phase in ((-1, X, 0.0), (1, O, math.pi)):
-            hop = abs(math.sin(now * 3 + phase))
-            self.piece(mark, w / 2 + side * (size * 0.5 + h * 0.13), h * 0.56 - hop * h * 0.05, h * 0.12, back=NIGHT_BOTTOM)
-        pulse = 0.5 + 0.5 * math.sin(now * 3)
-        words = view["hint"]
-        half = self.measure(words, h * 0.04) / 2 + h * 0.05
-        y = h * 0.9
-        self.pill(w / 2 - half, y - h * 0.045, w / 2 + half, y + h * 0.045, colour(TEAL2, "#0a6f76", 0.3 + 0.2 * pulse))
-        self.text(w / 2, y, words, h * 0.04, "#ffffff")
+        waiting = view["mat_phase"] == "waiting" and view["problem"] and view["problem"] != "Looking closely at the mat…"
+        title = "PLEASE CHECK THE MAT" if waiting else "CHECKING THE MAT"
+        self.text(w / 2, h * 0.14, title, h * 0.09, "#ffffff", strong=True)
+        self._arm(w * 0.27, h * 0.7, h * 0.34, now, trophy=False)
+        self._spinner(w * 0.7, h * 0.44, h * 0.07, now, tone=GOLD if waiting else TEAL, back=NIGHT_BOTTOM)
+        if waiting:
+            self.text(w * 0.7, h * 0.62, view["problem"], h * 0.042, "#ffffff", width=w * 0.38)
+            self.text(w * 0.7, h * 0.8, "The Dobot checks again by itself.", h * 0.032, LILAC, bold=False, width=w * 0.38)
+        else:
+            words = {"resting": "The Dobot is moving out of the way…", "scanning": "Scanning the mat…"}.get(
+                view["mat_phase"], "The Dobot is looking at the mat…")
+            self.text(w * 0.7, h * 0.62, words, h * 0.042, "#ffffff", width=w * 0.38)
+            if view["scan"] is not None:
+                self._bar(w * 0.52, h * 0.74, w * 0.88, h * 0.79, view["scan"], now)
+        self.text(w / 2, h * 0.94, view["hint"], h * 0.03, LILAC, bold=False)
 
     def _show_player(self, view, w, h, now, dt):
         self._tick_badge(w * 0.5 - self.measure("YOUR TURN", h * 0.12) / 2 - h * 0.1, h * 0.1, h * 0.05, now)
@@ -836,11 +838,14 @@ class ShowcaseScreen:
             self._button("No, go back", h * 0.64, lambda: setattr(c, "menu", "main"), w, h)
             return
         self.text(w / 2, h * 0.13, "Showcase menu", h * 0.06, "#ffffff", shadow=False)
-        rows = [("Setup: check it and adjust", c.menu_setup, "#2b4a78"),
+        rows = [("Reset the board: Dobot tidies up", c.menu_tidy, "#1d7a52"),
+                ("Setup: check it and adjust", c.menu_setup, "#2b4a78"),
                 ("Reset: calibrate from the start", c.ask_reset, "#5b3a78"),
                 (f"Difficulty: {view['level']}", c.cycle_level, "#2b4a78")]
         if view["fault"]:
             rows.append(("Try again", c.retry, "#1d7a52"))
+        if view["skip"]:
+            rows.append(("Carry on without the mat check", c.menu_skip, "#1d7a52"))
         rows += [("Back to the showcase", c.close_menu, "#3a4a60"), ("Leave the showcase", c.leave, "#4b2a63")]
         for index, (label, action, tone) in enumerate(rows):
-            self._button(label, h * (0.2 + 0.108 * index), action, w, h, tone)
+            self._button(label, h * (0.2 + 0.09 * index), action, w, h, tone)

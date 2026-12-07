@@ -93,6 +93,7 @@ class ShowcaseTests(unittest.TestCase):
         program = self.program(layout, board)
         showcase = Showcase(program, clock=lambda: self.now, screen=False)
         showcase.level = level
+        showcase.kind_games = False               # (tested on its own: a game that is let go would make the others unpredictable)
         program.showcase = showcase
         self.addCleanup(showcase.stop)
         return showcase
@@ -111,14 +112,8 @@ class ShowcaseTests(unittest.TestCase):
     def start(self, **options):
         showcase = self.showcase(**options)
         showcase.begin()
-        self.assertTrue(self.run_for(10, lambda: showcase.state == "welcome"), showcase.state)
-        self.tap(showcase)
+        self.assertTrue(self.run_for(10, lambda: showcase.state == "attract"), showcase.state)
         return showcase
-
-    def tap(self, showcase):
-        showcase.press()
-        self.now += 0.1
-        showcase.release()
 
     def put_down(self, cell, mark=X):
         """The player takes a piece from its bank and puts it on a circle."""
@@ -130,34 +125,6 @@ class ShowcaseTests(unittest.TestCase):
         self.world.board = board
 
     # ---- the game
-    def test_it_waits_at_the_resting_place_for_a_touch_and_then_asks_for_a_move(self):
-        showcase = self.showcase()
-        showcase.begin()
-        self.assertTrue(self.run_for(10, lambda: showcase.state == "welcome"), showcase.state)
-        self.assertIn("Touch the screen", showcase.view()["message"])
-        self.run_for(3)
-        self.assertEqual(showcase.state, "welcome", "pieces are ignored until someone touches the screen")
-        self.tap(showcase)
-        self.assertEqual(showcase.state, "attract")
-        self.assertIn("Move a piece", showcase.view()["message"])
-        self.assertEqual(self.world.moves, [])
-
-    def test_nobody_moving_a_piece_sends_the_screen_back_to_the_welcome(self):
-        from dobot_studio.showcase import IDLE_SECONDS
-
-        showcase = self.start()
-        self.run_for(IDLE_SECONDS + 1)
-        self.assertEqual(showcase.state, "welcome")
-
-    def test_a_long_press_on_the_welcome_screen_is_not_a_touch_to_begin(self):
-        showcase = self.showcase()
-        showcase.begin()
-        self.assertTrue(self.run_for(10, lambda: showcase.state == "welcome"), showcase.state)
-        showcase.press()
-        self.now += 2
-        showcase.release()
-        self.assertEqual(showcase.state, "welcome")
-
     def test_the_screen_says_what_the_dobot_is_doing_while_it_works(self):
         showcase = self.start()
         self.put_down(4)
@@ -284,7 +251,7 @@ class ShowcaseTests(unittest.TestCase):
         self.now += 0.2
         showcase.release()
         self.assertEqual(showcase.state, "reset")
-        self.assertTrue(self.run_for(40, lambda: showcase.state == "welcome"), showcase.state)
+        self.assertTrue(self.run_for(40, lambda: showcase.state == "attract"), showcase.state)
         self.assertEqual(tuple(self.world.board), EMPTY)
         self.assertEqual(showcase.view()["progress"], (5, 5))
         self.assertEqual(self.world.reserve.count(X), 5)
@@ -303,21 +270,21 @@ class ShowcaseTests(unittest.TestCase):
         self.studio.robot.sort_chip = slowly
         showcase.start_reset()
         seen = set()
-        self.assertTrue(self.run_for(40, lambda: seen.add(showcase.view()["progress"]) or showcase.state == "welcome"))
+        self.assertTrue(self.run_for(40, lambda: seen.add(showcase.view()["progress"]) or showcase.state == "attract"))
         self.assertGreater(len(seen), 3)
         self.assertTrue(all(total == 5 for _, total in seen if total))
 
     # ---- touching the screen
-    def test_holding_the_screen_shows_a_bar_after_three_seconds_and_the_menu_after_ten(self):
+    def test_holding_the_screen_shows_a_bar_after_one_second_and_the_menu_after_five(self):
         showcase = self.start()
         showcase.press()
-        self.now += 2.9
+        self.now += 0.9
         self.assertIsNone(showcase.hold_progress(), "no bar yet")
-        self.now += 0.6
+        self.now += 0.3
         self.assertAlmostEqual(showcase.hold_progress(), 0.0, delta=0.1)
-        self.now += 3.5
+        self.now += 2.0
         self.assertAlmostEqual(showcase.hold_progress(), 0.5, delta=0.1)
-        self.now += 3.0
+        self.now += 2.0
         showcase.tick()
         self.assertEqual(showcase.view()["menu"], "main")
         self.assertIsNone(showcase.hold_progress())
@@ -352,7 +319,7 @@ class ShowcaseTests(unittest.TestCase):
         self.run_for(1)
         self.assertEqual(showcase.state, "away", "waiting while the setup is looked at")
         showcase.resume()
-        self.assertTrue(self.run_for(10, lambda: showcase.state == "welcome"), showcase.state)
+        self.assertTrue(self.run_for(10, lambda: showcase.state == "attract"), showcase.state)
 
     def test_reset_goes_back_to_the_start_of_the_calibration_and_keeps_the_saved_one(self):
         showcase = self.start()
@@ -458,7 +425,7 @@ class ShowcaseTests(unittest.TestCase):
         self.program_.close()
         self.assertTrue(self.program_.window.winfo_exists(), "the program is still there")
         self.assertNotEqual(showcase.state, "away")
-        self.assertTrue(self.run_for(10, lambda: showcase.state == "welcome"), showcase.state)
+        self.assertTrue(self.run_for(10, lambda: showcase.state == "attract"), showcase.state)
 
     def test_minimising_the_setup_window_goes_back_to_the_showcase_too(self):
         showcase = self.start()
@@ -468,7 +435,7 @@ class ShowcaseTests(unittest.TestCase):
         program = self.program_
         program.window.state = lambda *args: "iconic"          # as the window manager reports a minimised window
         program._minimised(SimpleNamespace(widget=program.window))
-        self.assertTrue(self.run_for(10, lambda: showcase.state == "welcome"), showcase.state)
+        self.assertTrue(self.run_for(10, lambda: showcase.state == "attract"), showcase.state)
 
     def test_a_window_that_is_still_open_is_not_mistaken_for_a_minimised_one(self):
         showcase = self.start()
@@ -507,14 +474,17 @@ class ShowcaseTests(unittest.TestCase):
         self.assertIn("the arm lost its place", showcase.view()["hint"])
         self.assertFalse(self.studio.homed)
 
-    def test_an_empty_bank_is_reported_and_not_tried(self):
+    def test_an_empty_bank_is_reported_and_not_tried_and_staff_can_still_stop_waiting(self):
         showcase = self.start()
         self.world.reserve = [X, X, X, X, X] + [""] * 5          # no O pieces left for the Dobot
         self.run_for(0.5)
         self.put_down(4)
-        self.assertTrue(self.run_for(10, lambda: showcase.state == "fault"), showcase.state)
-        self.assertIn("run out of O", showcase.view()["hint"])
+        self.assertTrue(self.run_for(10, lambda: showcase.state == "mat"), showcase.state)
+        self.assertIn("no O pieces", showcase.view()["problem"])
         self.assertEqual(self.world.moves, [])
+        showcase.menu_skip()
+        self.assertEqual(showcase.state, "fault")
+        self.assertIn("run out of O", showcase.view()["hint"])
 
     def test_stopping_the_program_stops_the_showcase_with_a_message(self):
         showcase = self.start()
@@ -526,7 +496,7 @@ class ShowcaseTests(unittest.TestCase):
         showcase = self.start()
         self.program_.stop()
         showcase.retry()
-        self.assertTrue(self.run_for(10, lambda: showcase.state == "welcome"), showcase.state)
+        self.assertTrue(self.run_for(10, lambda: showcase.state == "attract"), showcase.state)
 
     # ---- the program's side of it
     def test_the_program_starts_the_showcase_only_for_a_finished_setup_on_a_two_bank_mat(self):
@@ -572,6 +542,133 @@ class ShowcaseTests(unittest.TestCase):
         self.assertEqual(self.world.moves, [])
         self.assertEqual(showcase.state, "attract")
 
+    # ---- looking over the mat
+    def test_a_piece_taken_from_a_bank_is_waited_for_and_the_dobot_scans_when_it_is_back(self):
+        showcase = self.showcase()
+        self.world.reserve[self.world.layout.reserve.index(self.world.layout.cross_bank[0])] = ""
+        showcase.begin()
+        self.assertTrue(self.run_for(6, lambda: showcase.state == "mat"), showcase.state)
+        self.run_for(3)
+        view = showcase.view()
+        self.assertEqual(showcase.state, "mat", "it waits, and does not stop with a fault")
+        self.assertIn("missing piece back in the X bank", view["problem"])
+        self.assertEqual(view["mat_phase"], "waiting")
+        self.world.reserve[self.world.layout.reserve.index(self.world.layout.cross_bank[0])] = X
+        seen = set()
+        self.assertTrue(self.run_for(10, lambda: seen.add(showcase.view()["mat_phase"]) or showcase.state == "attract"),
+                        showcase.state)
+        self.assertIn("scanning", seen, "it looks the mat over before it is ready for the next player")
+
+    def test_a_piece_left_on_the_board_is_asked_for_and_the_game_is_ready_once_it_is_gone(self):
+        showcase = self.showcase(board=[""] * 4 + [X] + [""] * 4)
+        showcase.begin()
+        self.assertTrue(self.run_for(6, lambda: showcase.state == "mat"), showcase.state)
+        self.run_for(1)
+        self.assertIn("off the board", showcase.view()["problem"])
+        self.world.board = [""] * 9
+        self.assertTrue(self.run_for(10, lambda: showcase.state == "attract"), showcase.state)
+
+    def test_waiting_for_a_player_it_notices_a_piece_that_is_taken_away_and_checks_again_when_it_is_back(self):
+        from dobot_studio.showcase import PROBLEM_SECONDS
+
+        showcase = self.start()
+        slot = self.world.layout.reserve.index(self.world.layout.nought_bank[0])
+        self.world.reserve[slot] = ""
+        self.run_for(PROBLEM_SECONDS - 4)
+        self.assertEqual(showcase.state, "attract", "a player choosing a piece takes a few seconds: not a problem yet")
+        self.assertTrue(self.run_for(8, lambda: showcase.state == "mat"), showcase.state)
+        self.world.reserve[slot] = O
+        self.assertTrue(self.run_for(10, lambda: showcase.state == "attract"), showcase.state)
+        self.assertEqual(self.world.moves, [], "the arm did not need to do anything")
+
+    def test_nobody_has_to_touch_the_screen_to_play(self):
+        showcase = self.start()
+        self.assertEqual(showcase.state, "attract")
+        self.assertIn("Move a piece", showcase.view()["message"])
+        self.put_down(4)
+        self.assertTrue(self.run_for(4, lambda: showcase.state == "dobot"), showcase.state)
+
+    def test_a_piece_taken_away_by_hand_during_the_reset_is_not_fetched_and_is_waited_for_afterwards(self):
+        showcase = self.start()
+        self.finish(showcase, WIN_FOR_X, X)
+        board = list(self.world.board)
+        gone = next(index for index, mark in enumerate(board) if mark == X)
+        board[gone] = ""                          # someone picked it up while the Dobot was about to tidy
+        self.world.board = board
+        self.run_for(0.4)
+        showcase.press()
+        self.now += 0.2
+        showcase.release()
+        self.assertTrue(self.run_for(40, lambda: showcase.state == "mat"), showcase.state)
+        self.run_for(2)
+        self.assertEqual(showcase.state, "mat")
+        self.assertIn("missing piece back in the X bank", showcase.view()["problem"])
+        self.world.reserve[self.world.reserve.index("")] = X
+        self.assertTrue(self.run_for(10, lambda: showcase.state == "attract"), showcase.state)
+
+    def test_a_bank_that_runs_out_mid_game_waits_for_a_piece_and_carries_on_with_the_same_game(self):
+        showcase = self.start()
+        layout = self.world.layout
+        saved = {name: self.world.reserve[layout.reserve.index(name)] for name in layout.nought_bank}
+        for name in layout.nought_bank:
+            self.world.reserve[layout.reserve.index(name)] = ""
+        self.run_for(0.5)
+        self.put_down(4)
+        self.assertTrue(self.run_for(8, lambda: showcase.state == "mat"), showcase.state)
+        self.assertIn("no O pieces", showcase.view()["problem"])
+        self.assertEqual(showcase.board[4], X, "the game is kept")
+        name = layout.nought_bank[0]
+        self.world.reserve[layout.reserve.index(name)] = O
+        self.assertTrue(self.run_for(25, lambda: showcase.state == "player"), showcase.state)
+        self.assertEqual(self.world.placed[0][0], O)
+
+    def test_staff_can_carry_on_without_the_mat_check(self):
+        showcase = self.showcase()
+        self.world.reserve[0] = ""
+        showcase.begin()
+        self.assertTrue(self.run_for(6, lambda: showcase.state == "mat"), showcase.state)
+        self.assertTrue(showcase.view()["skip"])
+        showcase.menu_skip()
+        self.assertEqual(showcase.state, "attract")
+        self.run_for(4)
+        self.assertEqual(showcase.state, "attract", "it does not ask again until a game has been played")
+
+    def test_reset_board_in_the_menu_has_the_dobot_put_every_piece_back_whatever_the_page(self):
+        showcase = self.start()
+        self.put_down(4)
+        self.assertTrue(self.run_for(25, lambda: showcase.state == "player"), showcase.state)
+        showcase.open_menu()
+        showcase.menu_tidy()
+        self.assertEqual(showcase.state, "reset")
+        self.assertTrue(self.run_for(60, lambda: showcase.state == "attract"), showcase.state)
+        self.assertEqual(tuple(self.world.board), EMPTY)
+        self.assertEqual(self.world.reserve.count(X), 5)
+        self.assertEqual(self.world.reserve.count(O), 5)
+
+    # ---- a game in three is let go
+    def test_one_game_in_every_three_is_played_kindly_and_the_rest_at_the_chosen_level(self):
+        showcase = self.showcase()
+        showcase.kind_games = True
+        for block in range(5):
+            kind = []
+            for _ in range(3):
+                showcase._start_game()
+                kind.append(showcase.kind)
+            self.assertEqual(kind.count(True), 1, f"block {block}: {kind}")
+
+    def test_a_kind_game_never_takes_a_win(self):
+        showcase = self.showcase(level="Hard")
+        showcase.kind_games = True
+        showcase.dobot, showcase.human = O, X
+        for _ in range(30):
+            showcase.board = (O, O, "", X, X, "", "", "", "")      # the Dobot could win at cell 2
+            showcase.kind = True
+            showcase._dobot_turn()
+            self.assertNotEqual(showcase.chosen, 2)
+        showcase.kind = False
+        showcase._dobot_turn()
+        self.assertEqual(showcase.chosen, 2, "an ordinary game still goes for the win")
+
     # ---- the screen
     def test_every_page_of_the_screen_draws(self):
         from dobot_studio.showcase import Showcase
@@ -584,7 +681,7 @@ class ShowcaseTests(unittest.TestCase):
         screen.win.geometry("1024x600+0+0")
         self.root.update()
         showcase.state = "attract"
-        pages = [("start", {}), ("welcome", {}), ("attract", {}), ("player", {"human": X, "dobot": O}), ("dobot", {"human": X, "dobot": O}),
+        pages = [("start", {}), ("attract", {}), ("mat", {}), ("player", {"human": X, "dobot": O}), ("dobot", {"human": X, "dobot": O}),
                  ("settle", {"human": X, "dobot": O}), ("over", {"result": "player"}), ("over", {"result": "dobot"}),
                  ("over", {"result": "draw"}), ("reset", {}), ("fault", {})]
         for state, extra in pages:
@@ -622,7 +719,7 @@ class ShowcaseTests(unittest.TestCase):
         self.root.update()
         showcase.state, showcase.menu = "attract", "main"
         screen.draw()
-        x0, y0, x1, y1, _ = screen.buttons[2]                     # Difficulty
+        x0, y0, x1, y1, _ = screen.buttons[3]                     # Difficulty
         before = showcase.level
         screen._press(SimpleNamespace(x=(x0 + x1) / 2, y=(y0 + y1) / 2))
         self.assertNotEqual(showcase.level, before)
