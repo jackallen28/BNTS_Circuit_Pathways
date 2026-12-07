@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"time"
 
 	"circuitpathways/internal/showcase"
@@ -25,7 +26,24 @@ func (s *Server) showcaseRoutes(mux *http.ServeMux) {
 	if s.Desktop != nil {
 		mux.HandleFunc("POST /api/showcase/quit", s.handleShowcaseQuit)
 		mux.HandleFunc("POST /api/showcase/flash", s.handleShowcaseFlash)
+		mux.HandleFunc("GET /api/showcase/ports", func(w http.ResponseWriter, r *http.Request) {
+			writeJSON(w, http.StatusOK, map[string]any{"ports": s.desktopPorts(), "bin": s.Bin.Status()})
+		})
 	}
+}
+
+// desktopPorts: the serial ports an Arduino could be on, on this laptop.
+func (s *Server) desktopPorts() []string {
+	var ports []string
+	if s.Desktop.Ports != nil {
+		ports = s.Desktop.Ports()
+	} else {
+		ports = showcase.FindPorts()
+	}
+	if ports == nil {
+		ports = []string{}
+	}
+	return ports
 }
 
 // handleShowcaseQuit: the app on a laptop closes (its browser window and the program).
@@ -43,7 +61,9 @@ func (s *Server) handleShowcaseQuit(w http.ResponseWriter, r *http.Request) {
 // handleShowcaseFlash: the app on a laptop puts the showcase program on the bin (it reports how it's going in the
 // bin's status: flash_step, flash_error).
 func (s *Server) handleShowcaseFlash(w http.ResponseWriter, r *http.Request) {
-	var req struct{}
+	var req struct {
+		Port string `json:"port"` // "": the bin's port, or the first one found
+	}
 	if !readJSON(w, r, &req) {
 		return
 	}
@@ -51,7 +71,11 @@ func (s *Server) handleShowcaseFlash(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "no_flash", "This copy of the showcase can't put the program on the bin.")
 		return
 	}
-	if err := s.Desktop.Flash(); err != nil {
+	if req.Port != "" && !slices.Contains(s.desktopPorts(), req.Port) {
+		writeError(w, http.StatusBadRequest, "no_port", "That Arduino isn't plugged in any more. Look again, then try.")
+		return
+	}
+	if err := s.Desktop.Flash(req.Port); err != nil {
 		writeError(w, http.StatusConflict, "busy", err.Error())
 		return
 	}

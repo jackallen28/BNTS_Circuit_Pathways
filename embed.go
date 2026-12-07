@@ -21,6 +21,17 @@ var courseFiles embed.FS
 //go:embed firmware/smartbin_showcase/smartbin_showcase.ino
 var ShowcaseFirmware string
 
+// ShowcaseHex is the showcase program, built for the Arduino Uno and ready to put on it (made from ShowcaseFirmware
+// by tools/build_showcase_hex.sh).
+//
+//go:embed firmware/smartbin_showcase/smartbin_showcase.hex
+var ShowcaseHex []byte
+
+// ShowcaseHexSource is the SHA-256 of the ShowcaseFirmware that ShowcaseHex was built from.
+//
+//go:embed firmware/smartbin_showcase/smartbin_showcase.hex.source
+var ShowcaseHexSource string
+
 // Courses is the courses that come with the program (the content/courses folder).
 func Courses() fs.FS { return sub(courseFiles, "content/courses") }
 

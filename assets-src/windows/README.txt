@@ -4,8 +4,7 @@ Circuit Pathways, Banyule Nillumbik Tech School
 
 A guided tour for teachers: how students build the smart bin, then program it in
 Circuit Pathways. It runs on this laptop with the real bin plugged in by USB.
-It needs no internet (except once, to put the program on the bin: see step 3),
-no account and no install. It keeps nothing about anyone.
+It needs no internet, no account and no install. It keeps nothing about anyone.
 
 
 1. Open it
@@ -30,13 +29,17 @@ usually installs it the first time it is plugged in.
 
 3. The first time with a bin: put the showcase program on it
 ------------------------------------------------------------
-If the bin's Arduino doesn't have the showcase program yet, the first screen
-says so. Press "Put the program on the bin". The first time, it downloads the
-Arduino tools (needs the internet, a few minutes); then it puts the program on
-the bin (about a minute). Don't unplug the bin while it does this.
+Press "Connect the Arduino" (top right of the first screen). It shows what the
+showcase can see and lists the Arduinos plugged in. Choose the bin's (usually
+there's only one) and press "Put the program on". It takes about 15 seconds.
+Don't unplug the bin while it does this. You don't need the Arduino IDE or the
+internet: the program is built into the app. Close the Arduino IDE first (only
+one program can use the Arduino at a time).
 
-(Or use the Arduino IDE: open smartbin_showcase.ino from this folder, install the
-Servo library, and upload it to the Arduino Uno.)
+To change the program (the lid's angles, say): edit smartbin_showcase.ino in
+this folder, then press "Put the program on" again. A changed program is
+compiled first, so the first time that needs the internet (it downloads the
+Arduino tools, a few minutes).
 
 
 4. Using it
@@ -62,8 +65,9 @@ If something goes wrong
 - The showcase keeps its things (the Arduino tools, its browser settings and a
   log, showcase.log) in:  %LOCALAPPDATA%\Circuit Pathways\Smart Bin showcase
   Deleting that folder starts it afresh (it downloads the Arduino tools again).
-- If the bin isn't found: close the Arduino IDE's Serial Monitor (only one
-  program can use the bin's port at a time), unplug the bin and plug it back in.
+- If the bin isn't found: close the Arduino IDE (only one program can use the
+  bin's port at a time), unplug the bin and plug it back in. "Connect the
+  Arduino" says what is wrong, and lists the ports it can see.
 - To try it in a window instead of full screen, make a shortcut to the EXE and
   add  -windowed  after its name (Properties > Target).
 - To use a particular port:  "Smart Bin Showcase.exe" -bin COM5

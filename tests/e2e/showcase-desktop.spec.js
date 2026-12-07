@@ -1,5 +1,5 @@
 // The Smart Bin showcase as the Windows app runs it (`circuitpathways desktop`), on a touch screen: one tap anywhere
-// moves on, and Close takes two taps. The app here has a pretend bin, so it has nothing to put a program on.
+// moves on, and Close takes two taps. The app here has a pretend bin: putting the program on it only pretends.
 import { test, expect } from "@playwright/test";
 
 const BASE = `http://127.0.0.1:${(Number(process.env.E2E_PORT) || 8543) + 2}`;
@@ -15,7 +15,7 @@ function watch(page) {
 test("the laptop app: Close takes two taps, and the pretend bin needs no setting up", async ({ page, request }) => {
   const problems = watch(page);
   const info = await (await request.get("/api/info")).json();
-  expect(info).toMatchObject({ smartbin: true, desktop: true, can_flash: false });
+  expect(info).toMatchObject({ smartbin: true, desktop: true, can_flash: true });
   await page.goto("/");
   await expect(page).toHaveURL(/\/smartbin\/$/);
   await expect(page.locator("#begin")).toBeVisible();
@@ -31,6 +31,27 @@ test("the laptop app: Close takes two taps, and the pretend bin needs no setting
     return document.querySelector(".sb-title").dispatchEvent(e); // false: prevented
   });
   expect(menu).toBe(false);
+  expect(problems).toEqual([]);
+});
+
+test("the laptop app: Connect the Arduino lists the Arduinos and puts the program on", async ({ page }) => {
+  const problems = watch(page);
+  await page.goto("/smartbin/");
+  await page.locator("#connect-bin").tap();
+  const dlg = page.locator(".sb-connect-dialog");
+  await expect(dlg).toBeVisible();
+  await expect(dlg.locator(".title")).toHaveText("Connect the Arduino");
+  await expect(page.locator("#connect-state")).toHaveText("Connected on fake, with the showcase program. You're all set!");
+  await expect(dlg.locator(".sb-connect-port")).toHaveText(["COM3"]);
+  await expect(dlg.locator('input[value="COM3"]')).toBeChecked();
+  await page.locator("#connect-flash").tap();
+  await expect(page.locator("#connect-state")).toContainText("Putting the program on the Arduino (COM3)");
+  await expect(page.locator("#connect-flash")).toBeDisabled();
+  await expect(page.locator("#connect-state")).toHaveClass(/good/, { timeout: 8_000 });
+  await expect(page.locator("#connect-flash")).toBeEnabled();
+  await page.screenshot({ path: "test-results/connect-arduino.png" });
+  await dlg.getByRole("button", { name: "Done" }).tap();
+  await expect(dlg).toHaveCount(0);
   expect(problems).toEqual([]);
 });
 

@@ -494,8 +494,8 @@ func TestShowcaseLink(t *testing.T) {
 // The showcase as an app on a laptop: the page can close it and put the program on the bin; on a Pi it can't.
 func TestShowcaseDesktop(t *testing.T) {
 	cat, _ := content.Load(circuitpathways.Content())
-	post := func(url string) int {
-		r, _ := http.NewRequest("POST", url, strings.NewReader("{}"))
+	postBody := func(url, body string) int {
+		r, _ := http.NewRequest("POST", url, strings.NewReader(body))
 		r.Header.Set("Content-Type", "application/json")
 		r.Header.Set(headerName, "1")
 		res, err := http.DefaultClient.Do(r)
@@ -505,6 +505,7 @@ func TestShowcaseDesktop(t *testing.T) {
 		res.Body.Close()
 		return res.StatusCode
 	}
+	post := func(url string) int { return postBody(url, "{}") }
 	info := func(url string) map[string]any {
 		res, err := http.Get(url + "/api/info")
 		if err != nil {
@@ -531,24 +532,46 @@ func TestShowcaseDesktop(t *testing.T) {
 	quit := make(chan struct{}, 1)
 	flashes := 0
 	busy := false
+	flashedOn := "-"
 	desk := &Desktop{
 		Quit: func() { quit <- struct{}{} },
-		Flash: func() error {
+		Flash: func(port string) error {
 			if busy {
 				return errors.New("The program is already going on the bin.")
 			}
 			flashes++
+			flashedOn = port
 			busy = true
 			return nil
 		},
+		Ports: func() []string { return []string{"COM5", "COM7"} },
 	}
 	app := httptest.NewServer(New(Config{Site: site, Catalogue: cat, Bin: showcase.New(showcase.Options{Port: "fake"}), Edition: "smartbin", Desktop: desk}))
 	defer app.Close()
 	if m := info(app.URL); m["desktop"] != true || m["can_flash"] != true {
 		t.Errorf("info: %v", m)
 	}
-	if code := post(app.URL + "/api/showcase/flash"); code != http.StatusAccepted || flashes != 1 {
-		t.Errorf("flash: %d (%d)", code, flashes)
+	// the ports it could put the program on
+	var ports struct {
+		Ports []string `json:"ports"`
+	}
+	if res, err := http.Get(app.URL + "/api/showcase/ports"); err != nil {
+		t.Fatal(err)
+	} else {
+		json.NewDecoder(res.Body).Decode(&ports)
+		res.Body.Close()
+		if strings.Join(ports.Ports, ",") != "COM5,COM7" {
+			t.Errorf("ports: %v", ports.Ports)
+		}
+	}
+	if res, _ := http.Get(pi.URL + "/api/showcase/ports"); res.StatusCode != http.StatusNotFound {
+		t.Errorf("ports on a Pi: %d", res.StatusCode)
+	}
+	if code := postBody(app.URL+"/api/showcase/flash", `{"port":"/etc/passwd"}`); code != http.StatusBadRequest || flashes != 0 {
+		t.Errorf("flash on a port that isn't there: %d (%d)", code, flashes)
+	}
+	if code := postBody(app.URL+"/api/showcase/flash", `{"port":"COM7"}`); code != http.StatusAccepted || flashes != 1 || flashedOn != "COM7" {
+		t.Errorf("flash: %d (%d, %q)", code, flashes, flashedOn)
 	}
 	if code := post(app.URL + "/api/showcase/flash"); code != http.StatusConflict {
 		t.Errorf("a second flash while one is going: %d", code)

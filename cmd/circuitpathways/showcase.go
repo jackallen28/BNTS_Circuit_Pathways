@@ -67,7 +67,9 @@ func flashShowcase(port, tools, board string) error {
 		return errors.New("-board should be uno or mega")
 	}
 	env := &arduino.Env{Dir: tools, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
-	if !env.HasFamily("avr") {
+	// an Uno takes the ready-made program (no Arduino tools needed); a Mega's is compiled
+	builtIn := board == "uno"
+	if !builtIn && !env.HasFamily("avr") {
 		return fmt.Errorf("the board tools for Arduino aren't installed in %s. Install them first:  sudo circuitpathways tools install -families avr (on Windows, use the button on the showcase's first screen instead)", tools)
 	}
 	if port == "" {
@@ -95,11 +97,18 @@ func flashShowcase(port, tools, board string) error {
 			}
 		}()
 	}
-	fmt.Printf("Putting the Smart Bin showcase program on the %s at %s (compiling and uploading: about a minute)...\n", board, port)
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 	defer cancel()
-	if out, err := env.Upload(ctx, sketch, fqbn, port); err != nil {
-		return fmt.Errorf("it didn't go on: %v\n%s", err, out)
+	if builtIn {
+		fmt.Printf("Putting the Smart Bin showcase program on the Uno at %s...\n", port)
+		if err := showcase.Flash(ctx, port, circuitpathways.ShowcaseHex, nil); err != nil {
+			return fmt.Errorf("it didn't go on: %v", err)
+		}
+	} else {
+		fmt.Printf("Putting the Smart Bin showcase program on the %s at %s (compiling and uploading: about a minute)...\n", board, port)
+		if out, err := env.Upload(ctx, sketch, fqbn, port); err != nil {
+			return fmt.Errorf("it didn't go on: %v\n%s", err, out)
+		}
 	}
 	fmt.Println("Done: the bin is running the showcase program.")
 	if restart {

@@ -70,12 +70,12 @@ export async function appInfo() {
   return info;
 }
 
-async function post(path) {
+async function post(path, payload = {}) {
   try {
     const res = await fetch(path, {
       method: "POST", credentials: "omit",
       headers: { "Content-Type": "application/json", "X-Circuit-Pathways": "1" },
-      body: "{}",
+      body: JSON.stringify(payload),
     });
     const body = await res.json().catch(() => ({}));
     return res.ok ? { ok: true } : { ok: false, message: body.message || "That didn't work." };
@@ -85,7 +85,17 @@ async function post(path) {
 }
 
 /** The Windows app: puts the showcase program on the bin's Arduino (how it's going comes in the bin's status). */
-export const flashBin = () => post("/api/showcase/flash");
+export const flashBin = (port = "") => post("/api/showcase/flash", port ? { port } : {});
+
+/** The Windows app: the ports an Arduino could be on, the likeliest first ([] if none, or it can't tell). */
+export async function binPorts() {
+  try {
+    const res = await fetch("/api/showcase/ports", { credentials: "omit" });
+    return res.ok ? ((await res.json()).ports || []) : [];
+  } catch {
+    return [];
+  }
+}
 
 /** The Windows app: closes the showcase (the window and the program). */
 export const quitApp = () => post("/api/showcase/quit");

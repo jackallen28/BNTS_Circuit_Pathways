@@ -37,7 +37,7 @@ import (
 // desktopAddr is where the app listens (this computer only). A second copy finds the first one here.
 const desktopAddr = "127.0.0.1:47823"
 
-const noFirmwareHint = "Press “Put the program on the bin” on the showcase's first screen."
+const noFirmwareHint = "Press “Connect the Arduino” (top right of the first screen), then “Put the program on”."
 
 func desktopCommand(args []string) error {
 	fs := flag.NewFlagSet("desktop", flag.ContinueOnError)
@@ -104,7 +104,9 @@ func desktopCommand(args []string) error {
 		noFirmwareHint: noFirmwareHint,
 	}
 	if *bin == "fake" {
-		o.desktop.Flash = nil // the pretend bin has nothing to put a program on
+		// the pretend bin: a pretend Arduino on COM3, and putting the program on it only pretends (to try the screens)
+		o.desktop.Flash = d.pretendFlash
+		o.desktop.Ports = func() []string { return []string{"COM3"} }
 	}
 	a, err := prepare(ctx, log, &o)
 	if err != nil {
@@ -247,9 +249,11 @@ func (d *desktop) quit(cancel context.CancelFunc) {
 	})
 }
 
-// flash starts putting the showcase program on the bin: the first time, it downloads the Arduino tools (needs the
-// internet once). It reports how it's going in the bin's status, for the screensaver to show.
-func (d *desktop) flash() error {
+// flash starts putting the showcase program on the bin, on this port ("": the bin's, or the first one found). It
+// puts the ready-made program on itself (no Arduino tools, no internet), unless the program beside the EXE has been
+// changed: that one is compiled first (the Arduino tools download the first time). It reports how it's going in the
+// bin's status, for the screensaver to show.
+func (d *desktop) flash(port string) error {
 	if d.bin == nil {
 		return errors.New("there's no bin")
 	}
@@ -258,12 +262,34 @@ func (d *desktop) flash() error {
 	}
 	go func() {
 		defer d.busy.Store(false)
-		d.doFlash()
+		d.doFlash(port)
 	}()
 	return nil
 }
 
-func (d *desktop) doFlash() {
+// editedFirmware is the showcase program beside the EXE (smartbin_showcase.ino, from the zip), if someone has
+// changed it (to fit their bin: the lid's angles, say). "" if it isn't there or is the same as the built-in one.
+func editedFirmware() (string, string) {
+	exe, err := os.Executable()
+	if err != nil {
+		return "", ""
+	}
+	dir := filepath.Dir(exe)
+	for _, p := range []string{filepath.Join(dir, "smartbin_showcase.ino"), filepath.Join(dir, "smartbin_showcase", "smartbin_showcase.ino")} {
+		b, err := os.ReadFile(p)
+		if err != nil {
+			continue
+		}
+		norm := func(s string) string { return strings.TrimSpace(strings.ReplaceAll(s, "\r\n", "\n")) }
+		if norm(string(b)) != norm(circuitpathways.ShowcaseFirmware) {
+			return string(b), p
+		}
+		return "", ""
+	}
+	return "", ""
+}
+
+func (d *desktop) doFlash(port string) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	defer cancel()
 	b := d.bin
@@ -278,23 +304,24 @@ func (d *desktop) doFlash() {
 		}
 		b.SetFlash("", msg)
 	}
+	edited, editedPath := editedFirmware()
 	env := &arduino.Env{Dir: d.tools, Log: d.log}
-	if !env.HasFamily("avr") {
-		b.SetFlash("Downloading the Arduino tools. This happens once, and takes a few minutes.", "")
-		if err := env.SetupFamilies(ctx, []string{"avr"}); err != nil {
-			fail("The Arduino tools didn't download. Check this laptop is on the internet, then try again.", err)
-			return
+	if edited != "" {
+		d.log.Info("the showcase program beside the app has been changed: compiling it", "file", editedPath)
+		if !env.HasFamily("avr") {
+			b.SetFlash("Your changed program needs the Arduino tools. Downloading them: this happens once, and takes a few minutes.", "")
+			if err := env.SetupFamilies(ctx, []string{"avr"}); err != nil {
+				fail("The Arduino tools didn't download. Check this laptop is on the internet, then try again.", err)
+				return
+			}
 		}
 	}
-	sketch, cleanup, err := writeShowcaseSketch()
-	if err != nil {
-		fail("The showcase program couldn't be got ready.", err)
-		return
-	}
-	defer cleanup()
-	b.SetFlash("Putting the showcase program on the bin. This takes about a minute: please don't unplug it.", "")
-	port := b.Pause()
+	b.SetFlash("Getting the Arduino ready...", "")
+	was := b.Pause()
 	defer b.Resume()
+	if port == "" {
+		port = was
+	}
 	if port == "" {
 		ports := showcase.FindPorts()
 		if len(ports) == 0 {
@@ -304,18 +331,82 @@ func (d *desktop) doFlash() {
 		port = ports[0]
 	}
 	time.Sleep(time.Second) // let go of the port properly first
-	d.log.Info("putting the showcase program on the bin", "port", port)
-	if out, err := env.Upload(ctx, sketch, "arduino:avr:uno", port); err != nil {
-		d.log.Error("upload", "output", out)
-		fail("It didn't go on. Check the bin's USB cable is plugged in, then try again.", err)
-		return
+	d.log.Info("putting the showcase program on the bin", "port", port, "edited", edited != "")
+	if edited != "" {
+		sketch, cleanup, err := writeSketch(edited)
+		if err != nil {
+			fail("The showcase program couldn't be got ready.", err)
+			return
+		}
+		defer cleanup()
+		b.SetFlash("Putting your changed program on the Arduino ("+port+"). This takes about a minute: please don't unplug it.", "")
+		if out, err := env.Upload(ctx, sketch, "arduino:avr:uno", port); err != nil {
+			d.log.Error("upload", "output", out)
+			fail("Your changed program didn't go on. Check it in the Arduino IDE, or put the original smartbin_showcase.ino back beside the app.", errors.New(lastLines(out, 3)))
+			return
+		}
+	} else {
+		b.SetFlash("Putting the program on the Arduino ("+port+"). Please don't unplug it.", "")
+		last := -1
+		err := showcase.Flash(ctx, port, circuitpathways.ShowcaseHex, func(done, total int) {
+			if pc := done * 100 / total; pc/10 != last/10 {
+				last = pc
+				b.SetFlash(fmt.Sprintf("Putting the program on the Arduino (%s): %d%%. Please don't unplug it.", port, pc), "")
+			}
+		})
+		if err != nil {
+			msg := "It didn't go on. Check the USB cable, and that the Arduino IDE (or anything else using the Arduino) is closed, then try again."
+			if errors.Is(err, showcase.ErrNoBootloader) {
+				msg = "The Arduino on " + port + " didn't answer. Is it an Arduino Uno? Try pressing its reset button, or choose another port."
+			}
+			fail(msg, err)
+			return
+		}
 	}
 	d.log.Info("the showcase program is on the bin", "port", port)
 	b.SetFlash("", "")
 }
 
+// pretendFlash: the pretend bin's Arduino "gets" the program, in a few seconds, with the real messages.
+func (d *desktop) pretendFlash(port string) error {
+	if !d.busy.CompareAndSwap(false, true) {
+		return errors.New("The program is already going on the bin.")
+	}
+	if port == "" {
+		port = "COM3"
+	}
+	go func() {
+		defer d.busy.Store(false)
+		for pc := 0; pc <= 100; pc += 25 {
+			d.bin.SetFlash(fmt.Sprintf("Putting the program on the Arduino (%s): %d%%. Please don't unplug it.", port, pc), "")
+			time.Sleep(400 * time.Millisecond)
+		}
+		d.bin.SetFlash("", "")
+	}()
+	return nil
+}
+
+// lastLines is the last n non-empty lines of s (the useful end of a compiler's output).
+func lastLines(s string, n int) string {
+	var keep []string
+	for _, l := range strings.Split(strings.TrimSpace(s), "\n") {
+		if strings.TrimSpace(l) != "" {
+			keep = append(keep, strings.TrimSpace(l))
+		}
+	}
+	if len(keep) > n {
+		keep = keep[len(keep)-n:]
+	}
+	return strings.Join(keep, " / ")
+}
+
 // writeShowcaseSketch writes the showcase program as a sketch folder (in a temporary folder; cleanup removes it).
 func writeShowcaseSketch() (string, func(), error) {
+	return writeSketch(circuitpathways.ShowcaseFirmware)
+}
+
+// writeSketch writes a showcase program as a sketch folder.
+func writeSketch(code string) (string, func(), error) {
 	dir, err := os.MkdirTemp("", "showcase-")
 	if err != nil {
 		return "", nil, err
@@ -323,7 +414,7 @@ func writeShowcaseSketch() (string, func(), error) {
 	cleanup := func() { os.RemoveAll(dir) }
 	sketch := filepath.Join(dir, "smartbin_showcase")
 	if err := os.MkdirAll(sketch, 0o755); err == nil {
-		err = os.WriteFile(filepath.Join(sketch, "smartbin_showcase.ino"), []byte(circuitpathways.ShowcaseFirmware), 0o644)
+		err = os.WriteFile(filepath.Join(sketch, "smartbin_showcase.ino"), []byte(code), 0o644)
 	}
 	if err != nil {
 		cleanup()

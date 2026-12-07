@@ -32,6 +32,7 @@ gofmt -l . ; go vet ./... ; go test -race ./...
 python3 tools/build_courses.py --check              # run without --check to regenerate after editing content/courses-src/
 python3 tools/build_pipath_data.py --check          # run without --check to regenerate after editing content/pipath/
 node tools/make_compile_fixtures.mjs --check        # run without --check after changing site/arduinopath/js/webpage.js
+CIRCUITPATHWAYS_TOOLS=DIR bash tools/build_showcase_hex.sh   # after changing firmware/smartbin_showcase/*.ino (commit the .hex too)
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover raspberry-pi
 npm ci && npm test
 bash tests/pi-server/smoke.sh                       # the installer and the program, for real (in a folder)

@@ -3,7 +3,8 @@
 
 import { h, icon, clear } from "/arduinopath/js/dom.js";
 import { frame, vistaWindow, binDrawing, playBuild, sleep, slides } from "./ui.js";
-import { onBin, binStatus, appInfo, flashBin, quitApp } from "./link.js";
+import { onBin, binStatus, appInfo, flashBin, quitApp, binPorts } from "./link.js";
+import { openDialog } from "/arduinopath/js/widgets/window.js";
 import { t } from "./copy.js";
 
 /** The screensaver: the titles, the bin, and Begin. The real bin runs its demo. */
@@ -25,7 +26,7 @@ export async function screensaver(root, { begin }) {
         setup),
       h("div", { class: "sb-hero-art" }, drawing)),
     h("img", { class: "bnts-pixels", src: "/arduinopath/img/bnts-pixels.svg", alt: "" }),
-    info.desktop ? closeButton() : null));
+    info.desktop ? h("div", { class: "sb-corner" }, info.can_flash ? connectButton() : null, closeButton()) : null));
   // the drawing builds itself again now and then
   playBuild(drawing);
   const again = setInterval(() => { if (drawing.isConnected) playBuild(drawing); else clearInterval(again); }, 16_000);
@@ -72,9 +73,87 @@ function binSetup(box, st, info, flashed) {
   } else if (st.no_firmware) {
     note("safety", h("p", { text: t(st.old_firmware ? "saver.setup.oldProgram" : "saver.setup.noProgram") }), info.can_flash ? button(t("saver.setup.button")) : null);
   } else if (!st.connected && !flashed) {
-    note("safety", h("p", { text: t("saver.setup.unplugged") }));
+    note("safety", h("p", { text: t("saver.setup.unplugged") }),
+      info.can_flash ? h("button", { class: "btn", type: "button", id: "setup-connect", onclick: () => connectDialog() }, t("connect.button")) : null);
   }
   return flashed;
+}
+
+/** The laptop app: a button that opens "Connect the Arduino". */
+function connectButton() {
+  return h("button", { class: "btn sb-connect", type: "button", id: "connect-bin", onclick: () => connectDialog() }, t("connect.button"));
+}
+
+/**
+ * The laptop app: "Connect the Arduino". It says what the showcase can see (the bin's port, and whether its program
+ * is on), lists the Arduinos plugged in, and puts the showcase program on the one chosen (the program is built into
+ * the app: no Arduino IDE, no internet).
+ */
+export function connectDialog() {
+  const state = h("p", { class: "sb-connect-state", id: "connect-state", "aria-live": "polite" });
+  const progress = h("div", { class: "sb-connect-progress", "aria-live": "polite" });
+  const list = h("div", { class: "sb-connect-ports", id: "connect-ports", role: "radiogroup", "aria-label": t("connect.ports") });
+  const flashBtn = h("button", { class: "btn default", type: "button", id: "connect-flash", onclick: () => flash() }, t("connect.flash"));
+  const lookBtn = h("button", { class: "btn", type: "button", id: "connect-look", onclick: () => look() }, t("connect.look"));
+  let chosen = "";
+  let flashing = false;
+  const dlg = openDialog({
+    title: t("connect.title"),
+    className: "sb-connect-dialog",
+    content: [
+      h("p", { class: "instruction", text: t("connect.intro") }),
+      state,
+      h("fieldset", { class: "groupbox" }, h("legend", { text: t("connect.ports") }), list),
+      h("p", { class: "sb-connect-tip", text: t("connect.tip") }),
+      progress,
+    ],
+    buttons: [lookBtn, flashBtn, h("button", { class: "btn", type: "button", onclick: () => dlg.close() }, t("connect.done"))],
+  });
+  const fill = (text, port) => text.replaceAll("{port}", port || "");
+  function showState(st) {
+    if (st.flash_step) state.textContent = st.flash_step;
+    else if (st.flash_error) state.textContent = st.flash_error;
+    else if (st.connected && st.firmware) state.textContent = fill(t("connect.ready"), st.port);
+    else if (st.connected && st.old_firmware) state.textContent = fill(t("connect.old"), st.port);
+    else if (st.connected && st.no_firmware) state.textContent = fill(t("connect.noProgram"), st.port);
+    else state.replaceChildren(t("connect.notFound"), st.problem ? h("span", { class: "sb-connect-why", text: st.problem }) : "");
+    state.className = ["sb-connect-state", st.flash_error ? "bad" : (st.connected && st.firmware && !st.flash_step) ? "good" : ""].join(" ");
+    progress.replaceChildren(st.flash_step ? h("span", { class: "progress sb-setup-bar" }, h("span", {})) : "");
+    if (flashing && !st.flash_step) {
+      flashing = false;
+      look();
+    }
+    flashBtn.disabled = lookBtn.disabled = Boolean(st.flash_step);
+  }
+  async function look() {
+    const ports = await binPorts();
+    const st = binStatus();
+    if (!ports.includes(chosen)) chosen = (st.connected && ports.includes(st.port)) ? st.port : (ports[0] || "");
+    list.replaceChildren(...(ports.length ? ports.map((p) => h("label", { class: "sb-connect-port" },
+      h("input", { type: "radio", name: "connect-port", value: p, checked: p === chosen, onchange: () => { chosen = p; } }),
+      h("span", { text: p === st.port && st.connected ? fill(t("connect.portBin"), p) : p }))) : [h("p", { class: "sb-connect-none", text: t("connect.none") })]));
+    flashBtn.disabled = !ports.length || Boolean(st.flash_step);
+    showState(st);
+  }
+  async function flash() {
+    flashBtn.disabled = true;
+    flashing = true;
+    const r = await flashBin(chosen);
+    if (!r.ok) {
+      flashing = false;
+      state.textContent = r.message;
+      state.className = "sb-connect-state bad";
+      flashBtn.disabled = false;
+    }
+  }
+  const stop = onBin((e, st) => {
+    if (!dlg.el.isConnected) return stop();
+    if (e.type === "status") showState(st);
+  });
+  // plugging it in shows up by itself
+  const again = setInterval(() => { if (!dlg.el.isConnected) clearInterval(again); else if (!flashing) look(); }, 3000);
+  look();
+  return dlg;
 }
 
 /** The laptop app: closes the showcase. It takes two taps, so a bump doesn't close it. */

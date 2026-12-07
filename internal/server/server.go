@@ -62,8 +62,12 @@ type Config struct {
 
 // Desktop is what the showcase app on a laptop can do from its screens.
 type Desktop struct {
-	Quit  func()       // close the app (the browser window and the program)
-	Flash func() error // start putting the showcase program on the bin (nil: it can't); an error if it's already going
+	Quit func() // close the app (the browser window and the program)
+	// Flash starts putting the showcase program on the bin, on this port ("": the bin's port, or the first one
+	// found). nil: it can't. An error if it's already going.
+	Flash func(port string) error
+	// Ports lists the serial ports an Arduino could be on, the likeliest first (nil: showcase.FindPorts).
+	Ports func() []string
 }
 
 // Server is the http.Handler.

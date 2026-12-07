@@ -20,6 +20,7 @@ var (
 	procSetupComm        = kernel32.NewProc("SetupComm")
 	procPurgeComm        = kernel32.NewProc("PurgeComm")
 	procClearCommError   = kernel32.NewProc("ClearCommError")
+	procEscapeCommFunc   = kernel32.NewProc("EscapeCommFunction")
 	advapi32             = syscall.NewLazyDLL("advapi32.dll")
 	procRegEnumValueW    = advapi32.NewProc("RegEnumValueW")
 	errNoMoreRegistryEnt = syscall.Errno(259) // ERROR_NO_MORE_ITEMS
@@ -72,6 +73,45 @@ type winPort struct {
 // OpenSerial opens a COM port ("COM3") at 115200 baud, 8 data bits, no parity, one stop bit, as the showcase
 // program on the Arduino expects. Opening it restarts an Arduino Uno: the program then takes a moment to say READY.
 func OpenSerial(path string) (Port, error) {
+	p, err := openCOM(path, 115200)
+	if err != nil {
+		return nil, err // (not a Port holding nothing)
+	}
+	return p, nil
+}
+
+// OpenBoot opens the port for putting a program on the board (UploadHex): 115200 baud is an Uno's bootloader;
+// 57600 is an older one.
+func OpenBoot(path string, baud int) (BootPort, error) {
+	p, err := openCOM(path, uint32(baud))
+	if err != nil {
+		return nil, err
+	}
+	return p, nil
+}
+
+// EscapeCommFunction's codes for the DTR and RTS lines.
+const (
+	escSetRTS = 3
+	escClrRTS = 4
+	escSetDTR = 5
+	escClrDTR = 6
+)
+
+// SetDTR turns the DTR (and RTS) line on or off: off then on restarts an Arduino Uno.
+func (p *winPort) SetDTR(on bool) error {
+	dtr, rts := uintptr(escClrDTR), uintptr(escClrRTS)
+	if on {
+		dtr, rts = escSetDTR, escSetRTS
+	}
+	if r, _, e := procEscapeCommFunc.Call(uintptr(p.h), dtr); r == 0 {
+		return e
+	}
+	procEscapeCommFunc.Call(uintptr(p.h), rts)
+	return nil
+}
+
+func openCOM(path string, baud uint32) (*winPort, error) {
 	name := path
 	if !strings.HasPrefix(name, `\\.\`) {
 		name = `\\.\` + name // COM10 and up only open this way; it works for COM1-9 too
@@ -87,7 +127,7 @@ func OpenSerial(path string) (Port, error) {
 		}
 		return nil, err
 	}
-	fail := func(what string, e error) (Port, error) {
+	fail := func(what string, e error) (*winPort, error) {
 		syscall.CloseHandle(h)
 		return nil, errors.New(what + ": " + e.Error())
 	}
@@ -97,11 +137,11 @@ func OpenSerial(path string) (Port, error) {
 	if r, _, e := procGetCommState.Call(uintptr(h), uintptr(unsafe.Pointer(&d))); r == 0 {
 		return fail("reading the port's settings", e)
 	}
-	d.BaudRate = 115200
+	d.BaudRate = baud
 	d.Flags = dcbBinary | dcbDtrEnable | dcbRtsEnable // no parity, no flow control
 	d.ByteSize, d.Parity, d.StopBits = 8, 0, 0        // 8N1
 	if r, _, e := procSetCommState.Call(uintptr(h), uintptr(unsafe.Pointer(&d))); r == 0 {
-		return fail("setting the port to 115200 baud", e)
+		return fail("setting the port's speed", e)
 	}
 	// a read returns as soon as a byte is there, or after readWaitMilli with nothing; a write gives up after 2 s
 	t := commTimeouts{ReadIntervalTimeout: ^uint32(0), ReadTotalTimeoutMultiplier: ^uint32(0), ReadTotalTimeoutConstant: readWaitMilli, WriteTotalTimeoutConstant: 2000}

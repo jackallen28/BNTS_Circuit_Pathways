@@ -1,6 +1,7 @@
 package arduino_test
 
 import (
+	"bytes"
 	"context"
 	"os"
 	"path/filepath"
@@ -96,5 +97,9 @@ func TestShowcaseFirmwareCompilesForReal(t *testing.T) {
 	}
 	if len(arts) != 1 || len(arts[0].Data) == 0 {
 		t.Fatalf("want one file to upload, got %+v", arts)
+	}
+	// the ready-made program the Windows app puts on the bin must be this one
+	if !bytes.Equal(bytes.ReplaceAll(arts[0].Data, []byte("\r"), nil), bytes.ReplaceAll(circuitpathways.ShowcaseHex, []byte("\r"), nil)) {
+		t.Errorf("firmware/smartbin_showcase/smartbin_showcase.hex isn't what the program compiles to (%s): run tools/build_showcase_hex.sh", arts[0].Name)
 	}
 }

@@ -261,7 +261,21 @@ body.smartbin { margin: 0; }
 .sb-setup-bar { display: block; width: 100%; }
 .sb-setup-bar > span { width: 40%; animation: sb-marquee 1.4s linear infinite; }
 @keyframes sb-marquee { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
-.sb-close { position: fixed; right: 18px; top: 14px; min-height: 34px; padding: 4px 16px; font-size: 14px; }
+.sb-corner { position: fixed; right: 18px; top: 14px; display: flex; gap: 8px; }
+.sb-close, .sb-connect { min-height: 34px; padding: 4px 16px; font-size: 14px; }
+
+/* the laptop app: Connect the Arduino */
+.sb-connect-dialog .window-body { display: flex; flex-direction: column; gap: 10px; }
+.sb-connect-dialog .instruction { margin: 0; }
+.sb-connect-state { margin: 0; padding: 8px 10px; border: 1px solid #d6d6d6; border-radius: 3px; background: #fafafa; line-height: 1.4; }
+.sb-connect-state.good { border-color: #8fc79b; background: #eef8f0; }
+.sb-connect-state.bad { border-color: #e0a07a; background: #fff3ea; }
+.sb-connect-ports { display: flex; flex-direction: column; gap: 6px; padding: 4px 2px; }
+.sb-connect-port { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 15px; }
+.sb-connect-port input { width: 18px; height: 18px; }
+.sb-connect-none, .sb-connect-tip { margin: 0; color: var(--text-muted, #555); font-size: 13px; line-height: 1.4; }
+.sb-connect-why { display: block; margin-top: 4px; color: var(--text-muted); font-size: 13px; }
+.sb-connect-progress:empty { display: none; }
 .sb-close.armed { border-color: #c25e00; background: linear-gradient(180deg, #fff6ec, #fde2c4); }
 
 /* touch screens: no text selection, long-press menus or dragging pictures */

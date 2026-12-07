@@ -10,8 +10,9 @@ the real bin plugged in by USB. Nothing is installed and nothing needs admin. It
 2. Double-click **Smart Bin Showcase.exe**. It opens full screen in Microsoft Edge (Chrome if there's no Edge). The first time, Windows may
    say *Windows protected your PC* (the EXE isn't signed): **More info**, then **Run anyway**.
 3. Plug in the bin. The showcase finds the Arduino by itself.
-4. If the Arduino doesn't have the showcase program yet, the first screen says so and offers **Put the program on the bin**. The first time,
-   that downloads the Arduino tools (needs the internet, a few minutes); then it uploads the program (about a minute).
+4. If the Arduino doesn't have the showcase program yet, the first screen says so. **Connect the Arduino** (top right) shows what the
+   showcase can see, lists the Arduinos plugged in, and **Put the program on** uploads the showcase program to the one chosen (about 15
+   seconds; no Arduino IDE, no internet: the program is built into the EXE).
 5. To close it: **Close the showcase** (top right of the first screen), then tap it again. Or Alt+F4. Closing it puts the bin back on its demo.
 
 `Read me.txt` in the zip says all this in more detail, with what to do if something goes wrong.
@@ -30,9 +31,12 @@ the real bin plugged in by USB. Nothing is installed and nothing needs admin. It
 - **The bin:** `internal/showcase/serial_windows.go` opens the COM port at 115200 baud, 8N1, DTR on (so opening it restarts the Uno, as on
   a Pi), and lists ports from `HKLM\HARDWARE\DEVICEMAP\SERIALCOMM` (USB Arduinos first, Bluetooth ports left out). If one port doesn't
   answer with the showcase program, it tries the next. `-bin COM5` picks one.
-- **Putting the program on:** the first screen's button posts `/api/showcase/flash`. The program downloads arduino-cli, the AVR core and the
-  Servo library the first time, lets go of the port, uploads `firmware/smartbin_showcase` to `arduino:avr:uno`, then reconnects. The screen
-  shows each step.
+- **Putting the program on:** *Connect the Arduino* lists `GET /api/showcase/ports` and posts `/api/showcase/flash` (`{"port":"COM5"}`, a
+  port from that list). The program lets go of the port and puts the ready-built `firmware/smartbin_showcase/smartbin_showcase.hex` (built
+  into the EXE) on the Uno itself: `internal/showcase/upload.go` speaks the Uno bootloader's STK500 v1 (as avrdude's `arduino` programmer:
+  DTR off and on to restart it, 115200 baud, then 57600 for an older bootloader), checks the chip is an ATmega328P, writes every page,
+  reads it all back to check, then reconnects. The screen shows how far it has got. If `smartbin_showcase.ino` beside the EXE has been
+  changed, that one is compiled and uploaded with arduino-cli instead (downloaded the first time, with the AVR core and libraries).
 - The Close button posts `/api/showcase/quit`. Both only exist in the desktop app (`server.Desktop`), not on a Pi.
 
 ## Building it
@@ -55,4 +59,4 @@ the single copy and Close (Go tests, on Linux and in CI on Windows); the screens
 touch); the EXE starting, opening Edge and closing on a Windows runner (CI).
 
 **Not yet tried:** the COM-port code with a real Arduino on a real Windows laptop (genuine Uno and a CH340 clone), putting the program on a
-bin from the EXE, Edge's kiosk on a real touch laptop, and the Arm build on an Arm laptop. Try these before a showcase day.
+bin from the EXE (the built-in uploader is tested only against a pretend bootloader, in Go tests), Edge's kiosk on a real touch laptop, and the Arm build on an Arm laptop. Try these before a showcase day.

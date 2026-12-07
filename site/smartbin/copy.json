@@ -18,7 +18,21 @@
         { "id": "saver.setup.done", "where": "Laptop app: note once the program is on", "text": "All set! Try it: wave your hand over the sensor." },
         { "id": "saver.setup.retry", "where": "Laptop app: button after it didn't work", "text": "Try again" },
         { "id": "saver.close", "where": "Laptop app: button in the top corner", "text": "Close the showcase" },
-        { "id": "saver.closeSure", "where": "Laptop app: the same button after one tap", "text": "Tap again to close" }
+        { "id": "saver.closeSure", "where": "Laptop app: the same button after one tap", "text": "Tap again to close" },
+        { "id": "connect.button", "where": "Laptop app: button in the top corner that opens Connect the Arduino", "text": "Connect the Arduino" },
+        { "id": "connect.title", "where": "Laptop app: the Connect the Arduino window's title", "text": "Connect the Arduino" },
+        { "id": "connect.intro", "where": "Connect the Arduino: the first line", "text": "Plug the Arduino's USB cable into this laptop. The showcase finds it by itself." },
+        { "id": "connect.ready", "where": "Connect the Arduino: the bin is ready ({port} is replaced with COM3, say)", "text": "Connected on {port}, with the showcase program. You're all set!" },
+        { "id": "connect.noProgram", "where": "Connect the Arduino: an Arduino is there, without the program", "text": "There's an Arduino on {port}, but it needs the showcase program. Press Put the program on." },
+        { "id": "connect.old", "where": "Connect the Arduino: an Arduino with an older showcase program", "text": "The Arduino on {port} has an older showcase program. Press Put the program on to update it." },
+        { "id": "connect.notFound", "where": "Connect the Arduino: nothing connected yet", "text": "We can't talk to the bin yet. Check the USB cable, then choose the Arduino below and put the program on." },
+        { "id": "connect.ports", "where": "Connect the Arduino: the box listing the USB ports", "text": "Arduinos plugged in" },
+        { "id": "connect.portBin", "where": "Connect the Arduino: the port the bin is on", "text": "{port} (the bin)" },
+        { "id": "connect.none", "where": "Connect the Arduino: no USB ports at all", "text": "None yet. Plug in the USB cable, and it will show up here." },
+        { "id": "connect.tip", "where": "Connect the Arduino: a tip under the list", "text": "Only one program can use the Arduino at a time, so close the Arduino IDE first. The showcase program is built into this app: you don't need the IDE or the internet." },
+        { "id": "connect.flash", "where": "Connect the Arduino: button", "text": "Put the program on" },
+        { "id": "connect.look", "where": "Connect the Arduino: button that looks for Arduinos again", "text": "Look again" },
+        { "id": "connect.done", "where": "Connect the Arduino: button that closes the window", "text": "Done" }
       ]
     },
     {

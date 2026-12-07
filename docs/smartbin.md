@@ -101,7 +101,8 @@ With the package instead: write `CP_EDITION=smartbin` into `/etc/default/circuit
 | A switch (such as the lid's micro limit switch: its C and NO legs) | D2 to GND: the yellow and black wires of the D2 port. No resistor: the pin's own pull-up is on, so it reads LOW when pressed. It is only reported for now (`SWITCH PRESSED`/`RELEASED`, and the screensaver says *The switch is pressed.*): it moves nothing. |
 
 The lid is **open at 0°** and **closed at 90°**, and a hand is anything **closer than 15 cm**. Try these on the real bin: they are at the top
-of `firmware/smartbin_showcase/smartbin_showcase.ino` (change them there, then `sudo circuitpathways showcase flash`). The program needs the
+of `firmware/smartbin_showcase/smartbin_showcase.ino` (change them there, run `tools/build_showcase_hex.sh`, rebuild, then
+`sudo circuitpathways showcase flash`; in the laptop app, edit the `.ino` beside the EXE and press *Put the program on*). The program needs the
 Adafruit SSD1306 and GFX libraries: the board tools install them. On an Uno it uses 54% of the program memory and, with the screen's 1 KB
 picture, about 1.7 KB of the 2 KB of RAM (it compiles with the real compiler; it hasn't run on a real Uno yet). If you change a port,
 change the numbers the screens show too (the programs in `site/js/smartbin/console.js`, the words in `site/smartbin/copy.json`).
@@ -134,7 +135,10 @@ The page's API (`internal/server/showcase.go`): `GET /api/showcase/status`, `POS
 - A 3D model of the bin for other websites: `python3 tools/export_bin_model.py` writes `dist/smartbin-model/smart-bin.step` (mm) and
   `smart-bin.glb` (m), coloured like the showcase, every part named, with the flap in its own group on the hinge (`rotation.x = -angle`
   opens it). It uses the same CAD model and added parts as `step_to_svg.py`. Checked only in a Python render, not in a browser.
-- The Arduino program: `firmware/smartbin_showcase/smartbin_showcase.ino` (built into the Go program; `showcase flash` compiles and uploads it).
+- The Arduino program: `firmware/smartbin_showcase/smartbin_showcase.ino`, and `smartbin_showcase.hex`, the same program built for the Uno
+  (made by `CIRCUITPATHWAYS_TOOLS=DIR bash tools/build_showcase_hex.sh`; a Go test fails if the `.hex` is older than the `.ino`). Both are
+  built into the Go program. `showcase flash` (and the laptop app's *Put the program on*) puts the `.hex` on an Uno itself, with no Arduino
+  tools (`internal/showcase/upload.go`); a Mega's is compiled and uploaded with the board tools.
 - The link: `internal/showcase` (the serial port, the pretend bin) and `cmd/circuitpathways/showcase.go` (the commands).
 - In `-dev` the showcase uses a **pretend bin** (`-bin fake`): a hand is `POST /api/showcase/pretend {"line": "DIST 8"}`
   (its screen "writes" Hello world! about 2 seconds after `MODE HELLO`).
