@@ -149,6 +149,8 @@ func (s *Server) handleShowcaseEvents(w http.ResponseWriter, r *http.Request) {
 		select {
 		case <-r.Context().Done():
 			return
+		case <-s.stopping:
+			return
 		case e, open := <-ch:
 			if !open || !send(e) {
 				return

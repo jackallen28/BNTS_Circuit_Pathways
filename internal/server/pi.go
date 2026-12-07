@@ -118,6 +118,8 @@ func (s *Server) handlePiEvents(w http.ResponseWriter, r *http.Request) {
 		select {
 		case <-r.Context().Done():
 			return
+		case <-s.stopping:
+			return
 		case raw := <-cmds:
 			fmt.Fprintf(w, "data: %s\n\n", raw)
 			flush()
@@ -167,6 +169,8 @@ func (s *Server) handlePiWatch(w http.ResponseWriter, r *http.Request) {
 	for {
 		select {
 		case <-r.Context().Done():
+			return
+		case <-s.stopping:
 			return
 		case ev, open := <-l.C:
 			if !open {

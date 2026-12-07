@@ -219,11 +219,13 @@ func prepare(ctx context.Context, log *slog.Logger, o *options) (*app, error) {
 		log.Warn("no board tools: uploading to Arduino and ESP boards won't work until they are installed (circuitpathways tools install)", "err", err)
 	}
 
+	handler := server.New(cfg)
 	srv := &http.Server{
-		Handler:           server.New(cfg),
+		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second,
 		WriteTimeout: 8 * time.Minute, IdleTimeout: 2 * time.Minute,
 	}
+	srv.RegisterOnShutdown(handler.StopStreams) // (pages listening to the bin would otherwise hold up stopping)
 	return &app{srv: srv, bin: cfg.Bin, log: log, o: *o, cfg: cfg, mgr: mgr}, nil
 }
 
@@ -244,7 +246,12 @@ func (a *app) run(ctx context.Context, ln net.Listener) error {
 	}
 	sc, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	return a.srv.Shutdown(sc)
+	if err := a.srv.Shutdown(sc); err != nil {
+		// something still hadn't finished after 15 s: stop anyway (stopping isn't a problem to report)
+		a.log.Warn("stopping: some requests hadn't finished", "err", err)
+		a.srv.Close()
+	}
+	return nil
 }
 
 func env(k, def string) string {

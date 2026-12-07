@@ -591,3 +591,25 @@ func TestShowcaseDesktop(t *testing.T) {
 		t.Error("Quit wasn't called")
 	}
 }
+
+// Stopping the program ends the live streams, so it stops at once (not after 15 s of waiting for the page).
+func TestStopStreamsLetsTheProgramStop(t *testing.T) {
+	cat, _ := content.Load(circuitpathways.Content())
+	h := New(Config{Site: fstest.MapFS{"index.html": {Data: []byte("x")}}, Catalogue: cat, Bin: showcase.New(showcase.Options{Port: "fake"}), Edition: "smartbin"})
+	srv := httptest.NewUnstartedServer(h)
+	srv.Config.RegisterOnShutdown(h.StopStreams)
+	srv.Start()
+	res, err := http.Get(srv.URL + "/api/showcase/events")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer res.Body.Close()
+	bufio.NewReader(res.Body).ReadString('\n') // the stream is open
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	started := time.Now()
+	if err := srv.Config.Shutdown(ctx); err != nil {
+		t.Fatalf("it didn't stop: %v (after %v)", err, time.Since(started))
+	}
+	srv.Close()
+}

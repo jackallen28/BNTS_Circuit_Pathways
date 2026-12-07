@@ -16,6 +16,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"circuitpathways/internal/arduino"
@@ -78,7 +79,15 @@ type Server struct {
 	handler http.Handler
 	slots   chan struct{}
 	limits  struct{ compile, pair, piCommand, courses *limiter }
+	// stopping closes when the program is stopping: the live streams (server-sent events) end, so it can stop
+	// straight away instead of waiting for the pages to go.
+	stopping chan struct{}
+	stopOnce sync.Once
 }
+
+// StopStreams ends every live stream (the bin's events, the Pi Link's), now and from now on. Call it when the
+// program stops (http.Server.RegisterOnShutdown), or Shutdown waits for pages that never hang up.
+func (s *Server) StopStreams() { s.stopOnce.Do(func() { close(s.stopping) }) }
 
 const (
 	maxBody       = 640 << 10 // a sketch is limited to 100 KB
@@ -100,7 +109,7 @@ func New(cfg Config) *Server {
 	if cfg.MaxCompiles < 1 {
 		cfg.MaxCompiles = defaultSlots
 	}
-	s := &Server{Config: cfg, static: http.FileServerFS(cfg.Site), slots: make(chan struct{}, cfg.MaxCompiles)}
+	s := &Server{Config: cfg, static: http.FileServerFS(cfg.Site), slots: make(chan struct{}, cfg.MaxCompiles), stopping: make(chan struct{})}
 	s.limits.compile = newLimiter(15, time.Minute)
 	s.limits.pair = newLimiter(20, time.Minute)
 	s.limits.piCommand = newLimiter(900, time.Minute)
