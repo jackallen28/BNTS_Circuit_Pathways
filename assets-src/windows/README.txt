@@ -36,8 +36,12 @@ Don't unplug the bin while it does this. You don't need the Arduino IDE or the
 internet: the program is built into the app. Close the Arduino IDE first (only
 one program can use the Arduino at a time).
 
+If it doesn't go on from this laptop, put it on from any other computer: the
+smartbin_showcase folder has the program and "Upload it yourself.txt" says how
+(the Arduino IDE, or the ready-made .hex). The showcase connects to it the same.
+
 To change the program (the lid's angles, say): edit smartbin_showcase.ino in
-this folder, then press "Put the program on" again. A changed program is
+the smartbin_showcase folder, then press "Put the program on" again. A changed program is
 compiled first, so the first time that needs the internet (it downloads the
 Arduino tools, a few minutes).
 

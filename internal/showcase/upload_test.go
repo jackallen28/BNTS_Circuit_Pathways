@@ -26,7 +26,8 @@ type fakeOptiboot struct {
 	dtr       bool
 	signature []byte
 	deaf      bool // never starts its bootloader
-	breakPage int  // when > 0, this page (1-based) is written wrong
+	breakPage int  // when > 0, this page (1-based) is always written wrong
+	hiccup    int  // when > 0, the answer to this page write is lost once, and the bootloader gives up (as over a VM's USB)
 	pages     int
 	left      bool
 }
@@ -120,8 +121,14 @@ func (f *fakeOptiboot) run() {
 		case cmdProgPage:
 			data := args[3:]
 			f.pages++
+			if f.pages == f.hiccup {
+				f.mu.Lock()
+				f.boot = false // no answer, and back to the old program
+				f.mu.Unlock()
+				continue
+			}
 			copy(f.flash[f.addr:], data)
-			if f.pages == f.breakPage {
+			if f.breakPage > 0 && f.addr == (f.breakPage-1)*128 { // (every time: a bad spot)
 				f.flash[f.addr] ^= 0xFF
 			}
 			reply()
@@ -174,6 +181,20 @@ func TestUploadHex(t *testing.T) {
 	}
 	if !f.left {
 		t.Error("it didn't let the program start")
+	}
+}
+
+// An answer goes missing partway (the bootloader gives up): it restarts the board and goes again.
+func TestUploadHexStartsAgainAfterAHiccup(t *testing.T) {
+	prog := testProgram(8000) // 63 pages
+	f := newFakeOptiboot()
+	defer f.Close()
+	f.hiccup = 55
+	if err := UploadHex(context.Background(), f, makeHex(prog), Uno, nil); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(f.flash[:8000], prog) || f.pages != 55+63 {
+		t.Errorf("the flash isn't the program (%d page writes)", f.pages)
 	}
 }
 

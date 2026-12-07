@@ -5,7 +5,8 @@
 #   dist/windows/SmartBinShowcase-VERSION-windows-arm64.zip   Arm laptops (Snapdragon)
 #
 # Each zip holds "Smart Bin Showcase.exe" (the program; double-click it), "Read me.txt" and the bin's Arduino program
-# (smartbin_showcase.ino, for the Arduino IDE if anyone wants it: the EXE can put it on the bin itself).
+# (the smartbin_showcase folder: the sketch, the ready-made .hex and how to put it on by hand, from another computer
+# if need be; the EXE can put it on the bin itself). That folder is also on its own: ...-arduino-program.zip.
 #
 # The EXE has the BNTS icon, its version and a manifest (no admin needed, sharp on high-DPI screens) when llvm-rc
 # and llvm-cvtres are installed (apt-get install llvm); without them it still works, with Windows' plain icon.
@@ -68,6 +69,21 @@ else
   echo "!! llvm-rc / llvm-cvtres not found: building without the icon and version (apt-get install llvm to add them)"
 fi
 
+# the bin's Arduino program, as a sketch folder for the Arduino IDE, ready-made (.hex) and how to put it on by hand
+# (the backup way): in every zip, and on its own as SmartBinShowcase-VERSION-arduino-program.zip
+FIRMWARE="$(sed -n 's/^const FirmwareVersion = "\(.*\)"/\1/p' internal/showcase/showcase.go)"
+mkdir -p "$WORK/smartbin_showcase" "$OUT"
+cp firmware/smartbin_showcase/smartbin_showcase.ino firmware/smartbin_showcase/smartbin_showcase.hex "$WORK/smartbin_showcase/"
+sed "s/@FIRMWARE@/$FIRMWARE/g" assets-src/windows/upload-it-yourself.txt | sed 's/$/\r/' > "$WORK/smartbin_showcase/Upload it yourself.txt"
+printf '%s\n' 'import os, sys, zipfile' 'name = sys.argv[1]' \
+  'with zipfile.ZipFile(name + ".zip", "w", zipfile.ZIP_DEFLATED) as z:' \
+  '    for root, dirs, files in os.walk(name):' '        dirs.sort()' '        for f in sorted(files):' \
+  '            path = os.path.join(root, f)' '            z.write(path, os.path.relpath(path, name))' > "$WORK/zipdir.py"
+mkdir -p "$WORK/SmartBinShowcase-$VERSION-arduino-program"
+cp -r "$WORK/smartbin_showcase" "$WORK/SmartBinShowcase-$VERSION-arduino-program/"
+(cd "$WORK" && python3 "$WORK/zipdir.py" "SmartBinShowcase-$VERSION-arduino-program")
+mv "$WORK/SmartBinShowcase-$VERSION-arduino-program.zip" "$OUT/"
+
 for arch in $ARCHES; do
   case "$arch" in
     amd64) machine=x64; name=x64 ;;
@@ -85,15 +101,8 @@ for arch in $ARCHES; do
     -ldflags "-H windowsgui -s -w -X main.Version=$VERSION -X main.Commit=$COMMIT" \
     -o "$dir/Smart Bin Showcase.exe" ./cmd/circuitpathways
   sed "s/@VERSION@/$VERSION/g" assets-src/windows/README.txt | sed 's/$/\r/' > "$dir/Read me.txt"
-  cp firmware/smartbin_showcase/smartbin_showcase.ino "$dir/"
-  (cd "$WORK" && python3 - "$(basename "$dir")" <<'PY'
-import os, sys, zipfile
-name = sys.argv[1]
-with zipfile.ZipFile(name + ".zip", "w", zipfile.ZIP_DEFLATED) as z:
-    for f in sorted(os.listdir(name)):
-        z.write(os.path.join(name, f), f)
-PY
-  )
+  cp -r "$WORK/smartbin_showcase" "$dir/"
+  (cd "$WORK" && python3 "$WORK/zipdir.py" "$(basename "$dir")")
   mv "$WORK/$(basename "$dir").zip" "$OUT/"
   cp "$dir/Smart Bin Showcase.exe" "$OUT/SmartBinShowcase-$name.exe"
 done

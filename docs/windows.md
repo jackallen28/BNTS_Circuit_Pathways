@@ -17,6 +17,10 @@ the real bin plugged in by USB. Nothing is installed and nothing needs admin. It
 
 `Read me.txt` in the zip says all this in more detail, with what to do if something goes wrong.
 
+**The backup way:** the zip's `smartbin_showcase` folder (also on its own as `SmartBinShowcase-VERSION-arduino-program.zip`) has the
+sketch, the ready-made `smartbin_showcase.hex` and `Upload it yourself.txt`: how to put it on from any other computer, with the Arduino IDE
+or with avrdude (Mac and Windows commands). It is the same program, so the showcase connects to the bin afterwards.
+
 ## How it works
 
 - The EXE is the same Go program (`cmd/circuitpathways`) built for Windows with `-H windowsgui` (no console window). Double-clicked, or run
@@ -35,7 +39,8 @@ the real bin plugged in by USB. Nothing is installed and nothing needs admin. It
   port from that list). The program lets go of the port and puts the ready-built `firmware/smartbin_showcase/smartbin_showcase.hex` (built
   into the EXE) on the Uno itself: `internal/showcase/upload.go` speaks the Uno bootloader's STK500 v1 (as avrdude's `arduino` programmer:
   DTR off and on to restart it, 115200 baud, then 57600 for an older bootloader), checks the chip is an ATmega328P, writes every page,
-  reads it all back to check, then reconnects. The screen shows how far it has got. If `smartbin_showcase.ino` beside the EXE has been
+  reads it all back to check, then reconnects. If an answer goes missing partway (the bootloader gives up after a second: this happened
+  over a virtual machine's USB), it restarts the board and starts again, up to 3 times. The screen shows how far it has got. If `smartbin_showcase.ino` beside the EXE has been
   changed, that one is compiled and uploaded with arduino-cli instead (downloaded the first time, with the AVR core and libraries).
 - The Close button posts `/api/showcase/quit`. Both only exist in the desktop app (`server.Desktop`), not on a Pi.
 

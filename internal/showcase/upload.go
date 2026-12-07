@@ -131,6 +131,29 @@ func UploadHex(ctx context.Context, port BootPort, program []byte, chip Chip, st
 	}
 	s := newStk(port)
 	defer s.stop()
+	// A hiccup on the USB (a virtual machine's, say) can lose an answer partway; if the bootloader then waits more
+	// than a second it gives up and starts the old program. So: restart the board and go again, a few times.
+	for attempt := 1; attempt <= uploadAttempts; attempt++ {
+		if err = uploadOnce(ctx, s, image, chip, step); err == nil || ctx.Err() != nil {
+			return err
+		}
+		var wrong wrongChip
+		if errors.Is(err, ErrNoBootloader) || errors.As(err, &wrong) {
+			return err // (trying again won't help)
+		}
+	}
+	return fmt.Errorf("%w (tried %d times)", err, uploadAttempts)
+}
+
+// uploadAttempts: how many times UploadHex starts again after an answer goes missing partway.
+const uploadAttempts = 3
+
+// wrongChip: the board isn't the one the program is for.
+type wrongChip struct{ msg string }
+
+func (w wrongChip) Error() string { return w.msg }
+
+func uploadOnce(ctx context.Context, s *stk, image []byte, chip Chip, step func(done, total int)) error {
 	if err := s.restart(ctx); err != nil {
 		return err
 	}
@@ -139,7 +162,7 @@ func UploadHex(ctx context.Context, port BootPort, program []byte, chip Chip, st
 		return fmt.Errorf("reading the chip's name: %w", err)
 	}
 	if !bytes.Equal(sig, chip.Signature[:]) {
-		return fmt.Errorf("this board's chip isn't the %s the program is for (its signature is %X): is it an Arduino Uno?", chip.Name, sig)
+		return wrongChip{fmt.Sprintf("this board's chip isn't the %s the program is for (its signature is %X): is it an Arduino Uno?", chip.Name, sig)}
 	}
 	if _, err := s.cmd([]byte{cmdEnterProg, crcEOP}, 0); err != nil {
 		return fmt.Errorf("starting to program: %w", err)
@@ -197,7 +220,7 @@ type stk struct {
 }
 
 func newStk(port BootPort) *stk {
-	s := &stk{port: port, in: make(chan byte, 4096), done: make(chan struct{}), wait: 500 * time.Millisecond, pause: time.Sleep}
+	s := &stk{port: port, in: make(chan byte, 4096), done: make(chan struct{}), wait: 1500 * time.Millisecond, pause: time.Sleep}
 	go func() {
 		buf := make([]byte, 256)
 		for {

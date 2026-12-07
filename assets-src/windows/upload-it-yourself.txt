@@ -1,0 +1,54 @@
+Putting the showcase program on the bin yourself (the backup way)
+================================================================
+
+The showcase app normally does this for you ("Connect the Arduino", then
+"Put the program on"). If that doesn't work on this laptop, put the program on
+from any other computer. It's the same program (version @FIRMWARE@), so the
+showcase connects to the bin afterwards just the same.
+
+Plug the bin's Arduino Uno into that computer, close anything else using it
+(Serial Monitor, the showcase), then use ONE of these two ways.
+
+
+Way 1: the Arduino IDE (Windows or Mac)
+---------------------------------------
+1. Open smartbin_showcase.ino (in this folder) in the Arduino IDE.
+2. Library Manager: install "Adafruit SSD1306" (say yes to "Adafruit GFX" and
+   the others it needs) and "Servo".
+3. Tools > Board: Arduino Uno. Tools > Port: the Uno's port.
+4. Press Upload.
+
+If it says "multiple definition of Adafruit_SSD1306...", a library is in your
+libraries folder twice (a copy ending in " 2", often made by iCloud). Delete the
+copies ending in " 2" in Documents/Arduino/libraries, then upload again.
+
+
+Way 2: the ready-made program (no libraries, no compiling)
+----------------------------------------------------------
+smartbin_showcase.hex is the program, already built. avrdude puts it on. It
+comes with the Arduino IDE once the "Arduino AVR Boards" package is installed
+(Tools > Board > Boards Manager).
+
+On a Mac, in Terminal (in this folder):
+
+  ls /dev/cu.usb*
+  AVRDUDE=$(ls -d ~/Library/Arduino15/packages/arduino/tools/avrdude/*/bin/avrdude | tail -1)
+  "$AVRDUDE" -C "$(dirname "$AVRDUDE")/../etc/avrdude.conf" -p atmega328p -c arduino -b 115200 -D -P /dev/cu.usbmodemXXXX -U flash:w:smartbin_showcase.hex:i
+
+  (Put the port from the first line in place of /dev/cu.usbmodemXXXX.)
+
+On Windows, in PowerShell (in this folder; use the Uno's COM port):
+
+  $avrdude = (Get-ChildItem "$env:LOCALAPPDATA\Arduino15\packages\arduino\tools\avrdude\*\bin\avrdude.exe" | Select-Object -Last 1).FullName
+  & $avrdude -C "$(Split-Path $avrdude)\..\etc\avrdude.conf" -p atmega328p -c arduino -b 115200 -D -P COM3 -U flash:w:smartbin_showcase.hex:i
+
+It should end with "bytes of flash verified". If it says "not in sync", try
+-b 57600 instead of -b 115200 (an older Uno or clone).
+
+
+Checking it worked
+------------------
+Open the Serial Monitor at 115200 baud and press the Uno's reset button. It
+should say:  READY SMARTBIN-SHOWCASE @FIRMWARE@
+Close the Serial Monitor, plug the bin into the showcase laptop and open the
+showcase: it finds the bin by itself.
