@@ -6,7 +6,7 @@ import { h, icon, clear } from "/arduinopath/js/dom.js";
 import { onBin, binStatus } from "./link.js";
 import { t } from "./copy.js";
 
-export const STEPS = ["build", "led", "bin", "more"];
+export const STEPS = ["build", "hello", "bin", "more"];
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -139,7 +139,7 @@ export function slides(page, list, { onDone, last = t("guide.next") }) {
       h("div", { class: "sb-guide-go" },
         h("button", { class: "btn default", type: "button", id: "guide-next" }, isLast ? last : t("guide.next"), " ›"),
         h("span", { class: "sb-guide-tap", text: t("guide.tap") })));
-    guide.classList.remove("sb-guide-new");
+    guide.classList.remove("sb-guide-new", "sb-guide-pointing");
     void guide.offsetWidth;
     guide.classList.add("sb-guide-new");
     busy = true;
@@ -173,8 +173,8 @@ export function slides(page, list, { onDone, last = t("guide.next") }) {
 
 // ------------------------------------------------------------------ code
 
-const KEYWORDS = new Set(["void", "int", "long", "const", "if", "else", "bool", "return", "unsigned", "while", "for", "true", "false", "HIGH", "LOW", "INPUT", "OUTPUT"]);
-const CALLS = /^(pinMode|digitalRead|digitalWrite|delay|delayMicroseconds|pulseIn|readCm|attach|write|Serial|println|print|begin|millis)$/;
+const KEYWORDS = new Set(["void", "int", "long", "const", "if", "else", "bool", "return", "unsigned", "while", "for", "true", "false", "HIGH", "LOW", "INPUT", "OUTPUT", "WHITE"]);
+const CALLS = /^(pinMode|digitalRead|digitalWrite|delay|delayMicroseconds|pulseIn|readCm|attach|write|Serial|println|print|begin|millis|clearDisplay|setTextColor|setTextSize|setCursor|display)$/;
 
 /**
  * The code, coloured. A gap is ___ in the text: each has its own colour (gap-c0, gap-c1, ...). A line that is just
@@ -217,17 +217,18 @@ export function codeView(code) {
     gap: (i) => gaps[i],
     /** The line that has this text in it. */
     line: (text) => [...pre.querySelectorAll(".sb-line")].find((r) => r.textContent.includes(text)),
-    /** Types text into a gap (what was there is rubbed out first). */
+    /** Types text into a gap. What was there is rubbed out back to where it differs (so adding a " types just that). */
     async typeGap(i, text, ctx) {
       const g = gaps[i];
       g.classList.remove("done", "wrong");
       g.classList.add("typing");
       show(g);
-      for (let s = g.textContent === "___" ? "" : g.textContent; s.length; s = s.slice(0, -1)) {
+      let s = g.textContent === "___" ? "" : g.textContent;
+      for (; s.length && !text.startsWith(s); s = s.slice(0, -1)) {
         g.textContent = s;
         if (!ctx.hurried()) await ctx.pause(40);
       }
-      for (let n = 1; n <= text.length; n++) {
+      for (let n = s.length + 1; n <= text.length; n++) {
         g.textContent = text.slice(0, n);
         if (!ctx.hurried()) await ctx.pause(95);
       }

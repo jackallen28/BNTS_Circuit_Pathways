@@ -5,37 +5,39 @@ Circuit Pathways. It is the same program as Circuit Pathways with `CP_EDITION=sm
 no names, no saves and no accounts. It also runs as an EXE on a Windows 10 or 11 laptop: see [`windows.md`](windows.md).
 
 The bin is **Arduino only** for the showcase: an Arduino Uno with a Grove Base Shield, an **ultrasonic sensor** (it opens the lid for a
-hand), a **push button**, an **LED** and the **lid servo**.
+hand) and the **lid servo**, and a **Grove OLED screen** (0.96", I2C) on the shield, beside the bin, for the Hello world introduction.
 
 ## What a visitor sees
 
 1. **The screensaver.** *Robotics and Automation: Smart Devices*, *Ultrasonic Smart Bin Project*, and a line inviting the visitor to test the
    model bin or press **Begin**. The bin, drawn from its CAD model, builds itself every few seconds. The real bin runs its **demo**: a hand over
-   the sensor opens the lid, which closes 3 seconds after the hand goes, and the button opens or closes it (the LED is on while the lid is
-   open). The screen says *The lid is open.* when it is.
+   the sensor opens the lid, which closes 3 seconds after the hand goes. The OLED screen says *Smart bin / Wave at the bin!*, and *Thank
+   you!* while the lid is open. The page says so too while the lid is open.
 After **Begin** it is **slides**: one click (or tap) anywhere moves on, and the visitor never types anything. One text box at the
 bottom says what is happening, in a few plain sentences, and little flashing markers point at the parts it is about. Nothing moves on by
 itself: the visitor reads at their own pace. A click while code is still typing itself finishes the typing (it doesn't skip the slide).
 
 2. **Build** (3 slides). The bin builds itself, as students assemble it: the base (dark purple), then the two sides (light blue) slide
-   across, then the front and back panels drop down, each with the cardboard in its openings (light purple), then the lid (dark purple)
+   in along their own faces, from in front of the bin back into place, then the front and back panels drop down, each with the cardboard in its openings (light purple), then the lid (dark purple)
    goes on top, ready-made with its flap (dark blue) and servo, and the servo opens the flap and shuts it. The sensors aren't in this
    animation. Then **systems thinking**, one click at a time: an *open loop* (button, Arduino, servo in a line; nothing checks the result),
    then a *closed loop*, drawn as a cycle (ultrasonic sensor, Arduino, servo, with the feedback arrow back to the sensor), with a dashed
    purple **add-on**: a second ultrasonic sensor under the lid, feeding the Arduino, that tells when the bin is full.
-3. **Circuit Pathways** (11 slides), in a much simpler copy of the ArduinoPath window, with a button and an LED. First what Circuit Pathways
-   is (numbered markers on the instructions, the code, the simulator and the help levels). Then **what students are given** at each level:
-   **Advanced**, a blank canvas (the goal and an empty program); **Moderate**, the plan as comments; **Beginner**, a scaffold with four
-   colour-coded gaps. Then a beginner at work: a **hint** opens, the pin numbers (2 and 4) type themselves into the blue and purple gaps,
-   a second hint, then real code words: **OUTPUT**, and **digitalwrite** with a small w. **Check my code** finds it and shows ArduinoPath's
-   own clue (*A spelling clue: digitalwrite*), with the line underlined. The student fixes it to **digitalWrite**, and the checklist ticks.
-   The **simulator** shows the LED going on and off with the button, then **Upload to the bin**, and the visitor presses the **real
-   button** to light the **real LED**.
-4. **Smart bin program** (8 slides), the same window with the bin's program at the **moderate** level (the plan as numbered comments, and a
+3. **Hello world** (10 slides), the common first skill, in a much simpler copy of the ArduinoPath window. First what Circuit Pathways is
+   (numbered markers on the instructions, the code, the simulator and the help levels). Then **what students are given**: the help level
+   steps by itself from **Advanced** (a blank canvas: the goal and an empty program) through **Moderate** (the plan as comments) to
+   **Beginner**: a scaffold that writes on the OLED screen, with the library (`Adafruit_SSD1306`) and the set-up given and three
+   colour-coded gaps. A **hint** opens; the text size (**2**) and **println** type themselves in; then the message, `"world!` with its closing
+   quote forgotten. **Check my code** shows ArduinoPath's own clue (*Some text is missing its closing "*) with the line underlined; one `"`
+   later the checklist ticks. The **simulator**'s screen writes *Hello / world!* a letter at a time (at size 2 a letter is 12 dots wide, so
+   the message is on two lines of the 128-dot screen). Then the **Upload** button flashes; the next click sends it, and a little
+   hand-drawn arrow in the text box points **down** under **Look at the screen!** while the real OLED writes Hello world! a letter
+   at a time. (So the Arduino, with its OLED screen, should sit **just below** the display, with the bin next to it.)
+4. **Smart bin** (8 slides): the authentic challenge, which the scaffolding grows into. The same window with the bin's program at the **moderate** level (the plan as numbered comments, and a
    function that measures distance). The student writes `Servo lid;` and `setup()` but skips comment 1; **Check my code** shows
    ArduinoPath's own clue (*Arduino doesn't know the type Servo*) and its hint points to the `#include` line; `#include <Servo.h>` types
    itself in. A hint about `readCm()` and `if`, then the **closed loop in code** (measure, decide, open, wait, close) and every check ticks.
-   In the simulator a hand opens the lid; then **Upload to the bin**, and a real hand opens the real lid (the screen shows the distance and
+   In the simulator a hand opens the lid; then **Upload**, and a real hand opens the real lid (the screen shows the distance and
    the lid as the bin reports them).
 5. **Next steps:** micro:bit (MakeCode blocks), Arduino (what they just saw), ESP32 (control from a phone) and Raspberry Pi (a bin with a
    camera), and courses for a class. The last click finishes.
@@ -43,9 +45,11 @@ itself: the visitor reads at their own pace. A click while code is still typing 
 The clues are ArduinoPath's own words (`content/arduinopath/errors.json`; a test keeps them the same). The program that types itself is
 written in `site/js/smartbin/console.js`.
 
-The **simulator is only a view** of what the program will do: the Arduino Uno, the servo, the LED, the push button and the ultrasonic sensor are
-the generic **Fritzing** parts ArduinoPath already uses (CC BY-SA 3.0, `content/arduinopath/parts/LICENSE-fritzing.md`), each sitting on a plain
-Grove-blue board to stand for its Grove module. (Fritzing has no Grove LED, servo or ultrasonic ranger; swap in real Grove art if it turns up.)
+The **simulator is only a view** of what the program will do: the Arduino Uno, the servo and the ultrasonic sensor are the generic
+**Fritzing** parts ArduinoPath already uses (CC BY-SA 3.0, `content/arduinopath/parts/LICENSE-fritzing.md`), each sitting on a plain
+Grove-blue board to stand for its Grove module; the OLED is a black screen with white words on one. (Fritzing has no Grove servo or
+ultrasonic ranger; swap in real Grove art if it turns up.) The beginner's Hello world on the slides really works: a test runs it in
+ArduinoPath's simulator, and checks the forgotten quote really gives that clue.
 
 **All the words are in `site/smartbin/copy.json`**, by screen, each with an id and where it shows. Edit the text there and reload; no code
 changes. `tests/js/showcase-copy.test.js` checks every id the screens use is there. The comments inside the two example programs are part of the
@@ -54,8 +58,8 @@ programs, in `site/js/smartbin/console.js`.
 **Finish** (it is also on the top bar of every screen) goes back to the screensaver and puts the bin back on its demo. So does
 3 minutes with nobody touching the screen or the bin.
 
-**"Upload" doesn't compile anything.** The showcase program is on the bin's Arduino all the time. *Upload to the bin* tells it, over the USB cable,
-which test to run (the button and LED, or the bin), so there's no waiting. The Go program on the Pi keeps the Arduino's port open and passes
+**"Upload" doesn't compile anything.** The showcase program is on the bin's Arduino all the time. *Upload* tells it, over the USB cable,
+which test to run (Hello world, or the bin), so there's no waiting. The Go program on the Pi keeps the Arduino's port open and passes
 what the bin says to the page, so the browser never asks about serial ports.
 
 ## Putting it on a Pi
@@ -93,25 +97,28 @@ With the package instead: write `CP_EDITION=smartbin` into `/etc/default/circuit
 |---|---|
 | Grove Ultrasonic Ranger | D7 |
 | Grove servo (the lid) | D5 |
-| Grove button | D2 |
-| Grove LED | D4 |
+| Grove OLED screen 0.96" (SSD1306 or SSD1315, address 0x3C) | any I2C port |
 
 The lid is **open at 0°** and **closed at 90°**, and a hand is anything **closer than 15 cm**. Try these on the real bin: they are at the top
-of `firmware/smartbin_showcase/smartbin_showcase.ino` (change them there, then `sudo circuitpathways showcase flash`). If you change a port,
+of `firmware/smartbin_showcase/smartbin_showcase.ino` (change them there, then `sudo circuitpathways showcase flash`). The program needs the
+Adafruit SSD1306 and GFX libraries: the board tools install them. On an Uno it uses 54% of the program memory and, with the screen's 1 KB
+picture, about 1.7 KB of the 2 KB of RAM (it compiles with the real compiler; it hasn't run on a real Uno yet). If you change a port,
 change the numbers the screens show too (the programs in `site/js/smartbin/console.js`, the words in `site/smartbin/copy.json`).
 
 ## How the Pi and the bin talk
 
-One line at a time over USB serial, at 115200 baud. The Pi sends `MODE DEMO`, `MODE LED`, `MODE BIN` or `PING`. The bin says
-`READY SMARTBIN-SHOWCASE 1` when it starts, then `MODE ...`, `BUTTON DOWN|UP`, `LED ON|OFF`, `LID OPEN|CLOSED` and, in the bin test,
-`DIST <cm>` twice a second. If the Pi says nothing for 10 minutes during a test, the bin goes back to its demo by itself.
+One line at a time over USB serial, at 115200 baud. The Pi sends `MODE DEMO`, `MODE HELLO`, `MODE BIN` or `PING`. The bin says
+`READY SMARTBIN-SHOWCASE 2` when it starts, then `MODE ...`, `LID OPEN|CLOSED`, `OLED <the words on its screen>` (`OLED Hello world!` when
+the Hello test has finished writing), `OLED MISSING` if the screen doesn't answer and, in the bin test, `DIST <cm>` twice a second.
+A bin with the older program (`SMARTBIN-SHOWCASE 1`: a button and an LED, no screen) is treated as needing the program: the laptop app
+offers to put the new one on, and on a Pi the problem says to run `showcase flash`. If the Pi says nothing for 10 minutes during a test, the bin goes back to its demo by itself.
 
 The Go program finds the Arduino (`/dev/serial/by-id/*Arduino*`, then `/dev/ttyACM*`, `/dev/ttyUSB*`; or `-bin PORT` / `CP_BIN_PORT`), and
 keeps trying if it is unplugged. If the board answers but isn't running the showcase program, the screen's chip says *Bin not connected*
 and the problem says to run `showcase flash`. The tour still runs without the bin; the test step says the bin isn't connected and offers
 **Carry on**.
 
-The page's API (`internal/server/showcase.go`): `GET /api/showcase/status`, `POST /api/showcase/mode` (`{"mode":"led"}`), and
+The page's API (`internal/server/showcase.go`): `GET /api/showcase/status`, `POST /api/showcase/mode` (`{"mode":"hello"}`), and
 `GET /api/showcase/events` (server-sent events: every line the bin says, and the link's status).
 
 ## Where things are
@@ -128,7 +135,8 @@ The page's API (`internal/server/showcase.go`): `GET /api/showcase/status`, `POS
   opens it). It uses the same CAD model and added parts as `step_to_svg.py`. Checked only in a Python render, not in a browser.
 - The Arduino program: `firmware/smartbin_showcase/smartbin_showcase.ino` (built into the Go program; `showcase flash` compiles and uploads it).
 - The link: `internal/showcase` (the serial port, the pretend bin) and `cmd/circuitpathways/showcase.go` (the commands).
-- In `-dev` the showcase uses a **pretend bin** (`-bin fake`): a hand or a button press is `POST /api/showcase/pretend {"line": "DIST 8"}`.
+- In `-dev` the showcase uses a **pretend bin** (`-bin fake`): a hand is `POST /api/showcase/pretend {"line": "DIST 8"}`
+  (its screen "writes" Hello world! about 2 seconds after `MODE HELLO`).
 - Tests: `tests/e2e/smartbin.spec.js` (the whole tour against the pretend bin), `tests/js/showcase-firmware.test.js` (the Arduino program in
   ArduinoPath's simulator), `internal/showcase` (the pretend bin, and a real serial link over a pseudo-terminal), `internal/server`
   (`TestShowcaseLink`), the compile job (`TestShowcaseFirmwareCompilesForReal`, the real compiler) and step 3c of `tests/pi-server/smoke.sh`
@@ -138,7 +146,7 @@ The page's API (`internal/server/showcase.go`): `GET /api/showcase/status`, `POS
 
 ## Not tried
 
-Not tried with the **real bin**: the showcase program on a real Uno with the real sensor, servo, button and LED (it has run in the simulator,
+Not tried with the **real bin**: the showcase program on a real Uno with the real sensor, servo and OLED screen (it has run in the simulator,
 compiles with the real compiler, and the serial link has been tested over a pseudo-terminal, not a USB cable); the servo's open and closed
-angles; `showcase flash` on a real Pi; the Go program holding the port under systemd (the service gets the `dialout` group for it); and the
+angles; how the size 2 text looks on the real Grove OLED; `showcase flash` on a real Pi; the Go program holding the port under systemd (the service gets the `dialout` group for it); and the
 screens on a Pi 5's display (the build animation's smoothness, and a touch screen). Please run the whole tour on the real bin before a launch.

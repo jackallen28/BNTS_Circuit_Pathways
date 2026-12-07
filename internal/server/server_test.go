@@ -460,18 +460,18 @@ func TestShowcaseLink(t *testing.T) {
 		res.Body.Close()
 		return res.StatusCode
 	}
-	if code := send("/api/showcase/mode", map[string]string{"mode": "led"}); code != 200 {
+	if code := send("/api/showcase/mode", map[string]string{"mode": "bin"}); code != 200 {
 		t.Fatalf("mode: %d", code)
 	}
-	if code := send("/api/showcase/pretend", map[string]string{"line": "BUTTON DOWN"}); code != 204 {
+	if code := send("/api/showcase/pretend", map[string]string{"line": "DIST 9"}); code != 204 {
 		t.Fatalf("pretend: %d", code)
 	}
 	if code := send("/api/showcase/mode", map[string]string{"mode": "party"}); code != 400 {
 		t.Errorf("a bad mode: %d", code)
 	}
-	want := map[string]bool{`"line":"MODE LED"`: false, `"line":"LED ON"`: false}
+	want := map[string]bool{`"line":"MODE BIN"`: false, `"line":"LID OPEN"`: false}
 	timeout := time.After(5 * time.Second)
-	for !want[`"line":"MODE LED"`] || !want[`"line":"LED ON"`] {
+	for !want[`"line":"MODE BIN"`] || !want[`"line":"LID OPEN"`] {
 		select {
 		case l := <-lines:
 			for k := range want {

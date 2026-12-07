@@ -55,13 +55,13 @@ PARTS = [
 SKIP = ("Ultrasonic", "Sensor attachment")
 
 # The build, in the order a student puts the bin together: group -> (where it slides in from (x, y, z in mm), its step).
-# The base first; then the two sides slide across, from the left and the right, together; then the front and back
-# panels slide down from above, together; then the lid (with its flap and servo) goes on top. Each wall's cardboard
+# The base first; then the two sides slide in along their own faces, from in front of the bin back into place
+# (as if along rails), together; then the front and back panels slide down from above, together; then the lid (with its flap and servo) goes on top. Each wall's cardboard
 # panel comes with its wall.
 BUILD = {
     "floor": ((0, -160, 0), 0),
-    "left": ((-230, 0, 0), 1), "card-left": ((-230, 0, 0), 1),
-    "right": ((230, 0, 0), 1), "card-right": ((230, 0, 0), 1),
+    "left": ((0, 0, -260), 1), "card-left": ((0, 0, -260), 1),
+    "right": ((0, 0, -260), 1), "card-right": ((0, 0, -260), 1),
     "back": ((0, 260, 0), 2), "card-back": ((0, 260, 0), 2),
     "front": ((0, 260, 0), 2), "card-front": ((0, 260, 0), 2),
     "lid": ((0, 240, 0), 3),

@@ -30,7 +30,7 @@ export function onBin(fn) {
 export const binStatus = () => status;
 export const binReady = () => status.connected && status.firmware;
 
-/** Switches the bin to a test: "demo", "led" or "bin". Resolves to { ok, message }. */
+/** Switches the bin to a test: "demo", "hello" or "bin". Resolves to { ok, message }. */
 export async function setMode(mode) {
   try {
     const res = await fetch("/api/showcase/mode", {

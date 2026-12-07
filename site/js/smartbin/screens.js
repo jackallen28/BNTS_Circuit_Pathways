@@ -68,7 +68,7 @@ function binSetup(box, st, info, flashed) {
     if (flashed) note("info", h("p", { text: t("saver.setup.done") }));
     else box.replaceChildren();
   } else if (st.no_firmware) {
-    note("safety", h("p", { text: t("saver.setup.noProgram") }), info.can_flash ? button(t("saver.setup.button")) : null);
+    note("safety", h("p", { text: t(st.old_firmware ? "saver.setup.oldProgram" : "saver.setup.noProgram") }), info.can_flash ? button(t("saver.setup.button")) : null);
   } else if (!st.connected && !flashed) {
     note("safety", h("p", { text: t("saver.setup.unplugged") }));
   }

@@ -1,5 +1,6 @@
 // The Smart Bin showcase program on the bin's Arduino: it starts as the demo, and the Pi switches it between the
-// push-button-and-LED test and the ultrasonic bin test with one line over USB. Run in ArduinoPath's own simulator.
+// Hello world test (on the OLED screen) and the ultrasonic bin test with one line over USB. Run in ArduinoPath's own
+// simulator.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -10,41 +11,45 @@ const SKETCH = fs.readFileSync(path.join(ROOT, "firmware/smartbin_showcase/smart
 const FAR = 5800; // the ranger's echo time in microseconds: 100 cm
 const HAND = 580; // 10 cm
 const pulse = (at, us) => ({ at_ms: at, set: { pulse: { 7: us } } });
-const button = (at, v) => ({ at_ms: at, set: { digital: { 2: v } } });
 const say = (at, text) => ({ at_ms: at, serial: `${text}\n` });
 const servoAngles = (r) => r.events.filter((e) => e.type === "servo" && e.pin === 5).map((e) => Math.round(e.angle));
 const lines = (r) => r.serial.split("\n").filter(Boolean);
+const screens = (r) => r.events.filter((e) => e.type === "display_text").map((e) => e.text);
 
-test("it starts as the demo and says so", () => {
+test("it starts as the demo and says so, with a welcome on the screen", () => {
   const r = run(SKETCH, { ms: 400, events: [pulse(0, FAR), say(200, "PING")] });
-  assert.equal(lines(r)[0], "READY SMARTBIN-SHOWCASE 1");
-  assert.ok(lines(r).includes("PONG SMARTBIN-SHOWCASE 1 MODE DEMO"));
+  assert.equal(lines(r)[0], "READY SMARTBIN-SHOWCASE 2");
+  assert.ok(lines(r).includes("PONG SMARTBIN-SHOWCASE 2 MODE DEMO"));
+  assert.ok(lines(r).includes("OLED Smart bin"), lines(r).join(" | "));
+  assert.ok(!lines(r).includes("OLED MISSING"));
+  assert.match(screens(r)[0], /Smart bin\s+Wave at the bin!/);
   assert.deepEqual(servoAngles(r).slice(-1), [90], "the lid starts closed");
 });
 
-test("the demo: a hand opens the lid, and it closes 3 seconds after the hand goes", () => {
+test("the demo: a hand opens the lid (the screen says thank you), and it closes 3 seconds after the hand goes", () => {
   const r = run(SKETCH, { ms: 5500, events: [pulse(0, FAR), pulse(500, HAND), pulse(1000, FAR)] });
   const l = lines(r);
   assert.ok(l.includes("LID OPEN") && l.includes("LID CLOSED"), l.join(" | "));
-  assert.ok(l.indexOf("LED ON") > 0 && l.indexOf("LED OFF") > l.indexOf("LED ON"), "the LED shows the lid is open");
+  assert.ok(l.indexOf("OLED Thank you!") > l.indexOf("LID OPEN"));
+  assert.ok(l.lastIndexOf("OLED Smart bin") > l.indexOf("LID CLOSED"), "the welcome comes back");
   const closedAt = r.events.find((e) => e.type === "servo" && e.pin === 5 && Math.round(e.angle) === 90 && e.t > 1000)?.t;
   assert.ok(closedAt >= 3900 && closedAt <= 4400, `closed at ${closedAt} ms`);
 });
 
-test("the demo: the button opens the lid and keeps it open until it is pressed again", () => {
-  const r = run(SKETCH, { ms: 6000, events: [pulse(0, FAR), button(0, 0), button(300, 1), button(500, 0), button(5000, 1), button(5200, 0)] });
+test("MODE HELLO: the screen writes Hello world! one letter at a time, and the sensor is ignored", () => {
+  const r = run(SKETCH, { ms: 3500, events: [pulse(0, FAR), say(100, "MODE HELLO"), pulse(300, HAND)] });
   const l = lines(r);
-  assert.deepEqual(l.filter((x) => x.startsWith("LID")), ["LID OPEN", "LID CLOSED"]);
-  const closedAt = r.events.find((e) => e.type === "servo" && Math.round(e.angle) === 90 && e.t > 1000)?.t;
-  assert.ok(closedAt >= 5000, "it stayed open until the second press");
-});
-
-test("MODE LED: the LED is on while the button is held, and the sensor is ignored", () => {
-  const r = run(SKETCH, { ms: 2500, events: [pulse(0, HAND), say(100, "MODE LED"), button(800, 1), button(1400, 0)] });
-  const l = lines(r);
-  assert.ok(l.includes("MODE LED"));
-  const afterMode = l.slice(l.indexOf("MODE LED"));
-  assert.deepEqual(afterMode.filter((x) => /^(LED|BUTTON|LID)/.test(x)), ["BUTTON DOWN", "LED ON", "BUTTON UP", "LED OFF"]);
+  const afterMode = l.slice(l.indexOf("MODE HELLO"));
+  assert.ok(afterMode.includes("OLED Hello world!"), afterMode.join(" | "));
+  assert.ok(!afterMode.includes("LID OPEN"), "a hand doesn't open the lid in this test");
+  const words = screens(r).map((w) => w.replace(/\s+/g, " "));
+  const hello = words.slice(words.indexOf("H"));
+  assert.deepEqual(hello.slice(0, 3), ["H", "He", "Hel"], "one letter at a time");
+  assert.equal(words.at(-1), "Hello world!");
+  // about 140 ms a letter: the whole thing takes under 2.5 seconds
+  const done = r.events.find((e) => e.type === "display_text" && e.text.replace(/\s+/g, " ") === "Hello world!");
+  assert.ok(done.text.split("\n").every((l) => l.trim().length <= 10), "each line fits the screen (10 letters at size 2)");
+  assert.ok(done.t < 100 + 400 + 13 * 140 + 300, `finished at ${done.t} ms`);
 });
 
 test("MODE BIN: a hand opens the lid, it closes by itself, and the distance is reported", () => {
@@ -53,9 +58,7 @@ test("MODE BIN: a hand opens the lid, it closes by itself, and the distance is r
   const afterMode = l.slice(l.indexOf("MODE BIN"));
   assert.ok(afterMode.includes("LID OPEN") && afterMode.includes("LID CLOSED"), afterMode.join(" | "));
   assert.ok(afterMode.some((x) => /^DIST 100$/.test(x)) && afterMode.some((x) => /^DIST 10$/.test(x)), "it reports far and near");
-  // the button does nothing to the lid in this test
-  const r2 = run(SKETCH, { ms: 1500, events: [pulse(0, FAR), say(100, "MODE BIN"), button(500, 1), button(700, 0)] });
-  assert.ok(!lines(r2).includes("LID OPEN"));
+  assert.ok(!afterMode.includes("OLED Thank you!"), "the student's program doesn't use the screen");
 });
 
 test("going back to the demo closes the lid; nonsense is answered, not obeyed", () => {
@@ -64,5 +67,6 @@ test("going back to the demo closes the lid; nonsense is answered, not obeyed", 
   const i = l.indexOf("MODE DEMO");
   assert.ok(i > l.indexOf("LID OPEN"));
   assert.ok(l.slice(l.indexOf("LID OPEN"), i).includes("LID CLOSED"), "the lid closes before the demo starts");
+  assert.ok(l.slice(i).includes("OLED Smart bin"), "the welcome is back on the screen");
   assert.ok(l.includes("ERROR UNKNOWN"));
 });

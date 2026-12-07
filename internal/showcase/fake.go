@@ -8,7 +8,7 @@ import (
 )
 
 // fakeBin is a pretend bin: it answers like the showcase program, so the screens can be tried (and tested) with no
-// Arduino. Pretend lines stand for what a person does to the real bin: "BUTTON DOWN", "BUTTON UP", "DIST 10".
+// Arduino. Pretend lines stand for what a person does to the real bin ("DIST 10": a hand 10 cm from the sensor).
 type fakeBin struct {
 	b       *Bin
 	mu      sync.Mutex
@@ -28,11 +28,14 @@ func (f *fakeBin) hear(line string) {
 		f.mu.Unlock()
 		f.lid(false)
 		f.b.heard(line)
+		if line == "MODE HELLO" { // the screen writes it a letter at a time, as the real one does
+			time.AfterFunc(2200*time.Millisecond, func() { f.b.heard("OLED Hello world!") })
+		}
 	case line == "PING":
 		f.mu.Lock()
 		m := f.mode
 		f.mu.Unlock()
-		f.b.heard("PONG " + Firmware + " 1 MODE " + m)
+		f.b.heard("PONG " + Firmware + " " + FirmwareVersion + " MODE " + m)
 	}
 }
 
@@ -44,11 +47,7 @@ func (f *fakeBin) say(line string) {
 	f.mu.Unlock()
 	fields := strings.Fields(line)
 	switch {
-	case mode == "LED" && line == "BUTTON DOWN":
-		f.b.heard("LED ON")
-	case mode == "LED" && line == "BUTTON UP":
-		f.b.heard("LED OFF")
-	case mode != "LED" && len(fields) == 2 && fields[0] == "DIST":
+	case mode != "HELLO" && len(fields) == 2 && fields[0] == "DIST":
 		if cm, err := strconv.Atoi(fields[1]); err == nil && cm > 0 && cm < 15 {
 			f.lid(true)
 		}
@@ -69,9 +68,7 @@ func (f *fakeBin) lid(open bool) {
 	f.mu.Unlock()
 	if changed && open {
 		f.b.heard("LID OPEN")
-		f.b.heard("LED ON")
 	} else if changed {
 		f.b.heard("LID CLOSED")
-		f.b.heard("LED OFF")
 	}
 }

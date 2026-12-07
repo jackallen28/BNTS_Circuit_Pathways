@@ -1,9 +1,10 @@
 // The Smart Bin showcase: a guided tour of Circuit Pathways for teachers, built around the smart bin. Its words are
 // in /smartbin/copy.json.
 //
-//   #/          the screensaver (the bin runs its demo: a hand opens it, so does its button)
+//   #/          the screensaver (the bin runs its demo: a hand opens it, and its OLED screen says hello)
 //   #/build     students build the bin, and learn systems thinking
-//   #/led       Circuit Pathways, with a button and an LED: the three levels, then a beginner's hints, gaps and clues
+//   #/hello     Circuit Pathways and Hello world on the bin's OLED screen: the three levels, then a beginner's hints,
+//               gaps and a clue, then Upload (an arrow points at the real screen)
 //   #/bin       the bin's own program at the moderate level: a missing library, then the closed loop in code
 //   #/more      where the smart bin goes next
 //
@@ -18,7 +19,7 @@ import { connect, onBin, setMode } from "./link.js";
 import { loadCopy } from "./copy.js";
 import { unspot } from "./ui.js";
 import { screensaver, buildScreen, moreScreen } from "./screens.js";
-import { ledTour, binTour } from "./console.js";
+import { helloTour, binTour } from "./console.js";
 
 const root = document.getElementById("app");
 const IDLE_MS = 180_000;
@@ -44,9 +45,9 @@ async function route() {
   const onExit = finish;
   const after = (hash) => () => { if (!left()) go(hash); };
   switch (part) {
-    case "build": return buildScreen(root, { next: after("#/led"), onExit });
-    case "pathways": return go("#/led"); // (an older link)
-    case "led": return ledTour(root, { next: after("#/bin"), onExit });
+    case "build": return buildScreen(root, { next: after("#/hello"), onExit });
+    case "pathways": case "led": return go("#/hello"); // (older links)
+    case "hello": return helloTour(root, { next: after("#/bin"), onExit });
     case "bin": return binTour(root, { next: after("#/more"), onExit });
     case "more": return moreScreen(root, { finish, onExit });
     default:

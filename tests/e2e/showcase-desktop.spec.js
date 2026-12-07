@@ -46,18 +46,20 @@ test("the laptop app on a touch screen: one tap anywhere moves on, and a tap whi
     await page.waitForTimeout(400);
     await page.touchscreen.tap(640, 380);
   };
-  for (const t of ["Students build the bin", "Systems thinking: an open loop", "A closed loop, and an add-on"]) await tapThrough(t);
-  await expect(page).toHaveURL(/#\/led$/);
-  for (const t of ["This is Circuit Pathways", "Advanced: a blank canvas", "Moderate: the plan is given", "Beginner: a scaffold", "A hint, when they need it"]) await tapThrough(t);
-  // the pins are typing themselves: a tap finishes them at once, and stays on this slide
-  await expect(title).toHaveText("The student fills the gaps");
+  for (const t of ["It all starts with building", "Thinking like an engineer", "Closing the loop"]) await tapThrough(t);
+  await expect(page).toHaveURL(/#\/hello$/);
+  await tapThrough("Meet Circuit Pathways");
+  await expect(page.locator('.sb-level[aria-pressed="true"]')).toHaveText("Beginner", { timeout: 5_000 }); // the levels go by themselves
+  for (const t of ["Just the right amount of help", "Hello world: every coder's first program", "A hint, right when it's needed"]) await tapThrough(t);
+  // the gaps are typing themselves: a tap finishes them at once, and stays on this slide
+  await expect(title).toHaveText("Filling in the gaps");
   await page.touchscreen.tap(640, 380);
-  await expect(page.locator(".sb-code .sb-gap").nth(1)).toHaveText("4", { timeout: 300 }); // (typing takes longer)
-  await expect(title).toHaveText("The student fills the gaps");
+  await expect(page.locator(".sb-code .sb-gap").nth(1)).toHaveText("println", { timeout: 300 }); // (typing takes longer)
+  await expect(title).toHaveText("Filling in the gaps");
   // the text box's own button works too
   await page.waitForTimeout(400);
   await page.locator("#guide-next").tap();
-  await expect(title).toHaveText("More than numbers: real code");
+  await expect(title).toHaveText("Oops, a tiny slip");
   await page.screenshot({ path: "test-results/screenshots/showcase-touch-720.png" });
   // the screen fits: no scrolling needed
   const fits = await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1);

@@ -208,10 +208,8 @@ body.smartbin { margin: 0; }
 .grove-mod figcaption { font-size: 12px; color: #333; text-align: center; }
 .grove-board { position: relative; display: grid; place-items: center; width: 100%; max-width: 130px; height: 64px; border: 1px solid #123e72; border-radius: 3px; background: #1f5fa8; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25); transition: box-shadow 0.15s; }
 .grove-board img { max-width: 86%; max-height: 52px; }
-.sim-led-mod .grove-board img { max-height: 58px; }
 .grove-glow { position: absolute; inset: 0; border-radius: 3px; pointer-events: none; opacity: 0; transition: opacity 0.15s; }
-.sim-led-mod.on .grove-glow { opacity: 1; background: radial-gradient(circle at 50% 26%, rgba(255, 70, 50, 0.95) 0, rgba(255, 90, 60, 0.55) 11px, rgba(255, 90, 60, 0) 30px); }
-.sim-button-mod.on .grove-board, .sim-servo-mod.on .grove-board { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25), 0 0 0 2px #19c1ca; }
+.sim-servo-mod.on .grove-board { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25), 0 0 0 2px #19c1ca; }
 .sim-ranger-mod.on .grove-board { box-shadow: 0 0 0 2px #19c1ca, 0 0 14px 4px rgba(25, 193, 202, 0.85); }
 .sim-ranger-mod.on .grove-board img { filter: drop-shadow(0 0 3px #7ff3f8) drop-shadow(0 0 6px #19c1ca); }
 .sim-readings, .sb-live { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 8px 0 0; font-size: 14px; }
@@ -270,3 +268,24 @@ body.smartbin { margin: 0; }
 body.smartbin { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 body.smartbin img, body.smartbin svg { -webkit-user-drag: none; }
 body.smartbin button, body.smartbin .sb-page { touch-action: manipulation; }
+
+/* the Grove OLED screen in the simulator: black glass, white words (like the real one) */
+.sim-oled-mod .oled-board { max-width: 190px; height: 104px; }
+.oled-glass { display: grid; align-items: center; width: 84%; height: 70%; padding: 0 8px; border: 2px solid #0b0b0f; border-radius: 2px; background: #050608; box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.9); }
+.oled-words { min-height: 2.4em; line-height: 1.2; color: #f4f8ff; font-family: var(--font-code); font-size: 16px; font-weight: 700; letter-spacing: 0.04em; white-space: pre; overflow: hidden; text-shadow: 0 0 4px rgba(200, 225, 255, 0.75); }
+.oled-words::after { content: ""; display: inline-block; width: 0.5em; height: 2px; margin-left: 1px; vertical-align: -1px; background: currentColor; animation: sb-caret 0.9s steps(1) infinite; }
+
+/* "Look at the screen!": a little hand-drawn arrow in the guide's text box, pointing down at the real OLED screen under the display */
+.sb-guide.sb-guide-pointing { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+.sb-point { display: grid; justify-items: center; gap: 2px; margin-bottom: -6px; pointer-events: none; animation: sb-point-in 0.5s ease-out both; }
+.sb-point-arrow { width: 40px; height: 50px; overflow: visible; animation: sb-point-nudge 1.6s ease-in-out 1s infinite; }
+.sb-point-arrow path { fill: none; stroke: #04bbc1; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 90; stroke-dashoffset: 90; animation: sb-point-draw 0.6s ease-out 0.15s forwards; }
+.sb-point-arrow path + path { animation-delay: 0.7s; animation-duration: 0.3s; }
+.sb-point-words { padding: 3px 10px; border: 1px solid #7fd9de; border-radius: 4px; background: #ffffff; color: #0a6d72; font-size: 15px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15); }
+@keyframes sb-point-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@keyframes sb-point-draw { to { stroke-dashoffset: 0; } }
+@keyframes sb-point-nudge { 0%, 100% { transform: none; } 50% { transform: translateY(7px); } }
+@media (prefers-reduced-motion: reduce) {
+  .sb-point, .sb-point-arrow { animation: none; }
+  .sb-point-arrow path { animation: none; stroke-dashoffset: 0; }
+}

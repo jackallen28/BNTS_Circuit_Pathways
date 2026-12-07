@@ -35,15 +35,14 @@ func TestFakeBin(t *testing.T) {
 	if st := b.Status(); !st.Connected || !st.Firmware || !st.Fake || st.Mode != "demo" {
 		t.Fatalf("status: %+v", st)
 	}
-	if err := b.SetMode("led"); err != nil {
+	if err := b.SetMode("hello"); err != nil {
 		t.Fatal(err)
 	}
-	next(t, ch, line("MODE LED"))
-	if b.Status().Mode != "led" {
+	next(t, ch, line("MODE HELLO"))
+	if b.Status().Mode != "hello" {
 		t.Errorf("mode: %q", b.Status().Mode)
 	}
-	b.Pretend("BUTTON DOWN")
-	next(t, ch, line("LED ON"))
+	next(t, ch, line("OLED Hello world!"))
 	b.SetMode("bin")
 	b.Pretend("DIST 9")
 	next(t, ch, line("LID OPEN"))
@@ -67,5 +66,18 @@ func TestNoBoard(t *testing.T) {
 	}
 	if err := b.SetMode("demo"); err != ErrNotConnected {
 		t.Errorf("SetMode with no board: %v", err)
+	}
+}
+
+// A bin with the older showcase program (version 1: a button and an LED, no screen) needs the new one put on.
+func TestOldShowcaseProgram(t *testing.T) {
+	b := New(Options{Port: "fake"})
+	b.heard("READY SMARTBIN-SHOWCASE 1")
+	if st := b.Status(); st.Firmware || !st.NoFirmware || !st.OldFirmware || !strings.Contains(st.Problem, "older showcase program") {
+		t.Errorf("an old program: %+v", st)
+	}
+	b.heard("PONG SMARTBIN-SHOWCASE " + FirmwareVersion + " MODE DEMO")
+	if st := b.Status(); !st.Firmware || st.NoFirmware || st.OldFirmware || st.Problem != "" {
+		t.Errorf("after the new program went on: %+v", st)
 	}
 }

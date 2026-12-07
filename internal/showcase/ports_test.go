@@ -55,7 +55,7 @@ func newPipeBoard(showcase bool) *pipeBoard {
 		sc := bufio.NewScanner(inR)
 		for sc.Scan() {
 			if showcase && strings.TrimSpace(sc.Text()) == "PING" {
-				io.WriteString(outW, "PONG "+Firmware+" 1 MODE DEMO\n")
+				io.WriteString(outW, "PONG "+Firmware+" "+FirmwareVersion+" MODE DEMO\n")
 			}
 		}
 		outW.Close()

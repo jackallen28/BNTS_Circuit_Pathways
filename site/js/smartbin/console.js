@@ -1,13 +1,16 @@
 // The programming window: a much-simplified ArduinoPath window, shown as slides (one click moves on; the visitor never
 // types). The guide's text box says what's happening and little flashing markers point at the part it's about.
 //
-//   Button and LED: what Circuit Pathways is; what students get at each level (advanced: a blank canvas, moderate:
-//   the plan, beginner: a scaffold with gaps); then a beginner at work: a hint, the pin numbers, then real code words
-//   (OUTPUT, digitalWrite), a spelling clue for digitalwrite, the fix and the checklist; the simulator; the real bin.
-//   Smart bin program: the moderate level. The student writes setup() but forgets the library; the clue points to
-//   #include <Servo.h>; then a hint, and the closed loop in code (measure, decide, act); the simulator; the real bin.
+//   Hello world: what Circuit Pathways is; the three levels (advanced: a blank canvas, moderate: the plan, beginner:
+//   a scaffold with gaps); then a beginner at work on every coder's first program, on the bin's OLED screen: a hint,
+//   the text size and println, the message with its closing " forgotten (a clue), the fix and the checklist; the
+//   simulator; then Upload, and a little arrow pointing down to the real OLED screen (on the Arduino's Grove shield,
+//   beside the bin), which writes Hello world!.
+//   Smart bin program (the authentic challenge): the moderate level. The student writes setup() but forgets the
+//   library; the clue points to #include <Servo.h>; then a hint, and the closed loop in code (measure, decide, act);
+//   the simulator; the real bin.
 //
-// The clues are ArduinoPath's own (content/arduinopath/errors.json). "Upload to the bin" doesn't compile anything:
+// The clues are ArduinoPath's own (content/arduinopath/errors.json). "Upload" doesn't compile anything:
 // the showcase program is already on the bin's Arduino, and this tells it which test to run (so there's no waiting).
 // Every word is in copy.json; the programs are here.
 
@@ -21,11 +24,15 @@ const PARTS = "/arduinopath/parts"; // the Fritzing parts ArduinoPath already us
 
 // ------------------------------------------------------------------ the two programs
 
-const LED_CODE = {
-  advanced: "// Goal: the LED is on while the button is held down.\n\nvoid setup() {\n\n}\n\nvoid loop() {\n\n}\n",
-  moderate: "const int BUTTON_PIN = 2;   // the button is in port D2\nconst int LED_PIN = 4;      // the LED is in port D4\n\nvoid setup() {\n  // set the button as an input and the LED as an output\n}\n\nvoid loop() {\n  // if the button reads HIGH, turn the LED on\n  // otherwise, turn the LED off\n}\n",
-  beginner: "const int BUTTON_PIN = ___;   // button: port D2\nconst int LED_PIN = ___;      // LED: port D4\n\nvoid setup() {\n  pinMode(BUTTON_PIN, INPUT);\n  pinMode(LED_PIN, ___);\n}\n\nvoid loop() {\n  if (digitalRead(BUTTON_PIN) == HIGH) {\n    ___(LED_PIN, HIGH);   // on\n  } else {\n    digitalWrite(LED_PIN, LOW);    // off\n  }\n}\n",
+// The beginner's Hello world is the one on the slides: it compiles for an Uno and writes Hello world! on the Grove
+// OLED (tests/js/showcase-copy.test.js runs it in ArduinoPath's simulator).
+const HELLO_CODE = {
+  advanced: "// Goal: make the OLED screen say Hello world!\n\nvoid setup() {\n\n}\n\nvoid loop() {\n\n}\n",
+  moderate: "#include <Adafruit_SSD1306.h>   // the screen's library\n\nAdafruit_SSD1306 screen(128, 64);   // 128 x 64 dots\n\nvoid setup() {\n  // 1. switch the screen on (its address is 0x3C)\n  // 2. wipe it clean, and choose the colour and size\n  // 3. write Hello on one line and world! on the next\n  // 4. show it\n}\n\nvoid loop() {\n}\n",
+  beginner: "#include <Adafruit_SSD1306.h>   // the screen's library\n\nAdafruit_SSD1306 screen(128, 64);   // 128 x 64 dots\n\nvoid setup() {\n  screen.begin(SSD1306_SWITCHCAPVCC, 0x3C);   // switch it on\n  screen.clearDisplay();        // wipe it clean\n  screen.setTextColor(WHITE);\n  screen.setTextSize(___);        // how big: 1, 2 or 3\n  screen.setCursor(0, 16);      // where to start\n  screen.___(\"Hello\");        // line 1\n  screen.println(___);          // line 2: your message\n  screen.display();             // show it!\n}\n\nvoid loop() {\n}\n",
 };
+export const HELLO_ANSWERS = ["2", "println", "\"world!\""];
+const HELLO_SHOWN = "Hello\nworld!"; // what the screen shows: size 2 letters are 12 dots wide, so it takes two lines
 
 const BIN_CODE = {
   advanced: "// Goal: when a hand is closer than 15 cm, open the lid,\n// wait 3 seconds, then close it.\n\nvoid setup() {\n\n}\n\nvoid loop() {\n\n}\n",
@@ -143,21 +150,28 @@ async function loop(el, fn) {
   while (el.isConnected && !el.closest("[hidden]")) await fn();
 }
 
-function ledSim(ui) {
-  const button = grove("button", t("led.sim.button"), "sim-button-mod");
-  const led = grove("led", t("led.sim.led"), "sim-led-mod");
-  led.id = "sim-led";
-  const btnVal = h("span", { class: "sim-val", id: "sim-button", text: t("live.released") });
-  const ledVal = h("span", { class: "sim-val", id: "sim-led-val", text: t("live.off") });
-  fill(ui.sim, simLegend(), simShell(button, led), readings([[t("led.live.button"), btnVal], [t("led.live.led"), ledVal]]));
-  const set = (on) => {
-    led.classList.toggle("on", on);
-    button.classList.toggle("on", on);
-    btnVal.textContent = on ? t("live.pressed") : t("live.released");
-    ledVal.textContent = on ? t("live.on") : t("live.off");
-  };
+/** A Grove OLED screen: black glass on a Grove board, with words on it (white, like the real one). */
+function oledScreen(id) {
+  const words = h("span", { class: "oled-words", id });
+  return { el: h("div", { class: "oled-glass" }, words), words };
+}
+
+/** Writes the message on a screen one letter at a time, as the real OLED screen does. */
+async function writeOn(words, text, ms = 140) {
+  for (let n = 0; n <= text.length && words.isConnected; n++) {
+    words.textContent = text.slice(0, n);
+    await sleep(ms);
+  }
+}
+
+function helloSim(ui) {
+  const screen = oledScreen("sim-oled");
+  const mod = h("figure", { class: "grove-mod sim-oled-mod" },
+    h("div", { class: "grove-board oled-board" }, screen.el),
+    h("figcaption", { text: t("hello.sim.oled") }));
+  fill(ui.sim, simLegend(), simShell(mod));
   return {
-    play: () => loop(ui.sim, async () => { set(true); await sleep(1500); set(false); await sleep(1100); }),
+    play: () => loop(ui.sim, async () => { await writeOn(screen.words, HELLO_SHOWN); await sleep(2600); screen.words.textContent = ""; await sleep(500); }),
   };
 }
 
@@ -199,8 +213,8 @@ async function upload(ui, mode, ctx) {
 
 /** The test with the real bin: what to do, and live readings. It says so when it works. */
 function testPanel(ui, id, worked) {
-  const cells = id === "led"
-    ? [["button", t("led.live.button"), t("live.released")], ["led", t("led.live.led"), t("live.off")]]
+  const cells = id === "hello"
+    ? [["screen", t("hello.live.screen"), t("hello.live.blank")]]
     : [["dist", t("bin.live.distance"), "–"], ["lid", t("bin.live.lid"), t("live.closed")]];
   const vals = Object.fromEntries(cells.map(([k, , v]) => [k, h("span", { class: "sb-live-val", id: `live-${k}`, text: v })]));
   const result = h("div", { class: "sb-test-result", role: "status" });
@@ -215,10 +229,8 @@ function testPanel(ui, id, worked) {
     if (!box.isConnected) return stop();
     if (e.type !== "line") return;
     const l = e.line;
-    if (l === "BUTTON DOWN") set("button", t("live.pressed"), true);
-    if (l === "BUTTON UP") set("button", t("live.released"), false);
-    if (l === "LED ON") set("led", t("live.on"), true);
-    if (l === "LED OFF") set("led", t("live.off"), false);
+    if (l.startsWith("OLED ") && l !== "OLED MISSING") set("screen", l.slice(5), true);
+    if (l === "OLED MISSING") fill(result, h("div", { class: "note safety" }, icon("warn"), h("span", { text: t("hello.test.missing") })));
     if (l.startsWith("DIST ")) set("dist", `${l.slice(5)} cm`, Number(l.slice(5)) < 15);
     if (l === "LID OPEN") set("lid", t("live.open"), true);
     if (l === "LID CLOSED") set("lid", t("live.closed"), false);
@@ -237,61 +249,94 @@ function testPanel(ui, id, worked) {
 
 const slide = (id, n, more) => ({ title: t(`${id}.s${n}.title`), text: t(`${id}.s${n}.text`), ...more });
 
-/** Button and LED: Circuit Pathways, the three levels, then a beginner at work. */
-export function ledTour(root, { next, onExit }) {
-  const ui = consoleWindow("led", LED_CODE);
-  const page = frame(root, { step: "led", onExit, body: ui.win });
+/**
+ * A little hand-drawn arrow in the guide's text box, pointing down at the real OLED screen (plugged into the Grove
+ * shield, under this display), with a few words: the visitor's cue to look at it. It goes with the slide.
+ */
+function pointAtBin(page) {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("viewBox", "0 0 60 74");
+  svg.setAttribute("aria-hidden", "true");
+  svg.classList.add("sb-point-arrow");
+  for (const d of ["M33 4 C 25 20, 39 36, 30 66", "M17 52 C 23 58, 27 63, 30 68 C 34 62, 39 57, 45 52"]) {
+    const path = document.createElementNS(NS, "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+  }
+  const el = h("div", { class: "sb-point", id: "point-at-bin", role: "note" }, h("span", { class: "sb-point-words", text: t("hello.arrow") }), svg);
+  const guide = page.querySelector("#guide");
+  guide.insertBefore(el, guide.querySelector(".sb-guide-go"));
+  guide.classList.add("sb-guide-pointing");
+  return el;
+}
+
+/** Hello world: Circuit Pathways, the three levels, then a beginner writes every coder's first program. */
+export function helloTour(root, { next, onExit }) {
+  const ui = consoleWindow("hello", HELLO_CODE);
+  const page = frame(root, { step: "hello", onExit, body: ui.win });
   ui.setLevel("advanced");
-  const sim = ledSim(ui);
+  const sim = helloSim(ui);
   const gap = (i) => ui.view.gap(i);
   let hint = null;
   let found = null;
   slides(page, [
-    slide("led", 1, {
-      items: [1, 2, 3, 4].map((n) => t(`led.s1.item.${n}`)),
+    slide("hello", 1, {
+      items: [1, 2, 3, 4].map((n) => t(`hello.s1.item.${n}`)),
       marks: () => [{ el: ui.instructions, n: 1 }, { el: ui.codePane, n: 2 }, { el: ui.sim, n: 3 }, { el: ui.levelBar, n: 4 }],
     }),
-    slide("led", 2, { show: () => ui.setLevel("advanced"), marks: () => [ui.level, ui.codePane, ui.hints] }),
-    slide("led", 3, { show: () => ui.setLevel("moderate"), marks: () => [ui.level, ui.view.line("// if the button"), ui.view.line("// set the button")] }),
-    slide("led", 4, { show: () => ui.setLevel("beginner"), marks: () => [ui.level, gap(0), gap(1), gap(2), gap(3), ui.hints] }),
-    slide("led", 5, { show: () => { hint = openHint(ui, t("led.hint.1")); }, marks: () => [hint, gap(0), gap(1)] }),
-    slide("led", 6, {
-      show: async (ctx) => { await ui.view.typeGap(0, "2", ctx); await ui.view.typeGap(1, "4", ctx); },
+    slide("hello", 2, {
+      // the levels, one after another: what each student starts with
+      show: async (ctx) => {
+        for (const level of LEVELS) {
+          ui.setLevel(level);
+          if (level !== "beginner") await ctx.pause(1700);
+        }
+      },
+      marks: () => [ui.levelBar, ui.codePane],
+    }),
+    slide("hello", 3, { marks: () => [ui.view.line("#include"), gap(0), gap(1), gap(2), ui.hints] }),
+    slide("hello", 4, { show: () => { hint = openHint(ui, t("hello.hint.1")); }, marks: () => [hint, gap(0), gap(1)] }),
+    slide("hello", 5, {
+      show: async (ctx) => { await ui.view.typeGap(0, HELLO_ANSWERS[0], ctx); await ui.view.typeGap(1, HELLO_ANSWERS[1], ctx); },
       marks: () => [gap(0), gap(1)],
     }),
-    slide("led", 7, { show: () => { hint = openHint(ui, t("led.hint.2")); }, marks: () => [hint, gap(2), gap(3)] }),
-    slide("led", 8, {
+    slide("hello", 6, {
       show: async (ctx) => {
-        await ui.view.typeGap(2, "OUTPUT", ctx);
-        await ui.view.typeGap(3, "digitalwrite", ctx);
+        await ui.view.typeGap(2, HELLO_ANSWERS[2].slice(0, -1), ctx); // the closing " is forgotten
         await press(ui.check, ctx);
-        gap(3).classList.add("wrong");
-        found = ui.view.line("(LED_PIN, HIGH)");
+        gap(2).classList.add("wrong");
+        found = ui.view.line("// line 2");
         found?.classList.add("sb-clue-line");
-        clue(ui, t("led.clue.title"), t("led.clue.text"));
+        clue(ui, t("hello.clue.title"), t("hello.clue.text"), t("hello.clue.hint"));
         ui.status.textContent = t("console.clueFound");
       },
-      marks: () => [ui.helper.querySelector("#clue"), gap(3)],
+      marks: () => [ui.helper.querySelector("#clue"), gap(2)],
     }),
-    slide("led", 9, {
+    slide("hello", 7, {
       show: async (ctx) => {
-        await ui.view.typeGap(3, "digitalWrite", ctx);
+        await ui.view.typeGap(2, HELLO_ANSWERS[2], ctx);
         found?.classList.remove("sb-clue-line");
         await press(ui.check, ctx);
         passed(ui);
         await tickAll(ui, ctx);
       },
-      marks: () => [ui.checklist, gap(3)],
+      marks: () => [ui.checklist, gap(2)],
     }),
-    slide("led", 10, {
+    slide("hello", 8, {
       show: () => { ui.helper.hidden = true; ui.sim.hidden = false; sim.play(); },
       marks: () => [ui.sim],
     }),
-    slide("led", 11, {
-      show: async (ctx) => { await upload(ui, "led", ctx); testPanel(ui, "led", "LED ON"); },
+    slide("hello", 9, { marks: () => [ui.upload] }),
+    slide("hello", 10, {
+      show: async (ctx) => {
+        await upload(ui, "hello", ctx);
+        testPanel(ui, "hello", "OLED Hello world!");
+        pointAtBin(page);
+      },
       marks: () => [ui.helper.querySelector(".sb-test-prompt")],
     }),
-  ], { onDone: next, last: t("led.s11.button") });
+  ], { onDone: next, last: t("hello.s10.button") });
 }
 
 /** The smart bin program, at the moderate level: a library, then the closed loop in code. */

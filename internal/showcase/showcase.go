@@ -21,8 +21,12 @@ import (
 // Firmware is what the showcase program calls itself (READY / PONG lines).
 const Firmware = "SMARTBIN-SHOWCASE"
 
-// Modes the bin can run. "demo" is what it does by itself.
-var Modes = []string{"demo", "led", "bin"}
+// FirmwareVersion is the showcase program these screens need (firmware/smartbin_showcase). An older one (version 1
+// had a button and an LED, not the OLED screen) is treated like no program: it needs the new one put on.
+const FirmwareVersion = "2"
+
+// Modes the bin can run. "demo" is what it does by itself; "hello" writes Hello world! on its OLED screen.
+var Modes = []string{"demo", "hello", "bin"}
 
 // Event is one line from the bin (or a change in the link), for the page.
 type Event struct {
@@ -37,12 +41,14 @@ type Status struct {
 	Port      string `json:"port,omitempty"` // /dev/ttyACM0 or COM3
 	Firmware  bool   `json:"firmware"`       // it answered as the showcase program
 	// NoFirmware: a board answers on the port, but not as the showcase program (it needs the program put on it).
-	NoFirmware bool   `json:"no_firmware,omitempty"`
-	Version    string `json:"version,omitempty"` // the showcase program's version
-	Mode       string `json:"mode,omitempty"`    // demo | led | bin, as the bin last said
-	Fake       bool   `json:"fake,omitempty"`    // a pretend bin
-	Problem    string `json:"problem,omitempty"` // why it isn't connected, in plain words
-	LastLine   string `json:"last_line,omitempty"`
+	NoFirmware bool `json:"no_firmware,omitempty"`
+	// OldFirmware: it runs an older showcase program (NoFirmware is set too: the new one needs putting on).
+	OldFirmware bool   `json:"old_firmware,omitempty"`
+	Version     string `json:"version,omitempty"` // the showcase program's version
+	Mode        string `json:"mode,omitempty"`    // demo | hello | bin, as the bin last said
+	Fake        bool   `json:"fake,omitempty"`    // a pretend bin
+	Problem     string `json:"problem,omitempty"` // why it isn't connected, in plain words
+	LastLine    string `json:"last_line,omitempty"`
 	// Putting the showcase program on the bin (the Windows app does it itself): what it is doing now, or why it
 	// didn't work. Both empty: nothing is happening.
 	FlashStep  string `json:"flash_step,omitempty"`
@@ -110,7 +116,7 @@ func New(o Options) *Bin {
 	}
 	if o.Port == "fake" {
 		b.fake = newFake(b)
-		b.status = Status{Connected: true, Port: "fake", Firmware: true, Version: "1", Mode: "demo", Fake: true}
+		b.status = Status{Connected: true, Port: "fake", Firmware: true, Version: FirmwareVersion, Mode: "demo", Fake: true}
 	} else {
 		b.status = Status{Problem: "Looking for the bin's Arduino..."}
 	}
@@ -202,7 +208,7 @@ func (b *Bin) setStatus(f func(*Status)) {
 // ErrNotConnected is returned when there is no bin to talk to.
 var ErrNotConnected = errors.New("the bin's Arduino isn't connected")
 
-// SetMode tells the bin which program to run: "demo", "led" or "bin".
+// SetMode tells the bin which program to run: "demo", "hello" or "bin".
 func (b *Bin) SetMode(mode string) error {
 	mode = strings.ToLower(strings.TrimSpace(mode))
 	ok := false
@@ -210,7 +216,7 @@ func (b *Bin) SetMode(mode string) error {
 		ok = ok || m == mode
 	}
 	if !ok {
-		return errors.New("the mode should be demo, led or bin")
+		return errors.New("the mode should be demo, hello or bin")
 	}
 	return b.send("MODE " + strings.ToUpper(mode))
 }
@@ -330,7 +336,7 @@ func (b *Bin) serve(ctx context.Context, path string, p Port, others bool) bool 
 		t := time.NewTicker(b.pingEvery)
 		defer t.Stop()
 		for tries := 1; ; tries++ {
-			if b.Status().Firmware {
+			if st := b.Status(); st.Firmware || st.OldFirmware {
 				return
 			}
 			if tries == 5 {
@@ -387,9 +393,13 @@ func (b *Bin) heard(line string) {
 	b.status.LastLine = line
 	changed := false
 	switch {
+	case (f[0] == "READY" || f[0] == "PONG") && len(f) >= 3 && f[1] == Firmware && f[2] != FirmwareVersion:
+		changed = !b.status.OldFirmware
+		b.status.Firmware, b.status.NoFirmware, b.status.OldFirmware, b.status.Version = false, true, true, f[2]
+		b.status.Problem = "The bin's Arduino has an older showcase program (version " + f[2] + "). Put the new one on it. " + b.hint
 	case (f[0] == "READY" || f[0] == "PONG") && len(f) >= 3 && f[1] == Firmware:
 		changed = !b.status.Firmware
-		b.status.Firmware, b.status.NoFirmware, b.status.Version, b.status.Problem = true, false, f[2], ""
+		b.status.Firmware, b.status.NoFirmware, b.status.OldFirmware, b.status.Version, b.status.Problem = true, false, false, f[2], ""
 		if len(f) >= 5 && f[3] == "MODE" {
 			b.status.Mode = strings.ToLower(f[4])
 		}

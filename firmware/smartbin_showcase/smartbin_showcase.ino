@@ -1,44 +1,52 @@
 // Smart Bin showcase program (Circuit Pathways). It lives on the showcase bin's Arduino Uno all the time.
 //
-// The showcase screens on the Raspberry Pi don't really upload code: they tell this program, over the USB cable,
-// which test to run, so there's no waiting for a compile and an upload. It understands one line at a time
-// (115200 baud):
+// The showcase screens on the Raspberry Pi (or the Windows laptop) don't really upload code: they tell this program,
+// over the USB cable, which test to run, so there's no waiting for a compile and an upload. It understands one line
+// at a time (115200 baud):
 //
-//   MODE DEMO   the bin by itself: a hand opens the lid (it closes 3 seconds after the hand goes), and the button
-//               opens or closes it. The LED is on while the lid is open. This is what it does when it starts.
-//   MODE LED    the "push-button and LED" program: the LED is on while the button is held down
+//   MODE DEMO   the bin by itself: a hand opens the lid, and it closes 3 seconds after the hand goes. The OLED
+//               screen (beside the bin, on the shield) invites people to wave at the bin, and thanks them. This is what it does when it starts.
+//   MODE HELLO  the "Hello world" program: the OLED screen writes Hello world! one letter at a time
 //   MODE BIN    the "ultrasonic bin" program: a hand opens the lid, and it closes 3 seconds later
 //   PING        it answers with its name, version and mode
 //
-// It tells the Pi what happens: READY / PONG ..., MODE ..., BUTTON DOWN|UP, LED ON|OFF, LID OPEN|CLOSED and, in the
-// bin test, DIST <cm> twice a second. If the Pi says nothing for 10 minutes during a test, it goes back to the demo.
+// It tells the Pi what happens: READY / PONG ..., MODE ..., LID OPEN|CLOSED, OLED <the words on the screen>,
+// OLED MISSING (the screen didn't answer) and, in the bin test, DIST <cm> twice a second. If the Pi says nothing for
+// 10 minutes during a test, it goes back to the demo.
 //
-// Wiring (Grove Base Shield on an Arduino Uno): Ultrasonic Ranger D7, lid servo D5, button D2, LED D4.
-// Change the numbers below if your bin is wired differently.
+// Wiring (Grove Base Shield on an Arduino Uno): Ultrasonic Ranger D7, lid servo D5, OLED screen (Grove OLED 0.96")
+// in any I2C port. Change the numbers below if your bin is wired differently.
+// It needs the Adafruit SSD1306 and Adafruit GFX libraries (Circuit Pathways' board tools install them).
 
 #include <Servo.h>
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
 
 const int RANGER_PIN = 7;   // Grove Ultrasonic Ranger, port D7
 const int SERVO_PIN = 5;    // Grove servo (the lid), port D5
-const int BUTTON_PIN = 2;   // Grove button, port D2
-const int LED_PIN = 4;      // Grove LED, port D4
+const int OLED_ADDRESS = 0x3C;   // the Grove OLED's I2C address
 
 const int OPEN_ANGLE = 0;          // the lid's angles: try them on your bin
 const int CLOSED_ANGLE = 90;
 const int HAND_CM = 15;            // closer than this is a hand
 const unsigned long OPEN_MS = 3000;        // the lid closes this long after the hand goes
+const unsigned long LETTER_MS = 140;       // Hello world! is written one letter at a time, this far apart
 const unsigned long QUIET_MS = 600000UL;   // 10 minutes with no word from the Pi during a test: back to the demo
 
 const int MODE_DEMO = 0;
-const int MODE_LED = 1;
+const int MODE_HELLO = 1;
 const int MODE_BIN = 2;
 
+const char HELLO[] = "Hello\nworld!";   // two lines: at size 2 a letter is 12 dots wide, and the screen is 128
+
 Servo lid;
+Adafruit_SSD1306 oled(128, 64);
+bool oledFound = false;
 int mode = MODE_DEMO;
 bool lidOpen = false;
-bool heldOpen = false;        // the button opened it (it stays open until the button is pressed again)
-bool ledOn = false;
-bool buttonDown = false;
+int letters = -1;             // in the Hello test: how many letters are on the screen (-1: not started)
+unsigned long letterAt = 0;
 unsigned long handSeenAt = 0;
 unsigned long lastMeasure = 0;
 unsigned long lastDistReport = 0;
@@ -60,45 +68,73 @@ long readCm(int pin) {
   return us / 58;
 }
 
-void setLed(bool on) {
-  if (on == ledOn) return;
-  ledOn = on;
-  digitalWrite(LED_PIN, on ? HIGH : LOW);
-  Serial.println(on ? "LED ON" : "LED OFF");
+// The demo's screen: a big word and a small line under it.
+void demoScreen(bool thanks) {
+  if (!oledFound) return;
+  oled.clearDisplay();
+  oled.setTextColor(SSD1306_WHITE);
+  oled.setTextSize(2);
+  oled.setCursor(0, 8);
+  if (thanks) {
+    oled.println(F("Thank you!"));
+    oled.setTextSize(1);
+    oled.setCursor(0, 40);
+    oled.println(F("Closing in 3 seconds"));
+  } else {
+    oled.println(F("Smart bin"));
+    oled.setTextSize(1);
+    oled.setCursor(0, 40);
+    oled.println(F("Wave at the bin!"));
+  }
+  oled.display();
+  Serial.println(thanks ? F("OLED Thank you!") : F("OLED Smart bin"));
+}
+
+void blankScreen() {
+  if (!oledFound) return;
+  oled.clearDisplay();
+  oled.display();
 }
 
 void setLid(bool open) {
   if (open == lidOpen) return;
   lidOpen = open;
   lid.write(open ? OPEN_ANGLE : CLOSED_ANGLE);
-  Serial.println(open ? "LID OPEN" : "LID CLOSED");
+  Serial.println(open ? F("LID OPEN") : F("LID CLOSED"));
+  if (mode == MODE_DEMO) demoScreen(open);
 }
 
 void printMode() {
-  if (mode == MODE_LED) Serial.println("MODE LED");
-  else if (mode == MODE_BIN) Serial.println("MODE BIN");
-  else Serial.println("MODE DEMO");
+  if (mode == MODE_HELLO) Serial.println(F("MODE HELLO"));
+  else if (mode == MODE_BIN) Serial.println(F("MODE BIN"));
+  else Serial.println(F("MODE DEMO"));
 }
 
 void startMode(int m) {
-  mode = m;
-  heldOpen = false;
+  mode = MODE_DEMO;   // (so closing the lid below doesn't draw the demo's thank-you)
   setLid(false);
-  setLed(false);
+  mode = m;
+  letters = -1;
   printMode();
+  if (m == MODE_DEMO) demoScreen(false);
+  else blankScreen();   // the student's program starts with a clean screen
+  if (m == MODE_HELLO) {
+    if (oledFound) letterAt = millis() + 400;
+    else Serial.println(F("OLED MISSING"));
+  }
 }
 
 void command() {
   line[lineLength] = 0;
   lastWord = millis();
   if (strcmp(line, "MODE DEMO") == 0) startMode(MODE_DEMO);
-  else if (strcmp(line, "MODE LED") == 0) startMode(MODE_LED);
+  else if (strcmp(line, "MODE HELLO") == 0) startMode(MODE_HELLO);
   else if (strcmp(line, "MODE BIN") == 0) startMode(MODE_BIN);
   else if (strcmp(line, "PING") == 0) {
-    Serial.print("PONG SMARTBIN-SHOWCASE 1 ");
+    Serial.print(F("PONG SMARTBIN-SHOWCASE 2 "));
     printMode();
   } else if (lineLength > 0) {
-    Serial.println("ERROR UNKNOWN");
+    Serial.println(F("ERROR UNKNOWN"));
   }
   lineLength = 0;
 }
@@ -115,64 +151,58 @@ void readSerial() {
   }
 }
 
+// The Hello test: one more letter of Hello world! on the screen.
+void nextLetter(unsigned long now) {
+  if (letters >= (int)strlen(HELLO) || now < letterAt) return;
+  letters++;
+  letterAt = now + LETTER_MS;
+  oled.clearDisplay();
+  oled.setTextColor(SSD1306_WHITE);
+  oled.setTextSize(2);
+  oled.setCursor(0, 16);
+  for (int i = 0; i < letters; i++) oled.print(HELLO[i]);
+  oled.display();
+  if (letters == (int)strlen(HELLO)) Serial.println(F("OLED Hello world!"));
+}
+
 void setup() {
   Serial.begin(115200);
-  pinMode(BUTTON_PIN, INPUT);
-  pinMode(LED_PIN, OUTPUT);
   lid.attach(SERVO_PIN);
   lid.write(CLOSED_ANGLE);
-  digitalWrite(LED_PIN, LOW);
-  Serial.println("READY SMARTBIN-SHOWCASE 1");
+  if (oled.begin(SSD1306_SWITCHCAPVCC, OLED_ADDRESS)) {
+    Wire.beginTransmission(OLED_ADDRESS);   // is a screen really there?
+    oledFound = Wire.endTransmission() == 0;
+  }
+  Serial.println(F("READY SMARTBIN-SHOWCASE 2"));
+  if (oledFound) demoScreen(false);
+  else Serial.println(F("OLED MISSING"));
 }
 
 void loop() {
   readSerial();
   unsigned long now = millis();
 
-  // the button: say when it goes down or up
-  bool pressed = digitalRead(BUTTON_PIN) == HIGH;
-  bool justPressed = pressed && !buttonDown;
-  if (pressed != buttonDown) {
-    buttonDown = pressed;
-    Serial.println(pressed ? "BUTTON DOWN" : "BUTTON UP");
-  }
-
   // the ranger: about ten times a second, in the demo and the bin test
   bool hand = false;
-  if (mode != MODE_LED && now - lastMeasure >= 100) {
+  if (mode != MODE_HELLO && now - lastMeasure >= 100) {
     lastMeasure = now;
     lastCm = readCm(RANGER_PIN);
     if (lastCm > 0 && lastCm < HAND_CM) handSeenAt = now;
   }
   if (handSeenAt > 0 && now - handSeenAt < 150) hand = true;
 
-  if (mode == MODE_LED) {
-    // the push-button and LED program
-    setLed(pressed);
-  } else if (mode == MODE_BIN) {
-    // the ultrasonic bin program
+  if (mode == MODE_HELLO) {
+    // the Hello world program: the lid stays shut
+    if (oledFound) nextLetter(now);
+  } else {
+    // the demo and the ultrasonic bin program: a hand opens the lid; it closes 3 seconds after the hand goes
     if (hand) setLid(true);
     else if (lidOpen && now - handSeenAt >= OPEN_MS) setLid(false);
-    setLed(lidOpen);
-    if (now - lastDistReport >= 500) {
+    if (mode == MODE_BIN && now - lastDistReport >= 500) {
       lastDistReport = now;
-      Serial.print("DIST ");
+      Serial.print(F("DIST "));
       Serial.println(lastCm);
     }
-  } else {
-    // the demo: a hand opens it; the button opens or closes it
-    if (justPressed) {
-      if (lidOpen) {
-        heldOpen = false;
-        setLid(false);
-      } else {
-        heldOpen = true;
-        setLid(true);
-      }
-    }
-    if (hand) setLid(true);
-    else if (lidOpen && !heldOpen && now - handSeenAt >= OPEN_MS) setLid(false);
-    setLed(lidOpen);
   }
 
   // a test with no word from the Pi for a long time: back to the demo
