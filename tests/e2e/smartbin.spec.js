@@ -187,6 +187,41 @@ test("the smart bin program: a missing library and its clue, #include, the close
   expect(problems).toEqual([]);
 });
 
+test("with no bin at all, the tours carry on as normal: the same steps and values, a 'not connected' chip, and nobody asked to check anything", async ({ page }) => {
+  test.setTimeout(120_000);
+  const problems = watch(page);
+  // the program on this computer can't see the bin: its link says so
+  const off = { connected: false, firmware: false, problem: "The bin's Arduino isn't plugged in (no USB serial port found)." };
+  await page.route("**/api/showcase/status", (r) => r.fulfill({ json: off }));
+  await page.route("**/api/showcase/events", (r) => r.fulfill({
+    status: 200, headers: { "Content-Type": "text/event-stream" }, body: `data: ${JSON.stringify({ type: "status", status: off })}\n\n`,
+  }));
+  const goTo = async (want) => {
+    for (let i = 0; i < 20 && (await title(page).textContent()) !== want; i++) {
+      await page.waitForTimeout(300);
+      await page.locator("#guide-next").click();
+    }
+    await expect(title(page)).toHaveText(want);
+  };
+  await page.goto("/smartbin/#/hello");
+  await expect(page.locator("#bin-chip")).toHaveText("Bin not connected");
+  await goTo("Now look at the screen!");
+  await expect(page.locator("#console-status")).toContainText("Uploaded! Here's what it does.");
+  await expect(page.locator(".sb-test legend")).toHaveText("Here's what happens");
+  await expect(page.locator("#live-screen")).toHaveText("Hello world!", { timeout: 6_000 });
+  await expect(page.locator(".sb-test-result")).toContainText("Hello world! on the screen");
+  await expect(page.locator("#point-at-bin")).toHaveCount(0); // no real screen to look at
+  await expect(page.locator(".sb-test .note.safety")).toHaveCount(0);
+  await page.goto("/smartbin/#/bin");
+  await goTo("Your turn: wave at the bin");
+  await expect(page.locator("#live-dist")).toHaveText("8 cm", { timeout: 6_000 });
+  await expect(page.locator("#live-lid")).toHaveText("open");
+  await expect(page.locator("#live-lid")).toHaveText("closed", { timeout: 9_000 });
+  await expect(page.locator(".sb-test-result")).toContainText("closes by itself");
+  await expect(page.locator(".sb-test .note.safety")).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
 test("Finish, from the middle of a tour, goes back to the screensaver and the bin's demo", async ({ page, request }) => {
   await page.goto("/smartbin/#/led"); // (an older link: it goes to Hello world)
   await expect(page).toHaveURL(/#\/hello$/);
