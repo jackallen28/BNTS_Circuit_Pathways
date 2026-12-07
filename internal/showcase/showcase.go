@@ -22,8 +22,9 @@ import (
 const Firmware = "SMARTBIN-SHOWCASE"
 
 // FirmwareVersion is the showcase program these screens need (firmware/smartbin_showcase). An older one (version 1
-// had a button and an LED, not the OLED screen) is treated like no program: it needs the new one put on.
-const FirmwareVersion = "2"
+// had a button and an LED, not the OLED screen; version 2 didn't report the switch) is treated like no program: it
+// needs the new one put on.
+const FirmwareVersion = "3"
 
 // Modes the bin can run. "demo" is what it does by itself; "hello" writes Hello world! on its OLED screen.
 var Modes = []string{"demo", "hello", "bin"}

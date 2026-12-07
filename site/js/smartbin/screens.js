@@ -37,6 +37,8 @@ export async function screensaver(root, { begin }) {
     if (!lidNote.isConnected) return stop();
     if (e.line === "LID OPEN") lidNote.textContent = t("saver.lidOpen");
     if (e.line === "LID CLOSED") lidNote.textContent = "";
+    if (e.line === "SWITCH PRESSED") lidNote.textContent = t("saver.switchOn"); // (so the wiring can be checked)
+    if (e.line === "SWITCH RELEASED" && lidNote.textContent === t("saver.switchOn")) lidNote.textContent = "";
     if (e.type === "status") showSetup(st);
   });
   root.querySelector("#begin")?.focus();

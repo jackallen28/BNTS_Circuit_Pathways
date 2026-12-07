@@ -18,8 +18,8 @@ const screens = (r) => r.events.filter((e) => e.type === "display_text").map((e)
 
 test("it starts as the demo and says so, with a welcome on the screen", () => {
   const r = run(SKETCH, { ms: 400, events: [pulse(0, FAR), say(200, "PING")] });
-  assert.equal(lines(r)[0], "READY SMARTBIN-SHOWCASE 2");
-  assert.ok(lines(r).includes("PONG SMARTBIN-SHOWCASE 2 MODE DEMO"));
+  assert.equal(lines(r)[0], "READY SMARTBIN-SHOWCASE 3");
+  assert.ok(lines(r).includes("PONG SMARTBIN-SHOWCASE 3 MODE DEMO"));
   assert.ok(lines(r).includes("OLED Smart bin"), lines(r).join(" | "));
   assert.ok(!lines(r).includes("OLED MISSING"));
   assert.match(screens(r)[0], /Smart bin\s+Wave at the bin!/);
@@ -50,6 +50,16 @@ test("MODE HELLO: the screen writes Hello world! one letter at a time, and the s
   const done = r.events.find((e) => e.type === "display_text" && e.text.replace(/\s+/g, " ") === "Hello world!");
   assert.ok(done.text.split("\n").every((l) => l.trim().length <= 10), "each line fits the screen (10 letters at size 2)");
   assert.ok(done.t < 100 + 400 + 13 * 140 + 300, `finished at ${done.t} ms`);
+});
+
+test("the switch on D2 (to GND, with the pin's own pull-up) is reported once it settles, and moves nothing", () => {
+  const sw = (at, v) => ({ at_ms: at, set: { digital: { 2: v } } });
+  // pressed = LOW; a little bounce at first
+  const r = run(SKETCH, { ms: 1200, events: [pulse(0, FAR), sw(0, 1), sw(300, 0), sw(305, 1), sw(310, 0), sw(800, 1)] });
+  const l = lines(r);
+  assert.deepEqual(l.filter((x) => x.startsWith("SWITCH")), ["SWITCH PRESSED", "SWITCH RELEASED"]);
+  assert.ok(!l.includes("LID OPEN"), "the switch doesn't open the lid");
+  assert.match(SKETCH, /pinMode\(SWITCH_PIN, INPUT_PULLUP\)/);
 });
 
 test("MODE BIN: a hand opens the lid, it closes by itself, and the distance is reported", () => {

@@ -11,11 +11,13 @@
 //   PING        it answers with its name, version and mode
 //
 // It tells the Pi what happens: READY / PONG ..., MODE ..., LID OPEN|CLOSED, OLED <the words on the screen>,
-// OLED MISSING (the screen didn't answer) and, in the bin test, DIST <cm> twice a second. If the Pi says nothing for
+// OLED MISSING (the screen didn't answer), SWITCH PRESSED|RELEASED and, in the bin test, DIST <cm> twice a second. If the Pi says nothing for
 // 10 minutes during a test, it goes back to the demo.
 //
 // Wiring (Grove Base Shield on an Arduino Uno): Ultrasonic Ranger D7, lid servo D5, OLED screen (Grove OLED 0.96")
-// in any I2C port. Change the numbers below if your bin is wired differently.
+// in any I2C port, and a switch between D2 and GND (no resistor: the pin's own pull-up is used, so it reads LOW when
+// pressed). The switch is only reported for now: it doesn't move anything. Change the numbers below if your bin is
+// wired differently.
 // It needs the Adafruit SSD1306 and Adafruit GFX libraries (Circuit Pathways' board tools install them).
 
 #include <Servo.h>
@@ -25,6 +27,7 @@
 
 const int RANGER_PIN = 7;   // Grove Ultrasonic Ranger, port D7
 const int SERVO_PIN = 5;    // Grove servo (the lid), port D5
+const int SWITCH_PIN = 2;   // a switch to GND, port D2 (yellow wire to the switch, black to its other side)
 const int OLED_ADDRESS = 0x3C;   // the Grove OLED's I2C address
 
 const int OPEN_ANGLE = 0;          // the lid's angles: try them on your bin
@@ -52,6 +55,8 @@ unsigned long lastMeasure = 0;
 unsigned long lastDistReport = 0;
 unsigned long lastWord = 0;
 long lastCm = 0;
+bool switchDown = false;
+unsigned long switchChangedAt = 0;   // (a switch bounces for a few milliseconds: a change counts once it has settled)
 char line[24];
 int lineLength = 0;
 
@@ -131,7 +136,7 @@ void command() {
   else if (strcmp(line, "MODE HELLO") == 0) startMode(MODE_HELLO);
   else if (strcmp(line, "MODE BIN") == 0) startMode(MODE_BIN);
   else if (strcmp(line, "PING") == 0) {
-    Serial.print(F("PONG SMARTBIN-SHOWCASE 2 "));
+    Serial.print(F("PONG SMARTBIN-SHOWCASE 3 "));
     printMode();
   } else if (lineLength > 0) {
     Serial.println(F("ERROR UNKNOWN"));
@@ -169,11 +174,12 @@ void setup() {
   Serial.begin(115200);
   lid.attach(SERVO_PIN);
   lid.write(CLOSED_ANGLE);
+  pinMode(SWITCH_PIN, INPUT_PULLUP);   // the pin's own pull-up: HIGH until the switch connects it to GND
   if (oled.begin(SSD1306_SWITCHCAPVCC, OLED_ADDRESS)) {
     Wire.beginTransmission(OLED_ADDRESS);   // is a screen really there?
     oledFound = Wire.endTransmission() == 0;
   }
-  Serial.println(F("READY SMARTBIN-SHOWCASE 2"));
+  Serial.println(F("READY SMARTBIN-SHOWCASE 3"));
   if (oledFound) demoScreen(false);
   else Serial.println(F("OLED MISSING"));
 }
@@ -181,6 +187,15 @@ void setup() {
 void loop() {
   readSerial();
   unsigned long now = millis();
+
+  // the switch: say when it is pressed or let go (only once it has stopped bouncing)
+  bool down = digitalRead(SWITCH_PIN) == LOW;
+  if (down == switchDown) {
+    switchChangedAt = now;
+  } else if (now - switchChangedAt >= 30) {
+    switchDown = down;
+    Serial.println(down ? F("SWITCH PRESSED") : F("SWITCH RELEASED"));
+  }
 
   // the ranger: about ten times a second, in the demo and the bin test
   bool hand = false;

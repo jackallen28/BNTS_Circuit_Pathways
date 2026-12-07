@@ -61,9 +61,9 @@ func TestSerialLink(t *testing.T) {
 	if got := readLine(); got != "PING" {
 		t.Fatalf("first it asks who the board is, got %q", got)
 	}
-	fmt.Fprint(arduino, "READY SMARTBIN-SHOWCASE 2\r\n")
-	next(t, ch, line("READY SMARTBIN-SHOWCASE 2"))
-	if st := b.Status(); !st.Connected || !st.Firmware || st.Version != "2" || st.Mode != "demo" || st.Port != path {
+	fmt.Fprint(arduino, "READY SMARTBIN-SHOWCASE 3\r\n")
+	next(t, ch, line("READY SMARTBIN-SHOWCASE 3"))
+	if st := b.Status(); !st.Connected || !st.Firmware || st.Version != "3" || st.Mode != "demo" || st.Port != path {
 		t.Fatalf("status: %+v", st)
 	}
 	if err := b.SetMode("bin"); err != nil {

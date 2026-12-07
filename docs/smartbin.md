@@ -98,6 +98,7 @@ With the package instead: write `CP_EDITION=smartbin` into `/etc/default/circuit
 | Grove Ultrasonic Ranger | D7 |
 | Grove servo (the lid) | D5 |
 | Grove OLED screen 0.96" (SSD1306 or SSD1315, address 0x3C) | any I2C port |
+| A switch (such as the lid's micro limit switch: its C and NO legs) | D2 to GND: the yellow and black wires of the D2 port. No resistor: the pin's own pull-up is on, so it reads LOW when pressed. It is only reported for now (`SWITCH PRESSED`/`RELEASED`, and the screensaver says *The switch is pressed.*): it moves nothing. |
 
 The lid is **open at 0°** and **closed at 90°**, and a hand is anything **closer than 15 cm**. Try these on the real bin: they are at the top
 of `firmware/smartbin_showcase/smartbin_showcase.ino` (change them there, then `sudo circuitpathways showcase flash`). The program needs the
@@ -108,9 +109,9 @@ change the numbers the screens show too (the programs in `site/js/smartbin/conso
 ## How the Pi and the bin talk
 
 One line at a time over USB serial, at 115200 baud. The Pi sends `MODE DEMO`, `MODE HELLO`, `MODE BIN` or `PING`. The bin says
-`READY SMARTBIN-SHOWCASE 2` when it starts, then `MODE ...`, `LID OPEN|CLOSED`, `OLED <the words on its screen>` (`OLED Hello world!` when
-the Hello test has finished writing), `OLED MISSING` if the screen doesn't answer and, in the bin test, `DIST <cm>` twice a second.
-A bin with the older program (`SMARTBIN-SHOWCASE 1`: a button and an LED, no screen) is treated as needing the program: the laptop app
+`READY SMARTBIN-SHOWCASE 3` when it starts, then `MODE ...`, `LID OPEN|CLOSED`, `OLED <the words on its screen>` (`OLED Hello world!` when
+the Hello test has finished writing), `OLED MISSING` if the screen doesn't answer, `SWITCH PRESSED|RELEASED` and, in the bin test, `DIST <cm>` twice a second.
+A bin with an older program (`SMARTBIN-SHOWCASE 1`: a button and an LED, no screen; `2`: no switch) is treated as needing the program: the laptop app
 offers to put the new one on, and on a Pi the problem says to run `showcase flash`. If the Pi says nothing for 10 minutes during a test, the bin goes back to its demo by itself.
 
 The Go program finds the Arduino (`/dev/serial/by-id/*Arduino*`, then `/dev/ttyACM*`, `/dev/ttyUSB*`; or `-bin PORT` / `CP_BIN_PORT`), and

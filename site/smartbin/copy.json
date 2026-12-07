@@ -8,6 +8,7 @@
         { "id": "saver.subtitle", "where": "Subtitle", "text": "Ultrasonic Smart Bin Project" },
         { "id": "saver.lead", "where": "Line under the subtitle", "text": "Say hello to our smart bin! Wave your hand over it and watch the lid pop open. When you're ready, press Begin to see how students learn to program it, one step at a time." },
         { "id": "saver.lidOpen", "where": "Shown while the real bin's lid is open", "text": "There it goes! The lid closes again a few seconds after your hand moves away." },
+        { "id": "saver.switchOn", "where": "Shown while the switch on the bin (D2) is pressed", "text": "The switch is pressed." },
         { "id": "saver.begin", "where": "Button", "text": "Begin" },
         { "id": "saver.school", "where": "Under the logo", "text": "Banyule Nillumbik Tech School" },
         { "id": "saver.setup.unplugged", "where": "Laptop app: note when the bin isn't plugged in", "text": "We can't see the bin yet. Plug its USB cable into this laptop and it will show up here." },
