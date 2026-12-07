@@ -47,6 +47,14 @@ Results (parameters are **assumptions**, listed in the results file):
 * With the switch only closing at the flat stop, the lid is held at −2° / −3°, which the
   old 0° limit could not do.
 
+## Soak test (`validation/stress.py`, `results/stress-simulation.txt`)
+
+100 random mechanisms x 50 random power cuts, twice (factory push, and push tuned per mechanism): about 81 simulated hours, 10,000 boots,
+about 215,000 Open requests, random hand waves, switch glitches, push changes and flash-write failures. **0 safety violations, 0 faults.**
+Safety rules checked every millisecond are listed in `validation/stress_sim.cpp`. Same caveat: the mechanism is modelled. On slow servos close
+to the stop the contact command is read a few degrees deep (saved HOME varies about +/-3 degrees); tuning the push absorbs the constant part.
+The same test on the real bin: `docs/HARDWARE_STRESS_TEST.md`.
+
 ## Added test coverage (9 controller, 3 browser)
 
 14-bit PWM and 500–2500 µs range; distinct pulse for every degree and a constant-size

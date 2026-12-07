@@ -1,0 +1,30 @@
+# Soak / stress simulation (software model with assumed mechanics; NOT hardware)
+# Regenerate: python3 validation/stress.py esp32_smart_bin/esp32_smart_bin.ino --mechanisms 100 --boots 50 --seed 11 [--tuned]
+# Random power cuts mid-motion (lid may sag flat or stay), 100-500 ms hand waves, switch glitches 1-6 ms, burst Open spamming,
+# push changes 0-15, flash-write failure windows. Checked each ms: servo range, opening only after verified HOME, no opening beyond HOME+90,
+# stuck switch never driven past HOME+25, never 'closed' with switch released, no state stuck >40 s, saved HOME in range.
+
+sketch: esp32_smart_bin/esp32_smart_bin.ino
+100 mechanisms x 50 power cycles = 5000 boots, 40.2 h simulated
+  105071 Open requests (with bursts), 10122 hand waves, 4347 push changes, switch glitches + flash-write failures throughout
+  9062 complete closes
+  safety violations : 0  (mechanisms affected: 0)
+  motor-stopped faults: 0 in 0 mechanisms
+  servo command range used: -4 .. 157   (allowed -4 .. 189)
+  saved HOME spread within a mechanism (max-min over all boots): 12 deg
+  boots that took >8 s to reach the first opening: 0
+  worst 'lid above flat when closed': 10.6 deg
+
+sketch: esp32_smart_bin/esp32_smart_bin.ino  (push tuned per mechanism)
+100 mechanisms x 50 power cycles = 5000 boots, 41.0 h simulated
+  110102 Open requests (with bursts), 10009 hand waves, 4219 push changes, switch glitches + flash-write failures throughout
+  8958 complete closes
+  safety violations : 0  (mechanisms affected: 0)
+  motor-stopped faults: 0 in 0 mechanisms
+  servo command range used: -4 .. 155   (allowed -4 .. 189)
+  saved HOME spread within a mechanism (max-min over all boots): 13 deg
+  boots that took >8 s to reach the first opening: 0
+  worst 'lid above flat when closed': 10.8 deg
+
+Observation: on slow servos close to the stop (e.g. 87 ms lag, 1.6 deg gap) the contact command is read up to a few degrees deep because the
+command runs ahead of the shaft; saved HOME then varies about +/-3 deg boot to boot. Tuning the closing push by eye absorbs the constant part.
