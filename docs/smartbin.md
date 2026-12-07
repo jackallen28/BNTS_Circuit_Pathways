@@ -98,23 +98,28 @@ With the package instead: write `CP_EDITION=smartbin` into `/etc/default/circuit
 |---|---|
 | Grove Ultrasonic Ranger | D7 |
 | Grove servo (the lid) | D5 |
-| Grove OLED screen 0.96" (SSD1306 or SSD1315, address 0x3C) | any I2C port |
-| A switch (such as the lid's micro limit switch: its C and NO legs) | D2 to GND: the yellow and black wires of the D2 port. No resistor: the pin's own pull-up is on, so it reads LOW when pressed. It is only reported for now (`SWITCH PRESSED`/`RELEASED`, and the screensaver says *The switch is pressed.*): it moves nothing. |
+| Grove OLED screen 1.12" V2.0 (SH1107, 128×128, address 0x3C); or the 0.96" (SSD1306/SSD1315): set `SCREEN_112 = false` | any I2C port |
+| The lid switch (a micro limit switch in the lid: its C and NO legs) | D2 to GND: the yellow and black wires of the D2 port. No resistor: the pin's own pull-up is on, so it reads LOW when pressed. Pressed means the lid is shut ("home"). |
 
-The lid is **open at 0°** and **closed at 90°**, and a hand is anything **closer than 15 cm**. Try these on the real bin: they are at the top
+**How the lid moves.** The switch in the lid is home. If the switch is pressed when the Arduino starts, the lid is shut and the servo is
+left alone (`HOME CLOSED`); if not, the lid is closed slowly until it is. Opening turns the servo **up 90°** from where the switch was pressed.
+Closing turns it back down 1° at a time and keeps going until the switch is pressed (`HOME <angle>`: it learns that angle for next time);
+then the servo lets go after 0.3 s, so it doesn't buzz or strain. If it reaches 0° with no press, it stops and says `HOME FAILED`. A hand
+while it is closing opens it again. If the servo is mounted the other way round, set `OPEN_DIRECTION = -1`. A hand is anything
+**closer than 15 cm**. These are at the top
 of `firmware/smartbin_showcase/smartbin_showcase.ino` (change them there, run `tools/build_showcase_hex.sh`, rebuild, then
 `sudo circuitpathways showcase flash`; in the laptop app, edit the `.ino` beside the EXE and press *Put the program on*). The program needs the
-Adafruit SSD1306 and GFX libraries: the board tools install them. It says `READY` before it starts the screen, and gives the screen's I2C wires a 25 ms time limit (`Wire.setWireTimeout`), so a
-missing or loose screen can't stop it starting (it says `OLED MISSING` instead). On an Uno it uses 54% of the program memory and, with the screen's 1 KB
+Adafruit SSD1306 and GFX libraries (the board tools install them): they draw the picture, and for the 1.12" screen the program sends it to the SH1107 chip itself, in the middle 64 lines (the SSD1306 library's own commands show fuzz on it). If the words are back to front or upside down, set `SCREEN_FLIP = true`. It says `READY` before it starts the screen, and gives the screen's I2C wires a 25 ms time limit (`Wire.setWireTimeout`), so a
+missing or loose screen can't stop it starting (it says `OLED MISSING` instead). On an Uno it uses 58% of the program memory and, with the screen's 1 KB
 picture, about 1.7 KB of the 2 KB of RAM (it compiles with the real compiler; it hasn't run on a real Uno yet). If you change a port,
 change the numbers the screens show too (the programs in `site/js/smartbin/console.js`, the words in `site/smartbin/copy.json`).
 
 ## How the Pi and the bin talk
 
 One line at a time over USB serial, at 115200 baud. The Pi sends `MODE DEMO`, `MODE HELLO`, `MODE BIN` or `PING`. The bin says
-`READY SMARTBIN-SHOWCASE 3` when it starts, then `MODE ...`, `LID OPEN|CLOSED`, `OLED <the words on its screen>` (`OLED Hello world!` when
-the Hello test has finished writing), `OLED MISSING` if the screen doesn't answer, `SWITCH PRESSED|RELEASED` and, in the bin test, `DIST <cm>` twice a second.
-A bin with an older program (`SMARTBIN-SHOWCASE 1`: a button and an LED, no screen; `2`: no switch) is treated as needing the program: the laptop app
+`READY SMARTBIN-SHOWCASE 4` when it starts, then `MODE ...`, `LID OPEN|CLOSED`, `OLED <the words on its screen>` (`OLED Hello world!` when
+the Hello test has finished writing), `OLED MISSING` if the screen doesn't answer, `SWITCH PRESSED|RELEASED`, `HOME CLOSED|<angle>|FAILED` and, in the bin test, `DIST <cm>` twice a second.
+A bin with an older program (`SMARTBIN-SHOWCASE 1`: a button and an LED, no screen; `2`: no switch; `3`: no homing) is treated as needing the program: the laptop app
 offers to put the new one on, and on a Pi the problem says to run `showcase flash`. If the Pi says nothing for 10 minutes during a test, the bin goes back to its demo by itself.
 
 The Go program finds the Arduino (`/dev/serial/by-id/*Arduino*`, then `/dev/ttyACM*`, `/dev/ttyUSB*`; or `-bin PORT` / `CP_BIN_PORT`), and

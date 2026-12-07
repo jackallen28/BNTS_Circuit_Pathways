@@ -12,14 +12,23 @@
 //   PING        it answers with its name, version and mode
 //
 // It tells the Pi what happens: READY / PONG ..., MODE ..., LID OPEN|CLOSED, OLED <the words on the screen>,
-// OLED MISSING (the screen didn't answer), SWITCH PRESSED|RELEASED and, in the bin test, DIST <cm> twice a second. If the Pi says nothing for
-// 10 minutes during a test, it goes back to the demo.
+// OLED MISSING (the screen didn't answer), SWITCH PRESSED|RELEASED, HOME ... (below) and, in the bin test, DIST <cm>
+// twice a second. If the Pi says nothing for 10 minutes during a test, it goes back to the demo.
 //
-// Wiring (Grove Base Shield on an Arduino Uno): Ultrasonic Ranger D7, lid servo D5, OLED screen (Grove OLED 0.96")
-// in any I2C port, and a switch between D2 and GND (no resistor: the pin's own pull-up is used, so it reads LOW when
-// pressed). The switch is only reported for now: it doesn't move anything. Change the numbers below if your bin is
-// wired differently.
-// It needs the Adafruit SSD1306 and Adafruit GFX libraries (Circuit Pathways' board tools install them).
+// The lid and its switch. The switch in the lid is pressed when the lid is shut: that is "home".
+//   - When it starts with the switch pressed, the lid is already shut: the servo is left alone (HOME CLOSED).
+//   - When it starts with the switch not pressed, the lid is open: it closes it slowly until the switch is pressed.
+//   - Opening: the servo turns UP (a bigger angle) 90 degrees from where the switch was pressed.
+//   - Closing: it turns back down, 1 degree at a time, and keeps going until the switch is pressed (HOME <angle>).
+//     Then the servo lets go (no buzzing, no straining), and the lid rests on the switch.
+//   - If it gets all the way to the end with no press, it stops there and says HOME FAILED (check the switch).
+//   - A hand while it is closing opens it again.
+//
+// Wiring (Grove Base Shield on an Arduino Uno): Ultrasonic Ranger D7, lid servo D5, OLED screen (Grove OLED 1.12"
+// V2.0, or the 0.96": see SCREEN_112 below) in any I2C port, and the lid switch between D2 and GND (no resistor: the
+// pin's own pull-up is used, so it reads LOW when pressed). Change the numbers below if your bin is wired differently.
+// It needs the Adafruit SSD1306 and Adafruit GFX libraries (Circuit Pathways' board tools install them): they draw
+// the picture, and this program sends it to the 1.12" screen itself.
 
 #include <Servo.h>
 #include <Wire.h>
@@ -31,12 +40,19 @@ const int SERVO_PIN = 5;    // Grove servo (the lid), port D5
 const int SWITCH_PIN = 2;   // a switch to GND, port D2 (yellow wire to the switch, black to its other side)
 const int OLED_ADDRESS = 0x3C;   // the Grove OLED's I2C address
 
-const int OPEN_ANGLE = 0;          // the lid's angles: try them on your bin
-const int CLOSED_ANGLE = 90;
+// The screen. true: Grove OLED 1.12" V2.0 (SH1107 chip, 128 x 128 dots). false: Grove OLED 0.96" (SSD1306, 128 x 64).
+// The wrong one shows fuzz (random dots). If the words come out back to front or upside down, make SCREEN_FLIP true.
+const bool SCREEN_112 = true;
+const bool SCREEN_FLIP = false;
+
+const int OPEN_DEGREES = 90;       // the lid opens this far UP from where the switch is pressed
+const int OPEN_DIRECTION = 1;      // 1: opening is a bigger angle. -1 if your servo is mounted the other way round
+const int CLOSED_GUESS = 0;        // where the lid is shut, until the switch has told it (it learns the real angle)
 const int HAND_CM = 15;            // closer than this is a hand
 const unsigned long OPEN_MS = 5000;        // the lid closes this long after the hand goes
 const int OPEN_STEP = 3;           // degrees per 10 ms: the lid opens briskly (about 0.3 s)...
-const int CLOSE_STEP = 1;          // ...and closes gently (about 0.9 s)
+const int CLOSE_STEP = 1;          // ...and closes gently, checking the switch at every step
+const unsigned long LET_GO_MS = 300;       // once shut, the servo holds for this long, then lets go
 const int NEAR_READINGS = 2;       // a hand must be seen twice in a row (0.2 s): one stray echo doesn't open it
 const unsigned long LETTER_MS = 140;       // Hello world! is written one letter at a time, this far apart
 const unsigned long QUIET_MS = 600000UL;   // 10 minutes with no word from the Pi during a test: back to the demo
@@ -52,8 +68,13 @@ Adafruit_SSD1306 oled(128, 64);
 bool oledFound = false;
 int mode = MODE_DEMO;
 bool lidOpen = false;
-int lidAngle = CLOSED_ANGLE;  // where the servo is now (it moves a little towards the target every 10 ms)
-int lidTarget = CLOSED_ANGLE;
+int closedAngle = CLOSED_GUESS;   // where the switch was last pressed (learnt each time the lid shuts)
+int lidAngle = CLOSED_GUESS;      // where the servo is now (it moves a little at a time, every 10 ms)
+bool angleKnown = false;          // false until the servo has been told an angle (at the start, nobody knows)
+bool lidShut = false;             // the switch stopped the lid: it is home, and the servo lets go
+bool releasedSinceOpen = true;    // the switch must let go after opening, or a stuck switch would look like "shut"
+int pressCount = 0;               // the switch has to be seen pressed twice in a row while closing
+unsigned long shutAt = 0;
 int nearCount = 0;
 int letters = -1;             // in the Hello test: how many letters are on the screen (-1: not started)
 unsigned long letterAt = 0;
@@ -80,6 +101,64 @@ long readCm(int pin) {
   return us / 58;
 }
 
+// The Grove OLED 1.12" V2.0 (SH1107). The Adafruit library draws the picture (128 x 64) in its memory; these send it to
+// the middle of this 128 x 128 screen. (The SSD1306 library can't: the chips take different commands.)
+const uint8_t SH1107_START[] = {
+  0xAE,         // off while it is set up
+  0xDC, 0x00,   // start at line 0
+  0x81, 0x4F,   // brightness
+  0x20,         // page by page
+  0xA0, 0xC0,   // left to right, top to bottom (SCREEN_FLIP: 0xA1, 0xC8)
+  0xA8, 0x7F,   // 128 lines
+  0xD3, 0x00,   // no offset
+  0xD5, 0x51,   // clock
+  0xD9, 0x22,   // pre-charge
+  0xDB, 0x35,   // VCOM level
+  0xAD, 0x8A,   // its own power supply on
+  0xA4, 0xA6    // show the memory, white on black
+};
+
+void sh1107Commands(const uint8_t *c, int n) {
+  Wire.beginTransmission(OLED_ADDRESS);
+  Wire.write(0x00);   // commands follow
+  for (int i = 0; i < n; i++) Wire.write(c[i]);
+  Wire.endTransmission();
+}
+
+// One row of 8 dots (a "page"), 128 across: from data, or blank when data is NULL.
+void sh1107Page(uint8_t page, const uint8_t *data) {
+  uint8_t at[] = {(uint8_t)(0xB0 + page), 0x00, 0x10};   // this page, column 0
+  sh1107Commands(at, 3);
+  for (int i = 0; i < 128; i += 16) {   // (the Uno's Wire sends at most 32 bytes at a time)
+    Wire.beginTransmission(OLED_ADDRESS);
+    Wire.write(0x40);   // dots follow
+    for (int j = 0; j < 16; j++) Wire.write(data ? data[i + j] : 0);
+    Wire.endTransmission();
+  }
+}
+
+void startScreen() {
+  if (!SCREEN_112) return;
+  sh1107Commands(SH1107_START, sizeof(SH1107_START));
+  if (SCREEN_FLIP) {
+    uint8_t flip[] = {0xA1, 0xC8};
+    sh1107Commands(flip, 2);
+  }
+  for (uint8_t page = 0; page < 16; page++) sh1107Page(page, NULL);   // clear all of it: no fuzz
+  uint8_t on[] = {0xAF};
+  sh1107Commands(on, 1);
+}
+
+// Show the picture.
+void show() {
+  uint8_t *picture = oled.getBuffer();
+  if (!SCREEN_112 || picture == NULL) {   // the 0.96" screen (or ArduinoPath's simulator, which keeps its own)
+    oled.display();
+    return;
+  }
+  for (uint8_t page = 0; page < 8; page++) sh1107Page(page + 4, picture + page * 128);   // the middle 64 lines
+}
+
 // The demo's screen: a big word and a small line under it.
 void demoScreen(bool thanks) {
   if (!oledFound) return;
@@ -98,31 +177,87 @@ void demoScreen(bool thanks) {
     oled.setCursor(0, 40);
     oled.println(F("Wave at the bin!"));
   }
-  oled.display();
+  show();
   Serial.println(thanks ? F("OLED Thank you!") : F("OLED Smart bin"));
 }
 
 void blankScreen() {
   if (!oledFound) return;
   oled.clearDisplay();
-  oled.display();
+  show();
+}
+
+bool switchPressed() {
+  return digitalRead(SWITCH_PIN) == LOW;
 }
 
 void setLid(bool open) {
   if (open == lidOpen) return;
   lidOpen = open;
-  lidTarget = open ? OPEN_ANGLE : CLOSED_ANGLE;   // (moveLid gets it there smoothly)
-  Serial.println(open ? F("LID OPEN") : F("LID CLOSED"));
+  if (open) {
+    lidShut = false;
+    releasedSinceOpen = false;
+  }
+  pressCount = 0;
+  Serial.println(open ? F("LID OPEN") : F("LID CLOSED"));   // (moveLid gets it there smoothly)
   if (mode == MODE_DEMO) demoScreen(open);
 }
 
+int openAngle() {
+  return constrain(closedAngle + OPEN_DIRECTION * OPEN_DEGREES, 0, 180);
+}
+
+// The servo goes to angle (and holds it). The first time, nobody knows where it is, so it goes straight there.
+void servoTo(int angle) {
+  lidAngle = angle;
+  angleKnown = true;
+  lid.write(angle);
+  if (!lid.attached()) lid.attach(SERVO_PIN);   // (write first, then attach: no jump to 90 on the way)
+}
+
 // One small step towards where the lid should be: smooth, not a jump.
-void moveLid() {
-  if (lidAngle == lidTarget) return;
-  int step = lidOpen ? OPEN_STEP : CLOSE_STEP;
-  if (lidAngle < lidTarget) lidAngle = min(lidAngle + step, lidTarget);
-  else lidAngle = max(lidAngle - step, lidTarget);
-  lid.write(lidAngle);
+void moveLid(unsigned long now) {
+  if (!switchPressed()) releasedSinceOpen = true;
+  if (lidOpen) {
+    int target = openAngle();
+    if (!angleKnown) servoTo(target);   // shut at the start: up it goes
+    else if (!lid.attached()) servoTo(lidAngle);   // it let go when it shut: take hold where it is
+    if (lidAngle == target) return;
+    if (lidAngle < target) servoTo(min(lidAngle + OPEN_STEP, target));
+    else servoTo(max(lidAngle - OPEN_STEP, target));
+    return;
+  }
+  if (lidShut) {   // home: hold a moment, then let go
+    if (lid.attached() && now - shutAt >= LET_GO_MS) lid.detach();
+    return;
+  }
+  if (!angleKnown) {
+    if (switchPressed()) {   // shut already, at the start: leave the servo alone
+      lidShut = true;
+      Serial.println(F("HOME CLOSED"));
+      return;
+    }
+    servoTo(openAngle());   // open at the start: from open, close it until the switch is pressed
+    return;
+  }
+  // closing: down one step at a time until the switch is pressed (twice in a row, so a bounce doesn't count)
+  if (releasedSinceOpen && switchPressed()) pressCount++;
+  else pressCount = 0;
+  int end = OPEN_DIRECTION > 0 ? 0 : 180;
+  if (pressCount >= 2 || lidAngle == end) {
+    if (pressCount >= 2) {
+      closedAngle = lidAngle;
+      Serial.print(F("HOME "));
+      Serial.println(lidAngle);
+    } else {
+      Serial.println(F("HOME FAILED"));   // all the way down and no press: the switch, or something in the way
+    }
+    lidShut = true;
+    shutAt = now;
+    return;
+  }
+  if (!lid.attached()) servoTo(lidAngle);
+  servoTo(OPEN_DIRECTION > 0 ? max(lidAngle - CLOSE_STEP, end) : min(lidAngle + CLOSE_STEP, end));
 }
 
 void printMode() {
@@ -152,7 +287,7 @@ void command() {
   else if (strcmp(line, "MODE HELLO") == 0) startMode(MODE_HELLO);
   else if (strcmp(line, "MODE BIN") == 0) startMode(MODE_BIN);
   else if (strcmp(line, "PING") == 0) {
-    Serial.print(F("PONG SMARTBIN-SHOWCASE 3 "));
+    Serial.print(F("PONG SMARTBIN-SHOWCASE 4 "));
     printMode();
   } else if (lineLength > 0) {
     Serial.println(F("ERROR UNKNOWN"));
@@ -182,16 +317,15 @@ void nextLetter(unsigned long now) {
   oled.setTextSize(2);
   oled.setCursor(0, 16);
   for (int i = 0; i < letters; i++) oled.print(HELLO[i]);
-  oled.display();
+  show();
   if (letters == (int)strlen(HELLO)) Serial.println(F("OLED Hello world!"));
 }
 
 void setup() {
   Serial.begin(115200);
-  lid.write(CLOSED_ANGLE);   // (before attach: it starts closed, with no jump)
-  lid.attach(SERVO_PIN);
+  // (the servo isn't attached yet: moveLid finds home, using the switch)
   pinMode(SWITCH_PIN, INPUT_PULLUP);   // the pin's own pull-up: HIGH until the switch connects it to GND
-  Serial.println(F("READY SMARTBIN-SHOWCASE 3"));   // first: the Pi hears it even if the screen is a problem
+  Serial.println(F("READY SMARTBIN-SHOWCASE 4"));   // first: the Pi hears it even if the screen is a problem
   // The screen. Without a time limit, a missing or badly plugged-in screen can leave the I2C wires stuck, and the
   // program would wait for it forever: so give up after 25 ms, and say so.
   Wire.begin();
@@ -200,6 +334,7 @@ void setup() {
     Wire.beginTransmission(OLED_ADDRESS);   // is a screen really there?
     oledFound = Wire.endTransmission() == 0;
   }
+  if (oledFound) startScreen();
   if (oledFound) {
     demoScreen(false);
   } else {
@@ -245,7 +380,7 @@ void loop() {
     }
   }
 
-  moveLid();
+  moveLid(now);
 
   // a test with no word from the Pi for a long time: back to the demo
   if (mode != MODE_DEMO && now - lastWord > QUIET_MS) startMode(MODE_DEMO);
