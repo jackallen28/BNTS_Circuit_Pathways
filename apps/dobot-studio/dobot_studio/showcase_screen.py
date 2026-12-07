@@ -52,6 +52,59 @@ def ease_out_back(t):
     return 1 + 2.70158 * t ** 3 + 1.70158 * t ** 2
 
 
+class TurnableCanvas:
+    """A canvas that can draw everything turned half way round (180°), for a screen that is mounted the other way up.
+
+    Every shape is put at the point the same distance from the opposite corner, text is turned upside down and arcs are
+    swung round, so the picture is exactly the normal one rotated. Nothing else needs to know.
+    """
+
+    def __init__(self, canvas):
+        self.raw = canvas
+        self.turned, self.w, self.h = False, 1, 1
+
+    def __getattr__(self, name):
+        return getattr(self.raw, name)
+
+    @staticmethod
+    def _flatten(args):
+        flat = []
+        for value in args:
+            if isinstance(value, (list, tuple)):
+                flat.extend(TurnableCanvas._flatten(value))
+            else:
+                flat.append(value)
+        return flat
+
+    def _at(self, args):
+        flat = self._flatten(args)
+        if self.turned:
+            flat = [(self.w if index % 2 == 0 else self.h) - value for index, value in enumerate(flat)]
+        return flat
+
+    def create_line(self, *args, **options):
+        return self.raw.create_line(*self._at(args), **options)
+
+    def create_oval(self, *args, **options):
+        return self.raw.create_oval(*self._at(args), **options)
+
+    def create_rectangle(self, *args, **options):
+        return self.raw.create_rectangle(*self._at(args), **options)
+
+    def create_polygon(self, *args, **options):
+        return self.raw.create_polygon(*self._at(args), **options)
+
+    def create_arc(self, *args, **options):
+        if self.turned:
+            options["start"] = (options.get("start", 0) + 180) % 360
+        return self.raw.create_arc(*self._at(args), **options)
+
+    def create_text(self, *args, **options):
+        if self.turned:
+            options["angle"] = (options.get("angle", 0) + 180) % 360
+        return self.raw.create_text(*self._at(args), **options)
+
+
 class ShowcaseScreen:
     def __init__(self, controller):
         self.c = controller
@@ -60,15 +113,16 @@ class ShowcaseScreen:
         self.win = tk.Toplevel(self.studio.root, bg=NIGHT_TOP)
         self.win.title("Tic-tac-toe showcase")
         self.win.protocol("WM_DELETE_WINDOW", lambda: None)          # it is left only from the staff menu
-        self.canvas = tk.Canvas(self.win, bg=NIGHT_TOP, highlightthickness=0)
+        self.raw = tk.Canvas(self.win, bg=NIGHT_TOP, highlightthickness=0)
+        self.canvas = TurnableCanvas(self.raw)
         try:
-            self.canvas.configure(cursor="none")
+            self.raw.configure(cursor="none")
         except tk.TclError:
             pass
-        self.canvas.pack(fill="both", expand=True)
-        self.canvas.bind("<ButtonPress-1>", self._press)
-        self.canvas.bind("<ButtonRelease-1>", self._release)
-        for target in (self.win, self.canvas):
+        self.raw.pack(fill="both", expand=True)
+        self.raw.bind("<ButtonPress-1>", self._press)
+        self.raw.bind("<ButtonRelease-1>", self._release)
+        for target in (self.win, self.raw):
             target.bind("<Escape>", lambda _event: self.c.escape())      # the keyboard's way out, for staff
         self.key = None
         self.buttons = []
@@ -136,9 +190,12 @@ class ShowcaseScreen:
 
     # ---- touches. The way to the staff menu is to hold the screen; the Esc key leaves the showcase.
     def _press(self, event):
+        x, y = event.x, event.y
+        if self.canvas.turned:                        # the screen is drawn the other way up: so is where it was touched
+            x, y = self.canvas.w - x, self.canvas.h - y
         if self.c.menu:
             for x0, y0, x1, y1, action in self.buttons:
-                if x0 <= event.x <= x1 and y0 <= event.y <= y1:
+                if x0 <= x <= x1 and y0 <= y <= y1:
                     action()
                     return
             return
@@ -246,11 +303,12 @@ class ShowcaseScreen:
         if w < 60 or h < 60:
             return
         view = self.c.view()
+        canvas.turned, canvas.w, canvas.h = bool(view["turned"]), w, h
         now = monotonic()
         dt = min(0.1, now - self.last)
         self.last = now
         look = background_for(view)
-        key = (look, w, h)
+        key = (look, w, h, canvas.turned)
         if key != self.key:
             self._paint(look, w, h)
             self.key = key
@@ -837,15 +895,16 @@ class ShowcaseScreen:
             self._button("Yes, start again", h * 0.5, c.menu_reset, w, h, "#7a1e22")
             self._button("No, go back", h * 0.64, lambda: setattr(c, "menu", "main"), w, h)
             return
-        self.text(w / 2, h * 0.13, "Showcase menu", h * 0.06, "#ffffff", shadow=False)
+        self.text(w / 2, h * 0.11, "Showcase menu", h * 0.055, "#ffffff", shadow=False)
         rows = [("Reset the board: Dobot tidies up", c.menu_tidy, "#1d7a52"),
                 ("Setup: check it and adjust", c.menu_setup, "#2b4a78"),
                 ("Reset: calibrate from the start", c.ask_reset, "#5b3a78"),
-                (f"Difficulty: {view['level']}", c.cycle_level, "#2b4a78")]
+                (f"Difficulty: {view['level']}", c.cycle_level, "#2b4a78"),
+                (f"Screen turned round: {'on' if view['turned'] else 'off'}", c.turn_screen, "#2b4a78")]
         if view["fault"]:
             rows.append(("Try again", c.retry, "#1d7a52"))
         if view["skip"]:
             rows.append(("Carry on without the mat check", c.menu_skip, "#1d7a52"))
         rows += [("Back to the showcase", c.close_menu, "#3a4a60"), ("Leave the showcase", c.leave, "#4b2a63")]
         for index, (label, action, tone) in enumerate(rows):
-            self._button(label, h * (0.2 + 0.09 * index), action, w, h, tone)
+            self._button(label, h * (0.17 + 0.078 * index), action, w, h, tone)

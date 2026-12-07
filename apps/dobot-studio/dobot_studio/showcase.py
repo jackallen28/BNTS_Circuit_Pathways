@@ -37,6 +37,7 @@ class Showcase:
         self.p = program
         self.clock = clock
         self.level = getattr(program.studio, "tictactoe_showcase_level", MEDIUM)
+        self.turned = getattr(program.studio, "tictactoe_showcase_turned", True)     # the screen is drawn upside down
         self.kind_games = True                # one game in three is played easy, so that somebody gets to win
         self.rng = random.Random()
         self.games, self.kind_slot, self.kind = 0, 0, False
@@ -535,6 +536,11 @@ class Showcase:
     def ask_reset(self):
         self.menu = "confirm"
 
+    def turn_screen(self):
+        """Staff: draw the screen the other way up (it starts turned half way round, for a screen mounted upside down)."""
+        self.turned = not self.turned
+        self.p.studio.tictactoe_showcase_turned = self.turned
+
     def cycle_level(self):
         self.level = LEVELS[(LEVELS.index(self.level) + 1) % len(LEVELS)]
         self.p.studio.tictactoe_showcase_level = self.level
@@ -617,6 +623,6 @@ class Showcase:
             else None, "line": winning_line(self.board), "human": self.human, "dobot": self.dobot,
             "result": self.result, "countdown": self.countdown(), "remaining": self.remaining(), "progress": (self.reset_done, self.reset_total),
             "hold": self.hold_progress(), "menu": self.menu, "level": self.level,
-            "fault": self.state == "fault", "phase": self.phase(), "problem": self.mat_problem,
+            "fault": self.state == "fault", "turned": self.turned, "phase": self.phase(), "problem": self.mat_problem,
             "scan": self.scan_progress(), "mat_phase": self.mat_phase, "skip": self.state == "mat" and not self.skip_check,
         }

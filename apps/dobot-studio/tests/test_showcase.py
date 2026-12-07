@@ -1,6 +1,7 @@
 """Showcase mode: a full-screen game that looks after itself, and the arm speed it asks for in the setup."""
 from time import monotonic, sleep
 from types import SimpleNamespace
+import tkinter as tk
 import unittest
 from unittest import mock
 
@@ -670,6 +671,37 @@ class ShowcaseTests(unittest.TestCase):
         self.assertEqual(showcase.chosen, 2, "an ordinary game still goes for the win")
 
     # ---- the screen
+    def test_the_screen_can_be_turned_half_way_round_and_a_touch_is_turned_with_it(self):
+        from dobot_studio.showcase_screen import TurnableCanvas
+
+        canvas = TurnableCanvas(tk.Canvas(self.root, width=200, height=100))
+        self.addCleanup(canvas.raw.destroy)
+        canvas.w, canvas.h = 200, 100
+        straight = canvas.create_rectangle(10, 20, 50, 40)
+        text = canvas.create_text(30, 10, text="Hi")
+        polygon = canvas.create_polygon([(10, 10), (20, 10), (20, 30)])
+        arc = canvas.create_arc(0, 0, 40, 40, start=90, extent=45)
+        self.assertEqual(canvas.raw.coords(straight), [10, 20, 50, 40])
+        canvas.turned = True
+        turned = canvas.create_rectangle(10, 20, 50, 40)
+        turned_text = canvas.create_text(30, 10, text="Hi")
+        turned_polygon = canvas.create_polygon([(10, 10), (20, 10), (20, 30)])
+        turned_arc = canvas.create_arc(0, 0, 40, 40, start=90, extent=45)
+        self.assertEqual(canvas.raw.coords(turned), [150, 60, 190, 80])
+        self.assertEqual(canvas.raw.coords(turned_text), [170, 90])
+        self.assertEqual(float(canvas.raw.itemcget(turned_text, "angle")), 180)
+        self.assertEqual(float(canvas.raw.itemcget(text, "angle")), 0)
+        self.assertEqual(canvas.raw.coords(turned_polygon), [190, 90, 180, 90, 180, 70])
+        self.assertEqual(float(canvas.raw.itemcget(turned_arc, "start")), 270)
+        self.assertEqual(float(canvas.raw.itemcget(arc, "start")), 90)
+
+    def test_a_turned_screen_is_the_default_and_staff_can_turn_it_back(self):
+        showcase = self.showcase()
+        self.assertTrue(showcase.view()["turned"])
+        showcase.turn_screen()
+        self.assertFalse(showcase.view()["turned"])
+        self.assertFalse(self.studio.tictactoe_showcase_turned, "it is remembered for the next showcase")
+
     def test_every_page_of_the_screen_draws(self):
         from dobot_studio.showcase import Showcase
 
@@ -721,7 +753,9 @@ class ShowcaseTests(unittest.TestCase):
         screen.draw()
         x0, y0, x1, y1, _ = screen.buttons[3]                     # Difficulty
         before = showcase.level
-        screen._press(SimpleNamespace(x=(x0 + x1) / 2, y=(y0 + y1) / 2))
+        self.assertTrue(screen.canvas.turned, "the showcase starts with the screen turned half way round")
+        # the screen is drawn the other way up, so the button is touched at the opposite place on the glass
+        screen._press(SimpleNamespace(x=screen.canvas.w - (x0 + x1) / 2, y=screen.canvas.h - (y0 + y1) / 2))
         self.assertNotEqual(showcase.level, before)
         self.assertEqual(showcase.menu, "main", "the menu stays open")
 

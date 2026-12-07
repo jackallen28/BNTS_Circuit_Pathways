@@ -691,6 +691,9 @@ an O bank (the compact, small, paper and A3 mats), both banks loaded, the camera
   for the next player. The same happens after every reset, and if a bank runs out of pieces in the middle of a game the Dobot waits for
   one and carries on with the same game. While it waits for a player it notices a piece that has been away for 12 seconds. If the camera
   keeps seeing a problem that is not there, hold the screen for the menu and choose **Carry on without the mat check**.
+- **The screen is drawn upside down (turned 180°).** Everything, text and touches included, is turned half way round, for a landscape
+  screen that is mounted the other way up. It starts turned. If the screen is the right way up, hold the screen for the menu and set
+  **Screen turned round** to *off*. The choice is remembered until the program is closed.
 - **Esc leaves the full screen.** Press **Esc** on a keyboard at any time and the screen lets go of the desktop at once and the
   showcase ends (if the arm is in the middle of a move, it finishes that move first). It is for staff, so players cannot stumble on it
   with a touch screen.
