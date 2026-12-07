@@ -44,6 +44,10 @@ const EditionSmartBin = "smartbin"
 
 var Editions = []string{EditionSmartBin}
 
+// EditionPiLight is the Light Monitor showcase (a Raspberry Pi with a Grove light sensor and OLED screen: docs/pilight.md).
+// Unlike the Smart Bin it has no courses of its own, so a course file can't ask for it (it isn't in Editions).
+const EditionPiLight = "pilight"
+
 // Levels are how much help the course gives.
 var Levels = []string{"beginner", "moderate", "advanced"}
 

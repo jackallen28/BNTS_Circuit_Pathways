@@ -7,6 +7,7 @@
 package server
 
 import (
+	"circuitpathways/internal/pilight"
 	"circuitpathways/internal/showcase"
 	"context"
 	"encoding/json"
@@ -56,6 +57,8 @@ type Config struct {
 	Edition string
 	// Bin is the Smart Bin showcase's link to the bin's Arduino (nil: no showcase routes).
 	Bin *showcase.Bin
+	// Light is the Light Monitor showcase's hardware: the Pi's own light sensor and OLED screen (nil: no such routes).
+	Light *pilight.Device
 	// Desktop is set when the showcase runs as an app on a laptop (the Windows EXE): the page can close it, and
 	// put the showcase program on the bin itself (nil: on a Pi).
 	Desktop *Desktop
@@ -129,6 +132,7 @@ func New(cfg Config) *Server {
 	mux.HandleFunc("POST /api/compile", s.handleCompile)
 	s.courseRoutes(mux)
 	s.showcaseRoutes(mux)
+	s.pilightRoutes(mux)
 	s.piRoutes(mux)
 	mux.HandleFunc("GET /arduinopath/data/catalogue.json", s.handleCatalogue)
 	mux.HandleFunc("GET /arduinopath/data/projects/{id}", s.handleProject)
@@ -139,6 +143,10 @@ func New(cfg Config) *Server {
 	if s.Edition == courses.EditionSmartBin {
 		// the Smart Bin showcase has its own start screen: the Pi's front door goes there
 		mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/smartbin/", http.StatusFound) })
+	}
+	if s.Edition == courses.EditionPiLight {
+		// the Light Monitor showcase has its own start screen too
+		mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/pilight/", http.StatusFound) })
 	}
 	mux.Handle("/", s.site)
 	s.handler = s.guard(mux)
@@ -264,6 +272,9 @@ func (s *Server) handleInfo(w http.ResponseWriter, r *http.Request) {
 	}
 	if s.Edition == courses.EditionSmartBin {
 		info["smartbin"] = true
+	}
+	if s.Edition == courses.EditionPiLight {
+		info["pilight"] = true
 	}
 	if s.Desktop != nil {
 		info["desktop"] = true

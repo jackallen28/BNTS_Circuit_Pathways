@@ -25,6 +25,7 @@ const commandHelp = `circuitpathways commands:
   showcase flash [-port P] [-board uno] put the Smart Bin showcase program on the bin's Arduino (run as root)
   showcase status                      is the showcase bin connected and running its program? (exit 0: yes)
   showcase firmware                    print the showcase program (to read it, or upload it another way)
+  pilight status                       are the Light Monitor showcase's light sensor and OLED screen answering? (exit 0: yes)
   tools install [-families avr,esp32]  install the board tools for those families (adds to what is there; needs
         [-tools DIR] [-warm]           the internet; restarts the service afterwards. Run as root)
   pi-key [-data DIR]                   this Pi's own Pi Link key (made the first time)
@@ -78,6 +79,11 @@ func command(name string, args []string) error {
 		return doctor(*serverURL, *data, *tools, *asJSON)
 	case "showcase":
 		return showcaseCommand(words, *port, *tools, *serverURL, *boardName)
+	case "pilight":
+		if len(words) == 0 || words[0] != "status" {
+			return errors.New("usage: circuitpathways pilight status [-server URL]")
+		}
+		return pilightStatus(*serverURL)
 	case "tools":
 		if len(words) == 0 || (words[0] != "install" && words[0] != "status") {
 			return errors.New("usage: circuitpathways tools install [-families avr,esp8266,esp32] | tools status [-json]")
