@@ -11,6 +11,7 @@ from tkinter import font as tkfont
 from time import monotonic
 
 from .theme import colour, gradient
+from .showcase import HOLD_MENU
 from .tictactoe import O, X
 
 TEAL, TEAL2, PURPLE, LILAC = "#19c1ca", "#04bbc1", "#704988", "#cfc2e0"
@@ -153,10 +154,12 @@ class ShowcaseScreen:
         self.raw.pack(fill="both", expand=True)
         self.raw.bind("<ButtonPress-1>", self._press)
         self.raw.bind("<ButtonRelease-1>", self._release)
+        self.raw.bind("<B1-Motion>", self._drag)       # a finger that slides a little is still holding
         self.raw.bind("<ButtonPress-3>", lambda _event: self.c.open_menu())     # a touch screen's long press may arrive as this
         for target in (self.win, self.raw):
             target.bind("<Escape>", lambda _event: self.c.escape())      # the keyboard's way out, for staff
         self.key = None
+        self.touch = None
         self.buttons = []
         self.floaters, self.paths, self.confetti, self.rain = [], [], [], []
         self.fonts = {}
@@ -220,14 +223,22 @@ class ShowcaseScreen:
             pass
 
     # ---- touches. The way to the staff menu is to hold the screen; the Esc key leaves the showcase.
+    def _drag(self, event):
+        if not self.c.menu:
+            self.touch = self.canvas.to_picture(event.x, event.y)
+            self.c.press()                                    # (a repeat while down changes nothing; after a flicker it resumes)
+
     def _press(self, event):
         x, y = self.canvas.to_picture(event.x, event.y)       # the picture may be turned on the glass: so is a touch
         if self.c.menu:
+            if not self.c.menu_touchable():
+                return                                        # the finger that opened the menu is still down
             for x0, y0, x1, y1, action in self.buttons:
                 if x0 <= x <= x1 and y0 <= y <= y1:
                     action()
                     return
             return
+        self.touch = (x, y)
         self.c.press()
 
     def _release(self, _event):
@@ -358,6 +369,7 @@ class ShowcaseScreen:
             pulse = 0.5 + 0.5 * math.sin(now * 5)
             canvas.create_rectangle(8, 8, w - 8, h - 8, outline=colour("#ff6a60", "#ffffff", 0.3 * pulse),
                                     width=max(6, h // 90), tags="dyn")
+        self._touch_ring(w, h)
         if view["hold"] is not None:
             self._hold_bar(view["hold"], w, h)
         if view["menu"]:
@@ -947,6 +959,19 @@ class ShowcaseScreen:
         self._show_start(view, w, h, now, dt)
 
     # ---- the hold bar and the staff menu
+    def _touch_ring(self, w, h):
+        """A ring around the finger that fills as the screen is held, so staff can see that the screen hears the touch."""
+        held = self.c.held_for()
+        if held is None or held < 0.35 or self.touch is None:
+            return
+        u = min(w, h)
+        x, y = self.touch
+        r = u * 0.07
+        fraction = min(1.0, held / HOLD_MENU)
+        self.canvas.create_oval(x - r, y - r, x + r, y + r, outline="#ffffff", width=3, tags="dyn")
+        self.canvas.create_arc(x - r, y - r, x + r, y + r, start=90, extent=-359 * fraction, style="arc",
+                               outline=TEAL, width=max(6, int(u * 0.012)), tags="dyn")
+
     def _hold_bar(self, fraction, w, h):
         u = min(w, h)
         x0, x1, y0, y1 = w * 0.12, w * 0.88, h * 0.88, h * 0.88 + u * 0.06

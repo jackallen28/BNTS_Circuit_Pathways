@@ -676,8 +676,10 @@ an O bank (the compact, small, paper and A3 mats), both banks loaded, the camera
 - **The end.** A gold trophy on a sunburst with confetti if the player wins. If the Dobot wins, a sad face in the rain and the Dobot
   holding the trophy. A draw screen otherwise. It says **Touch the screen to reset the board** with a ring that counts down **5 seconds**, then the Dobot puts every
   piece back in its bank while a progress bar shows how far it has got. Then the screensaver is back for the next person.
-- **Staff menu.** Hold a finger on the screen: after **1 second** a loading bar appears, and when it is full at **5 seconds**
-  the menu opens. **Reset the board** has the Dobot put every piece back in its bank, whatever the screen is showing. **Setup** puts the program's window back, to nudge a circle, the piece thickness, the pick depth
+- **Staff menu.** Hold a finger on the screen: a **ring fills round your finger** from the moment it is held, after **1 second** a loading bar appears, and when it is full at **5 seconds**
+  the menu opens. A touch screen that repeats itself, flickers or lets go for a moment under a still finger does not restart the hold
+  (the moments let go add up to 1.5 seconds at most, so tapping and tapping never opens it), and the finger that opened the menu cannot press a
+  button until it comes up. A long press that the touch driver sends as a right click opens it too. **Reset the board** has the Dobot put every piece back in its bank, whatever the screen is showing. **Setup** puts the program's window back, to nudge a circle, the piece thickness, the pick depth
   or the arm speed. Its **Back to the showcase** button, closing the window and minimising it all take the full screen back, so the setup is never in the way. **Reset** goes back to the start of the calibration (the saved setup is kept
   aside, as with **Reset…** on the Setup tab). The menu also changes the difficulty (Medium to begin with), tries again after a problem,
   carries on without the mat check (see below) and leaves the showcase. A menu choice waits for the arm to finish the move it is making.
@@ -691,11 +693,13 @@ an O bank (the compact, small, paper and A3 mats), both banks loaded, the camera
   for the next player. The same happens after every reset, and if a bank runs out of pieces in the middle of a game the Dobot waits for
   one and carries on with the same game. While it waits for a player it notices a piece that has been away for 12 seconds. If the camera
   keeps seeing a problem that is not there, hold the screen for the menu and choose **Carry on without the mat check**.
+- **The camera starts by itself.** The tic-tac-toe program opens the overhead camera as it opens (it waits for a camera that is still
+  closing, and tries again a few times if it does not wake first go), so nobody presses **Start camera**.
 - **Portrait by default, and the screen can be turned.** The showcase is drawn in **portrait** and turned on the glass so that a
-  Waveshare 7 inch panel stands upright with its **HDMI port at the top**. That assumes the ports are on the panel's left edge when
-  it is held in landscape. Everything, text and touches included, is turned with it. If it comes up the wrong way round, hold the
-  screen for the menu and press **Turn the screen** until it reads right. It steps through *portrait, left*, *portrait, right*,
-  *landscape, upside down* and *landscape*. The choice is remembered until the program is closed.
+  Waveshare 7 inch panel stands upright with its **HDMI port at the top**. Everything, text and touches included, is turned with
+  it. If it comes up upside down (or sideways) on your stand, hold the screen for the menu and press **Turn the screen** until it
+  reads right. It steps through *portrait*, *portrait, the other way up*, *landscape, upside down* and *landscape*. The choice is
+  remembered until the program is closed.
 - **No game board on the screen.** The board confused players, so there is none. While the Dobot plays (and while it tidies up) a
   big **hourglass** runs and turns over, with the three steps under it. Your turn is a big green tick. (The screensaver is the logo
   and a cross and a nought hopping, nothing to play on.)- **Esc leaves the full screen.** Press **Esc** on a keyboard at any time and the screen lets go of the desktop at once and the

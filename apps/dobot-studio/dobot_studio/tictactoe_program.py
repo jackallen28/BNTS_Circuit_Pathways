@@ -144,6 +144,27 @@ class TicTacToeProgram:
                         "Follow the steps on the Setup tab to get the mat and the arm ready.")
         self._render()
         self.window.after(65, self._tick)
+        self.camera_tries = 0
+        if not studio.demo:
+            self.window.after(400, self._autostart_camera)   # nobody should have to press Start camera
+
+    def _autostart_camera(self):
+        """Open the overhead camera as the program opens. If it is not ready (the last one is still closing, or it
+        failed to open), try again a few times before leaving it to the Start camera button."""
+        try:
+            if not self.window.winfo_exists() or self.camera is not None or self.studio.demo:
+                return
+            if self.busy or self.checking or not self.device.get().strip():
+                return
+            if self.camera_tries >= 6:
+                return
+            self.camera_tries += 1
+            if self.studio.camera_closing is not None:
+                self.window.after(500, self._autostart_camera)
+                return
+            self.toggle_camera()
+        except tk.TclError:
+            pass
 
     def _build(self):
         ui = self.studio
@@ -1126,6 +1147,8 @@ class TicTacToeProgram:
                     self.camera = self.feed = self.latest = self.rectified = self.found = None
                     self.view_clear = False
                     self._draw_camera()
+                    if self.camera_tries < 6:
+                        self.window.after(2500, self._autostart_camera)   # a camera that was slow to wake
                 continue
             self.busy = None
             if not error and name in ("rest", "place", "park", "tour", "pick_test"):

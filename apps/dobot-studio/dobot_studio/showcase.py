@@ -20,9 +20,11 @@ from .tictactoe import CELLS, EASY, EMPTY, LEVELS, MEDIUM, O, UNKNOWN, X, outcom
 from .tictactoe_vision import PIECE
 
 HOLD_SHOW, HOLD_MENU = 1.0, 5.0       # seconds: the bar appears after the first, and the staff menu opens at the second
-DEFAULT_ROTATION = 270
-ROTATIONS = (270, 90, 180, 0)         # what the staff menu steps through
+DEFAULT_ROTATION = 90
+ROTATIONS = (90, 270, 180, 0)         # what the staff menu steps through
 HOLD_GRACE = 0.6                      # a touch screen that lets go for a moment under a still finger does not end a hold
+MENU_WAIT = 2.0                       # seconds after the menu opens under a held finger that a touch may press its buttons
+HOLD_GAPS = 1.5                       # ...but all the moments a hold has been let go add up to no more than this (not tapping)
 TAP_SECONDS = 0.6                     # a touch shorter than this is a tap
 MOVE_STABLE = 0.9                     # the covered circle must stay covered this long to be a move and not a hand passing over
 THINK_SECONDS = 1.2                   # the Dobot is seen to think before it moves
@@ -40,8 +42,8 @@ class Showcase:
         self.p = program
         self.clock = clock
         self.level = getattr(program.studio, "tictactoe_showcase_level", MEDIUM)
-        # How the picture is turned on the glass, in degrees clockwise: 270 is portrait with the left edge of the panel at
-        # the top, which is how a Waveshare 7 inch panel stands with its HDMI port on top.
+        # How the picture is turned on the glass, in degrees clockwise: 90 is portrait, which is how a Waveshare 7 inch
+        # panel stands with its HDMI port on top (it first came up upside down at 270). Staff can turn it from the menu.
         self.rotation = getattr(program.studio, "tictactoe_showcase_rotation", DEFAULT_ROTATION)
         self.kind_games = True                # one game in three is played easy, so that somebody gets to win
         self.rng = random.Random()
@@ -63,6 +65,8 @@ class Showcase:
         self.result, self.over_since = None, None
         self.press_at, self.menu = None, None
         self.lifted = None                    # when the finger came off during a hold (the hold goes on for HOLD_GRACE)
+        self.menu_ready, self.menu_opened = True, 0.0
+        self.down_at, self.gaps = None, 0.0   # when this touch began, and how long the hold has been let go so far
         self.deadline = float("inf")        # until the arm is at its resting place
         self.later = None                     # something to do when the arm has finished the move it is making
         self.stopped = False
@@ -166,8 +170,9 @@ class Showcase:
         if self.lifted is not None and now - self.lifted > HOLD_GRACE:
             self.press_at = self.lifted = None
         elif now - self.press_at >= HOLD_MENU:
-            self.press_at = self.lifted = None
-            self.menu = "main"
+            finger_down = self.lifted is None
+            self.open_menu()
+            self.menu_ready = not finger_down      # a finger still down must come up before it can press a button
 
     # ---- one step of the clock
     def tick(self, now=None):
@@ -526,36 +531,56 @@ class Showcase:
 
     # ---- touching the screen
     def press(self):
+        """A finger (or a mouse button) went down, or a touch screen said again that it is down. The hold keeps its start time
+        through repeats, and through a screen that lets go and puts the touch back within a moment."""
         now = self.clock()
-        if self.press_at is not None and self.lifted is not None and now - self.lifted <= HOLD_GRACE:
-            self.lifted = None                # the same hold: the screen only let go for a moment
-        else:
-            self.press_at, self.lifted = now, None
+        if self.press_at is not None:
+            if self.lifted is None:
+                return                    # already down: a touch driver may repeat itself, which must not restart the hold
+            gap = now - self.lifted
+            if gap <= HOLD_GRACE and self.gaps + gap <= HOLD_GAPS:
+                self.gaps += gap
+                self.lifted, self.down_at = None, now
+                return
+        self.press_at = self.down_at = now
+        self.lifted, self.gaps = None, 0.0
 
     def release(self):
         now = self.clock()
-        held = None if self.press_at is None else now - self.press_at
-        if held is not None and held >= HOLD_SHOW:
-            self.lifted = now                 # (a long hold may only have flickered: see watch_hold)
-        else:
+        if self.menu:
+            self.menu_ready = True
+        if self.press_at is None:
+            return
+        held = now - self.down_at
+        self.lifted = now                 # the hold waits for HOLD_GRACE in case it was only a flicker: see watch_hold
+        if held < TAP_SECONDS and self.state == "over" and not self.menu:
             self.press_at = self.lifted = None
-        if held is not None and held < TAP_SECONDS and self.state == "over" and not self.menu:
             self.start_reset()
 
-    def hold_progress(self):
-        """0 to 1 over the last seven seconds of the ten, or None while the bar is not showing."""
+    def held_for(self):
+        """Seconds the screen has been held (a short let-go does not count as ending it), or None."""
         if self.press_at is None or self.menu:
             return None
         if self.lifted is not None and self.clock() - self.lifted > HOLD_GRACE:
             return None
-        held = (self.clock() if self.lifted is None else self.lifted) - self.press_at
-        if held < HOLD_SHOW:
+        return (self.clock() if self.lifted is None else self.lifted) - self.press_at
+
+    def hold_progress(self):
+        """0 to 1 from when the bar appears to when the menu opens, or None while the bar is not showing."""
+        held = self.held_for()
+        if held is None or held < HOLD_SHOW:
             return None
         return min(1.0, (held - HOLD_SHOW) / (HOLD_MENU - HOLD_SHOW))
 
     # ---- the staff menu
     def open_menu(self):
-        self.press_at, self.menu = None, "main"
+        self.press_at = self.lifted = None
+        self.menu = "main"
+        self.menu_ready, self.menu_opened = True, self.clock()
+
+    def menu_touchable(self):
+        """The finger that opened the menu is still on the glass: its repeats must not press a button under it."""
+        return self.menu_ready or self.clock() - self.menu_opened >= MENU_WAIT
 
     def close_menu(self):
         self.menu = None

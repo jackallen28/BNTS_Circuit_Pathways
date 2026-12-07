@@ -695,13 +695,13 @@ class ShowcaseTests(unittest.TestCase):
 
     def test_the_showcase_starts_in_portrait_with_the_panels_edge_at_the_top_and_staff_can_step_through_the_ways_round(self):
         showcase = self.showcase()
-        self.assertEqual(showcase.view()["rotation"], 270)
+        self.assertEqual(showcase.view()["rotation"], 90)
         seen = [showcase.rotation]
         for _ in range(4):
             showcase.turn_screen()
             seen.append(showcase.rotation)
-        self.assertEqual(seen, [270, 90, 180, 0, 270])
-        self.assertEqual(self.studio.tictactoe_showcase_rotation, 270, "it is remembered for the next showcase")
+        self.assertEqual(seen, [90, 270, 180, 0, 90])
+        self.assertEqual(self.studio.tictactoe_showcase_rotation, 90, "it is remembered for the next showcase")
 
     def test_the_hourglass_is_drawn_while_the_dobot_works_and_there_is_no_board_on_any_page(self):
         from dobot_studio.showcase import Showcase
@@ -750,6 +750,129 @@ class ShowcaseTests(unittest.TestCase):
         showcase.press()
         self.now += 3.1
         showcase.tick()
+        self.assertEqual(showcase.view()["menu"], "main")
+
+    def test_the_overhead_camera_opens_by_itself_when_the_program_opens(self):
+        from time import sleep
+
+        from dobot_studio import tictactoe_program
+
+        opened = []
+
+        class FakeCamera:
+            def __init__(self, device, *args, **kwargs):
+                opened.append(device)
+                self.thread = SimpleNamespace(is_alive=lambda: False)
+
+            def read(self):
+                return None
+
+            def close(self):
+                pass
+
+        self.studio.camera_closing = None
+        with mock.patch.object(tictactoe_program, "Camera", FakeCamera):
+            program = tictactoe_program.TicTacToeProgram(self.studio)
+            self.addCleanup(lambda: program.window.winfo_exists() and program.window.destroy())
+            for _ in range(20):
+                self.root.update()
+                sleep(0.05)
+        self.assertEqual(len(opened), 1, "the camera was started without anybody pressing Start camera")
+        self.assertIsNotNone(program.camera)
+
+    def test_the_camera_waits_for_the_last_one_to_finish_closing_before_it_opens(self):
+        from time import sleep
+
+        from dobot_studio import tictactoe_program
+
+        opened = []
+        closing = SimpleNamespace(thread=SimpleNamespace(is_alive=lambda: True))
+
+        class FakeCamera:
+            def __init__(self, device, *args, **kwargs):
+                opened.append(device)
+                self.thread = SimpleNamespace(is_alive=lambda: False)
+
+            def read(self):
+                return None
+
+            def close(self):
+                pass
+
+        self.studio.camera_closing = closing
+        with mock.patch.object(tictactoe_program, "Camera", FakeCamera):
+            program = tictactoe_program.TicTacToeProgram(self.studio)
+            self.addCleanup(lambda: program.window.winfo_exists() and program.window.destroy())
+            for _ in range(14):
+                self.root.update()
+                sleep(0.05)
+            self.assertEqual(opened, [], "the old camera still has the device")
+            self.studio.camera_closing = None
+            for _ in range(24):
+                self.root.update()
+                sleep(0.05)
+        self.assertEqual(len(opened), 1)
+
+    def test_a_touch_driver_that_says_the_finger_is_down_again_and_again_does_not_restart_the_hold(self):
+        showcase = self.start()
+        for _ in range(12):
+            showcase.press()                                    # the same finger, reported every half second
+            self.now += 0.45
+        showcase.tick()
+        self.assertEqual(showcase.view()["menu"], "main")
+
+    def test_a_screen_that_flickers_right_from_the_start_still_gets_its_hold(self):
+        showcase = self.start()
+        for _ in range(8):
+            showcase.press()
+            self.now += 0.3
+            showcase.release()                                  # up for a moment, then down again
+            self.now += 0.1
+        showcase.press()
+        self.now += 2.6
+        showcase.tick()
+        self.assertEqual(showcase.view()["menu"], "main")
+
+    def test_tapping_again_and_again_never_opens_the_menu(self):
+        showcase = self.start()
+        for _ in range(30):
+            showcase.press()
+            self.now += 0.1
+            showcase.release()
+            self.now += 0.5
+            showcase.tick()
+        self.assertIsNone(showcase.view()["menu"])
+
+    def test_the_finger_that_opened_the_menu_cannot_press_a_button_until_it_comes_up(self):
+        showcase = self.start()
+        showcase.press()
+        self.now += 5.1
+        showcase.tick()
+        self.assertEqual(showcase.view()["menu"], "main")
+        self.assertFalse(showcase.menu_touchable(), "the finger is still down")
+        showcase.release()
+        self.assertTrue(showcase.menu_touchable())
+
+    def test_the_screen_shows_a_ring_under_the_finger_and_a_sliding_finger_keeps_holding(self):
+        from dobot_studio.showcase import Showcase
+
+        program = self.program(A3_MAT)
+        showcase = Showcase(program, clock=lambda: self.now, screen=True)
+        program.showcase = showcase
+        self.addCleanup(showcase.stop)
+        screen = showcase.screen
+        screen.win.geometry("1024x600+0+0")
+        self.root.update()
+        screen.raw.event_generate("<ButtonPress-1>", x=100, y=100)
+        self.root.update()
+        self.now += 2
+        screen.raw.event_generate("<B1-Motion>", x=110, y=104)   # the finger slides a little: the same hold
+        self.root.update()
+        screen.draw()
+        arcs = [item for item in screen.raw.find_withtag("dyn") if screen.raw.type(item) == "arc"]
+        self.assertTrue(arcs, "a ring fills round the finger")
+        self.now += 3.2
+        screen.draw()
         self.assertEqual(showcase.view()["menu"], "main")
 
     def test_really_letting_go_ends_the_hold(self):
@@ -801,7 +924,7 @@ class ShowcaseTests(unittest.TestCase):
         pages = [("start", {}), ("attract", {}), ("mat", {}), ("player", {"human": X, "dobot": O}), ("dobot", {"human": X, "dobot": O}),
                  ("settle", {"human": X, "dobot": O}), ("over", {"result": "player"}), ("over", {"result": "dobot"}),
                  ("over", {"result": "draw"}), ("reset", {}), ("fault", {})]
-        for rotation, state, extra in [(rotation, *page) for rotation in (270, 0) for page in pages]:
+        for rotation, state, extra in [(rotation, *page) for rotation in (90, 0) for page in pages]:
             showcase.rotation = rotation
             with self.subTest(rotation=rotation, state=state, **extra):
                 showcase.state = state
@@ -839,7 +962,7 @@ class ShowcaseTests(unittest.TestCase):
         screen.draw()
         x0, y0, x1, y1, _ = screen.buttons[3]                     # Difficulty
         before = showcase.level
-        self.assertEqual(screen.canvas.rotation, 270, "the showcase starts in portrait")
+        self.assertEqual(screen.canvas.rotation, 90, "the showcase starts in portrait")
         # the picture is turned on the glass, so the button is touched where the glass shows it
         glass_x, glass_y = screen.canvas.to_glass((x0 + x1) / 2, (y0 + y1) / 2)
         screen._press(SimpleNamespace(x=glass_x, y=glass_y))
