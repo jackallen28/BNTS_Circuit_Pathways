@@ -175,13 +175,20 @@ void setup() {
   lid.attach(SERVO_PIN);
   lid.write(CLOSED_ANGLE);
   pinMode(SWITCH_PIN, INPUT_PULLUP);   // the pin's own pull-up: HIGH until the switch connects it to GND
-  if (oled.begin(SSD1306_SWITCHCAPVCC, OLED_ADDRESS)) {
+  Serial.println(F("READY SMARTBIN-SHOWCASE 3"));   // first: the Pi hears it even if the screen is a problem
+  // The screen. Without a time limit, a missing or badly plugged-in screen can leave the I2C wires stuck, and the
+  // program would wait for it forever: so give up after 25 ms, and say so.
+  Wire.begin();
+  Wire.setWireTimeout(25000, true);
+  if (oled.begin(SSD1306_SWITCHCAPVCC, OLED_ADDRESS, true, false)) {   // (false: Wire is started already)
     Wire.beginTransmission(OLED_ADDRESS);   // is a screen really there?
     oledFound = Wire.endTransmission() == 0;
   }
-  Serial.println(F("READY SMARTBIN-SHOWCASE 3"));
-  if (oledFound) demoScreen(false);
-  else Serial.println(F("OLED MISSING"));
+  if (oledFound) {
+    demoScreen(false);
+  } else {
+    Serial.println(F("OLED MISSING"));
+  }
 }
 
 void loop() {

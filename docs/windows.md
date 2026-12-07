@@ -39,8 +39,9 @@ or with avrdude (Mac and Windows commands). It is the same program, so the showc
   port from that list). The program lets go of the port and puts the ready-built `firmware/smartbin_showcase/smartbin_showcase.hex` (built
   into the EXE) on the Uno itself: `internal/showcase/upload.go` speaks the Uno bootloader's STK500 v1 (as avrdude's `arduino` programmer:
   DTR off and on to restart it, 115200 baud, then 57600 for an older bootloader), checks the chip is an ATmega328P, writes every page,
-  reads it all back to check, then reconnects. If an answer goes missing partway (the bootloader gives up after a second: this happened
-  over a virtual machine's USB), it restarts the board and starts again, up to 3 times. The screen shows how far it has got. If `smartbin_showcase.ino` beside the EXE has been
+  reads it all back to check, then reconnects. If an answer goes missing or comes late (this happened over a virtual machine's USB), it gets back
+  in step with the bootloader within its 1-second limit and does that page again; if the bootloader has given up, it restarts the board
+  and starts again, up to 3 times. The screen shows how far it has got. If `smartbin_showcase.ino` beside the EXE has been
   changed, that one is compiled and uploaded with arduino-cli instead (downloaded the first time, with the AVR core and libraries).
 - The Close button posts `/api/showcase/quit`. Both only exist in the desktop app (`server.Desktop`), not on a Pi.
 

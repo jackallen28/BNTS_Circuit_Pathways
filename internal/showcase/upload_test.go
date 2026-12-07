@@ -28,6 +28,8 @@ type fakeOptiboot struct {
 	deaf      bool // never starts its bootloader
 	breakPage int  // when > 0, this page (1-based) is always written wrong
 	hiccup    int  // when > 0, the answer to this page write is lost once, and the bootloader gives up (as over a VM's USB)
+	lose      int  // when > 0, the answer to this page write is lost once (the bootloader carries on)
+	late      int  // when > 0, the answer to this page write comes 0.5 s late, once
 	pages     int
 	left      bool
 }
@@ -121,6 +123,16 @@ func (f *fakeOptiboot) run() {
 		case cmdProgPage:
 			data := args[3:]
 			f.pages++
+			if f.pages == f.lose {
+				copy(f.flash[f.addr:], data)
+				continue
+			}
+			if f.pages == f.late {
+				copy(f.flash[f.addr:], data)
+				time.Sleep(500 * time.Millisecond)
+				reply()
+				continue
+			}
 			if f.pages == f.hiccup {
 				f.mu.Lock()
 				f.boot = false // no answer, and back to the old program
@@ -195,6 +207,30 @@ func TestUploadHexStartsAgainAfterAHiccup(t *testing.T) {
 	}
 	if !bytes.Equal(f.flash[:8000], prog) || f.pages != 55+63 {
 		t.Errorf("the flash isn't the program (%d page writes)", f.pages)
+	}
+}
+
+// An answer goes missing, or comes late, but the bootloader is still there: it gets back in step and carries on.
+func TestUploadHexGetsBackInStep(t *testing.T) {
+	for _, c := range []struct {
+		name       string
+		lose, late int
+	}{{"lost", 31, 0}, {"late", 0, 20}} {
+		t.Run(c.name, func(t *testing.T) {
+			prog := testProgram(6000)
+			f := newFakeOptiboot()
+			defer f.Close()
+			f.lose, f.late = c.lose, c.late
+			if err := UploadHex(context.Background(), f, makeHex(prog), Uno, nil); err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.Equal(f.flash[:6000], prog) {
+				t.Error("the flash isn't the program")
+			}
+			if restarts := f.pages - 47; restarts > 1 {
+				t.Errorf("%d page writes for 47 pages: it started again instead of carrying on", f.pages)
+			}
+		})
 	}
 }
 

@@ -174,11 +174,15 @@ func uploadOnce(ctx context.Context, s *stk, image []byte, chip Chip, step func(
 			return err
 		}
 		at := p * chip.PageSize
-		if err := s.loadAddress(at); err != nil {
-			return err
-		}
 		c := append([]byte{cmdProgPage, byte(chip.PageSize >> 8), byte(chip.PageSize), 'F'}, image[at:at+chip.PageSize]...)
-		if _, err := s.cmd(append(c, crcEOP), 0); err != nil {
+		c = append(c, crcEOP)
+		if err := s.again(func() error {
+			if err := s.loadAddress(at); err != nil {
+				return err
+			}
+			_, err := s.cmd(c, 0)
+			return err
+		}); err != nil {
 			return fmt.Errorf("writing page %d: %w", p+1, err)
 		}
 		if step != nil {
@@ -190,11 +194,13 @@ func uploadOnce(ctx context.Context, s *stk, image []byte, chip Chip, step func(
 			return err
 		}
 		at := p * chip.PageSize
-		if err := s.loadAddress(at); err != nil {
+		var got []byte
+		if err := s.again(func() (err error) {
+			if err = s.loadAddress(at); err == nil {
+				got, err = s.cmd([]byte{cmdReadPage, byte(chip.PageSize >> 8), byte(chip.PageSize), 'F', crcEOP}, chip.PageSize)
+			}
 			return err
-		}
-		got, err := s.cmd([]byte{cmdReadPage, byte(chip.PageSize >> 8), byte(chip.PageSize), 'F', crcEOP}, chip.PageSize)
-		if err != nil {
+		}); err != nil {
 			return fmt.Errorf("checking page %d: %w", p+1, err)
 		}
 		if !bytes.Equal(got, image[at:at+chip.PageSize]) {
@@ -220,7 +226,7 @@ type stk struct {
 }
 
 func newStk(port BootPort) *stk {
-	s := &stk{port: port, in: make(chan byte, 4096), done: make(chan struct{}), wait: 1500 * time.Millisecond, pause: time.Sleep}
+	s := &stk{port: port, in: make(chan byte, 4096), done: make(chan struct{}), wait: 350 * time.Millisecond, pause: time.Sleep}
 	go func() {
 		buf := make([]byte, 256)
 		for {
@@ -290,6 +296,40 @@ func (s *stk) cmd(c []byte, n int) ([]byte, error) {
 		return nil, fmt.Errorf("it didn't say OK (it said %#x)", last)
 	}
 	return out, nil
+}
+
+// again does one step (go to a page, then write or read it). If an answer goes missing or comes out of step (as
+// over a virtual machine's USB), it gets back in step with the bootloader, quickly, before the bootloader gives up
+// (a second after the last byte it heard), and does the step again: a few times, then it gives up.
+func (s *stk) again(step func() error) error {
+	err := step()
+	for try := 0; err != nil && try < 4; try++ {
+		if !s.resync() {
+			return err
+		}
+		err = step()
+	}
+	return err
+}
+
+// resync gets back in step with the bootloader: it throws away what came late, then asks it to say it's there.
+func (s *stk) resync() bool {
+	for try := 0; try < 3; try++ {
+		s.drain()
+		if _, err := s.port.Write([]byte{cmdSync, crcEOP}); err != nil {
+			return false
+		}
+		c, err := s.read(250 * time.Millisecond)
+		if err != nil || c != stkInSync {
+			continue
+		}
+		if c, err := s.read(250 * time.Millisecond); err == nil && c == stkOK {
+			s.pause(30 * time.Millisecond)
+			s.drain() // (a late answer may still have been on its way)
+			return true
+		}
+	}
+	return false
 }
 
 func (s *stk) loadAddress(byteAddr int) error {

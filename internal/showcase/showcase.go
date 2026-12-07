@@ -344,6 +344,9 @@ func (b *Bin) serve(ctx context.Context, path string, p Port, others bool) bool 
 				b.setStatus(func(s *Status) {
 					s.NoFirmware = true
 					s.Problem = "An Arduino is plugged in, but it isn't running the showcase program. " + b.hint
+					if s.LastLine != "" { // (what it did say helps to work out why)
+						s.Problem += " The last thing it said: " + s.LastLine
+					}
 				})
 			}
 			if others && tries == b.giveUp {

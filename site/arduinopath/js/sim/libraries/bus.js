@@ -11,6 +11,11 @@ public:
 #endif
   void end();
   void setClock(uint32_t clock);
+#ifdef __AVR__
+  void setWireTimeout(uint32_t timeout = 25000, bool reset_with_timeout = false);
+  bool getWireTimeoutFlag();
+  void clearWireTimeoutFlag();
+#endif
   void beginTransmission(uint8_t address);
   uint8_t endTransmission(bool sendStop = true);
   uint8_t requestFrom(uint8_t address, uint8_t quantity);
@@ -54,6 +59,9 @@ export class TwoWire {
   begin() {}
   end() {}
   setClock() {}
+  setWireTimeout() {}
+  getWireTimeoutFlag() { return 0; }
+  clearWireTimeoutFlag() {}
   beginTransmission(a) { this.addr = a; }
   endTransmission() {
     this.R.us += 100;

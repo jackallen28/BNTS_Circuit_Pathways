@@ -103,7 +103,8 @@ With the package instead: write `CP_EDITION=smartbin` into `/etc/default/circuit
 The lid is **open at 0°** and **closed at 90°**, and a hand is anything **closer than 15 cm**. Try these on the real bin: they are at the top
 of `firmware/smartbin_showcase/smartbin_showcase.ino` (change them there, run `tools/build_showcase_hex.sh`, rebuild, then
 `sudo circuitpathways showcase flash`; in the laptop app, edit the `.ino` beside the EXE and press *Put the program on*). The program needs the
-Adafruit SSD1306 and GFX libraries: the board tools install them. On an Uno it uses 54% of the program memory and, with the screen's 1 KB
+Adafruit SSD1306 and GFX libraries: the board tools install them. It says `READY` before it starts the screen, and gives the screen's I2C wires a 25 ms time limit (`Wire.setWireTimeout`), so a
+missing or loose screen can't stop it starting (it says `OLED MISSING` instead). On an Uno it uses 54% of the program memory and, with the screen's 1 KB
 picture, about 1.7 KB of the 2 KB of RAM (it compiles with the real compiler; it hasn't run on a real Uno yet). If you change a port,
 change the numbers the screens show too (the programs in `site/js/smartbin/console.js`, the words in `site/smartbin/copy.json`).
 

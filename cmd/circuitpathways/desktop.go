@@ -355,7 +355,7 @@ func (d *desktop) doFlash(port string) {
 			}
 		})
 		if err != nil {
-			msg := "It didn't go on. Check the USB cable, and that the Arduino IDE (or anything else using the Arduino) is closed, then try again. (On a virtual machine, the USB link can drop out: a real Windows laptop is more reliable.)"
+			msg := "It didn't go on. Check the USB cable, and that the Arduino IDE (or anything else using the Arduino) is closed, then try again. (On a virtual machine, the USB link can drop out: a real Windows laptop is more reliable. Or put it on from another computer: see “Upload it yourself.txt” in the smartbin_showcase folder.)"
 			if errors.Is(err, showcase.ErrNoBootloader) {
 				msg = "The Arduino on " + port + " didn't answer. Is it an Arduino Uno? Try pressing its reset button, or choose another port."
 			}
