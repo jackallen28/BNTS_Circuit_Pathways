@@ -123,6 +123,9 @@ The page's API (`internal/server/showcase.go`): `GET /api/showcase/status`, `POS
   timing and run it again. The cardboard panels and the servo aren't in the CAD model: the script adds them (the panels sized to the walls'
   openings, the servo a 9 g micro servo in the lid's cradle with its shaft on the flap's hinge). The Build screen's list follows the drawing's
   timing (`data-arrive` on the SVG).
+- A 3D model of the bin for other websites: `python3 tools/export_bin_model.py` writes `dist/smartbin-model/smart-bin.step` (mm) and
+  `smart-bin.glb` (m), coloured like the showcase, every part named, with the flap in its own group on the hinge (`rotation.x = -angle`
+  opens it). It uses the same CAD model and added parts as `step_to_svg.py`. Checked only in a Python render, not in a browser.
 - The Arduino program: `firmware/smartbin_showcase/smartbin_showcase.ino` (built into the Go program; `showcase flash` compiles and uploads it).
 - The link: `internal/showcase` (the serial port, the pretend bin) and `cmd/circuitpathways/showcase.go` (the commands).
 - In `-dev` the showcase uses a **pretend bin** (`-bin fake`): a hand or a button press is `POST /api/showcase/pretend {"line": "DIST 8"}`.
