@@ -5,8 +5,8 @@
     python3 tools/step_to_svg.py assets-src/Smart_Bin_v7_Assembly.step
 
 It writes site/smartbin/bin-parts.svg (one shaded <g class="part part-NAME"> per step of the build, seen from the
-front right, a little above) and site/smartbin/bin-build.css (each step flies in from its own side, in the order a
-student builds it, then the servo opens the flap and shuts it). It adds what the model doesn't have: cardboard panels
+front right, a little above) and site/smartbin/bin-build.css (the base; the sides slide across; the front and back
+panels slide down; the lid goes on top, then the servo opens the flap and shuts it). It adds what the model doesn't have: cardboard panels
 in the walls' openings, and a 9 g micro servo in the lid's cradle, driving the flap (drawn in a few poses, which the
 animation steps through). The sensors and the sensor attachment are left out. Colours, timing and the view are at the
 top. Run it again when the model changes; don't edit the two files by hand.
@@ -54,17 +54,17 @@ PARTS = [
 # Left out of the build: the ultrasonic sensors and the sensor attachment (the programming screens show the sensor).
 SKIP = ("Ultrasonic", "Sensor attachment")
 
-# The build, in the order a student puts the bin together: group -> (where it flies in from (x, y, z in mm), its step).
-# The cardboard panels drop in from above, into the walls' openings; the lid comes with its flap and servo on it.
+# The build, in the order a student puts the bin together: group -> (where it slides in from (x, y, z in mm), its step).
+# The base first; then the two sides slide across, from the left and the right, together; then the front and back
+# panels slide down from above, together; then the lid (with its flap and servo) goes on top. Each wall's cardboard
+# panel comes with its wall.
 BUILD = {
     "floor": ((0, -160, 0), 0),
-    "back": ((0, 0, 220), 1),
-    "left": ((-220, 0, 0), 2),
-    "right": ((220, 0, 0), 3),
-    "front": ((0, 0, -240), 4),
-    "card-back": ((0, 230, 0), 5), "card-left": ((0, 230, 0), 5),
-    "card-right": ((0, 230, 0), 5), "card-front": ((0, 230, 0), 5),
-    "lid": ((0, 230, 0), 6),
+    "left": ((-230, 0, 0), 1), "card-left": ((-230, 0, 0), 1),
+    "right": ((230, 0, 0), 1), "card-right": ((230, 0, 0), 1),
+    "back": ((0, 260, 0), 2), "card-back": ((0, 260, 0), 2),
+    "front": ((0, 260, 0), 2), "card-front": ((0, 260, 0), 2),
+    "lid": ((0, 240, 0), 3),
 }
 LAYERS = ["body", "flap", "servo"]   # drawn in this order inside a group (the servo sits on top of the lid)
 
@@ -259,7 +259,7 @@ def main():
     ox, oy = -minx + pad, -miny + pad
 
     # the timing (ms): each step flies in for FLY ms, STEP ms after the last; then the servo opens the flap and closes it
-    FIRST, STEP, FLY = 300, 850, 700
+    FIRST, STEP, FLY = 300, 1150, 900
     arrive = [FIRST + i * STEP for i in range(max(b[1] for b in BUILD.values()) + 1)]
     landed = arrive[-1] + FLY
     servo_at = landed + 600
@@ -323,17 +323,13 @@ def main():
            ".bin-build .flap-pose.pose-0 { opacity: 1; }",
            f".bin-build.play .flap-pose {{ animation-duration: {total / 1000:.2f}s; animation-timing-function: step-end;"
            " animation-fill-mode: both; animation-iteration-count: 1; }"]
-    done = set()
     for g, (offset, n) in BUILD.items():
-        kind = "card" if g.startswith("card-") else g
-        if kind in done:
-            continue
-        done.add(kind)
+        sel = f".{g}" if g.startswith("card-") else f".part-{g}"
         dx, dy, _ = project(offset)
         a = arrive[n]
-        css.append(f".bin-build.play .part-{kind} {{ animation-name: build-{kind}; }}")
-        css.append(f"@keyframes build-{kind} {{ 0%, {pct(a)} {{ transform: translate({dx:.0f}px, {dy:.0f}px); opacity: 0; }}"
-                   f" {pct(a + 150)} {{ opacity: 1; }} {pct(a + FLY)}, 100% {{ transform: none; opacity: 1; }} }}")
+        css.append(f".bin-build.play {sel} {{ animation-name: build-{g}; }}")
+        css.append(f"@keyframes build-{g} {{ 0%, {pct(a)} {{ transform: translate({dx:.0f}px, {dy:.0f}px); opacity: 0; }}"
+                   f" {pct(a + 120)} {{ opacity: 1; }} {pct(a + FLY)}, 100% {{ transform: none; opacity: 1; }} }}")
     # the servo: the flap steps open through its poses, waits, and steps shut again
     last = len(FLAP_POSES) - 1
     for i in range(len(FLAP_POSES)):

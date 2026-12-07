@@ -1,8 +1,8 @@
 // The showcase's story screens: the screensaver (while nobody is exploring, the bin runs its demo), building the bin
-// and systems thinking, what Circuit Pathways is, and where the smart bin goes next. Every word is in copy.json.
+// and systems thinking, and where the smart bin goes next. Every word is in copy.json.
 
 import { h, icon, clear } from "/arduinopath/js/dom.js";
-import { frame, vistaWindow, binDrawing, playBuild, sleep } from "./ui.js";
+import { frame, vistaWindow, binDrawing, playBuild, sleep, slides } from "./ui.js";
 import { onBin, binStatus, appInfo, flashBin, quitApp } from "./link.js";
 import { t } from "./copy.js";
 
@@ -95,25 +95,20 @@ function closeButton() {
   return btn;
 }
 
-/** Students build the bin, and learn systems thinking: open and closed loops. */
+/** Students build the bin (it builds itself), then systems thinking: an open loop, then a closed loop with an add-on. */
 export async function buildScreen(root, { next, onExit }) {
   const drawing = await binDrawing();
-  const steps = h("ol", { class: "build-steps" }, [1, 2, 3, 4, 5, 6, 7].map((n) => h("li", { text: t(`build.part.${n}`) })));
-  frame(root, {
+  const steps = h("ol", { class: "build-steps", id: "build-steps" }, [1, 2, 3, 4].map((n) => h("li", { text: t(`build.part.${n}`) })));
+  const { open, closed } = loops();
+  const page = frame(root, {
     step: "build", onExit,
-    body: vistaWindow(t("build.window"), { cls: "sb-wide" },
+    body: vistaWindow(t("build.window"), { cls: "sb-wide sb-build" },
       h("div", { class: "sb-split" },
-        h("section", { class: "build-art", "aria-label": t("build.heading") },
-          drawing,
-          steps,
-          h("button", { class: "btn", type: "button", id: "replay", onclick: () => run() }, icon("run"), t("build.replay"))),
-        h("section", { class: "sb-words" },
-          h("h1", { class: "sb-heading", text: t("build.heading") }),
-          h("p", { text: t("build.body") }),
-          h("p", { text: t("build.systems") }),
-          loops())),
-      h("div", { class: "sb-actions" }, h("button", { class: "btn default", type: "button", id: "next", onclick: next }, t("build.next")))),
+        h("section", { class: "build-art", "aria-label": t("build.s1.title") }, drawing),
+        h("section", { class: "build-side" }, steps, h("div", { class: "loops" }, open, closed)))),
   });
+  open.hidden = true;
+  closed.hidden = true;
   // light up each step's name as its parts land (the times come from the drawing: data-arrive, in ms)
   const svg = drawing.querySelector("svg");
   const arrive = (svg?.dataset.arrive || "").split(",").map(Number).filter((n) => n >= 0);
@@ -123,7 +118,7 @@ export async function buildScreen(root, { next, onExit }) {
     items.forEach((li) => li.classList.remove("on", "seen"));
     let at = 0;
     for (let i = 0; i < items.length; i++) {
-      const when = (arrive[i] ?? at + 850) + 350; // halfway through its flight
+      const when = (arrive[i] ?? at + 1150) + 450; // halfway through its slide
       await sleep(Math.max(0, when - at));
       at = when;
       if (!steps.isConnected) return;
@@ -131,7 +126,15 @@ export async function buildScreen(root, { next, onExit }) {
       items[i].classList.add("seen");
     }
   }
-  run();
+  slides(page, [
+    { title: t("build.s1.title"), text: t("build.s1.text"), show: () => { run(); }, marks: () => [steps] },
+    { title: t("build.s2.title"), text: t("build.s2.text"), show: () => { open.hidden = false; }, marks: () => [open] },
+    {
+      title: t("build.s3.title"), text: t("build.s3.text"),
+      show: () => { closed.hidden = false; },
+      marks: () => [closed.querySelector(".loop-back-label"), closed.querySelector(".loop-box.add")],
+    },
+  ], { onDone: next });
 }
 
 /** Open and closed loops, drawn as Vista group boxes: the open loop is a line, the closed loop a cycle (its feedback goes back to the sensor). */
@@ -144,55 +147,32 @@ function loops() {
   const row = (kind, diagram, ...extra) => h("fieldset", { class: ["groupbox", "loop-row", kind] },
     h("legend", { text: t(`build.${kind}.name`) }),
     diagram,
-    h("p", { class: "loop-note", text: t(`build.${kind}.note`) }),
     ...extra);
-  return h("div", { class: "loops" },
-    row("open", chain("build.open.in", "build.open.in.sub")),
-    row("closed",
+  return {
+    open: row("open", chain("build.open.in", "build.open.in.sub")),
+    closed: row("closed",
       h("div", { class: "loop-flow" },
         chain("build.closed.in", "build.closed.in.sub", "cycle",
           // an add-on (purple, dashed): a second sensor, under the lid, into the Arduino
           box("add", t("build.closed.add"), t("build.closed.add.sub")), arrow("down", "↓")),
         // the feedback: from the servo, back round to the sensor
         h("div", { class: "loop-back" }, h("span", { class: "loop-back-label", text: t("build.closed.back") }))),
-      h("p", { class: "loop-note loop-add-note", text: t("build.closed.add.note") })));
+      h("p", { class: "loop-note loop-add-note", text: t("build.closed.add.note") })),
+  };
 }
 
-/** What Circuit Pathways is. */
-export function pathwaysScreen(root, { next, onExit }) {
-  const card = (iconName, n, extra = null) => h("fieldset", { class: "groupbox sb-feature" },
-    h("legend", {}, icon(iconName), h("span", { text: t(`pathways.f${n}.title`) })),
-    h("p", { text: t(`pathways.f${n}.text`) }), extra);
-  const boards = t("pathways.boards").split(",").map((b) => b.trim()).filter(Boolean);
-  frame(root, {
-    step: "pathways", onExit,
-    body: vistaWindow(t("pathways.window"), { cls: "sb-wide" },
-      h("h1", { class: "sb-heading", text: t("pathways.heading") }),
-      h("p", { class: "sb-big", text: t("pathways.body") }),
-      h("div", { class: "sb-features" },
-        card("user", 1),
-        card("users", 2),
-        card("board", 3, h("ul", { class: "sb-boards" }, boards.map((b) => h("li", { text: b }))))),
-      h("div", { class: "sb-actions" },
-        h("button", { class: "btn default", type: "button", id: "next", onclick: next }, t("pathways.explore")))),
-  });
-  root.querySelector("#next")?.focus();
-}
-
-/** Where the smart bin goes next. */
+/** Where the smart bin goes next: the other boards, and courses. The last click finishes. */
 export function moreScreen(root, { finish, onExit }) {
   const card = (key) => h("fieldset", { class: ["groupbox", "sb-more", key] },
     h("legend", { text: t(`more.${key}.board`) }),
     h("h3", { text: t(`more.${key}.title`) }),
     h("p", { text: t(`more.${key}.text`) }));
-  frame(root, {
+  const cards = h("div", { class: "sb-mores" }, ["mb", "ar", "esp", "pi"].map(card));
+  const page = frame(root, {
     step: "more", onExit,
-    body: vistaWindow(t("more.window"), { cls: "sb-wide" },
-      h("h1", { class: "sb-heading", text: t("more.heading") }),
-      h("p", { class: "sb-big", text: t("more.body") }),
-      h("div", { class: "sb-mores" }, ["mb", "ar", "esp", "pi"].map(card)),
-      h("div", { class: "sb-actions" },
-        h("button", { class: "btn default", type: "button", id: "finish", onclick: finish }, t("more.finish")))),
+    body: vistaWindow(t("more.window"), { cls: "sb-wide" }, cards),
   });
-  root.querySelector("#finish")?.focus();
+  slides(page, [
+    { title: t("more.s1.title"), text: t("more.s1.text"), marks: () => [...cards.children] },
+  ], { onDone: finish, last: t("guide.finish") });
 }

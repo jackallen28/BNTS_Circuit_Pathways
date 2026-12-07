@@ -25,22 +25,32 @@ test("every literal id the screens use is in copy.json", () => {
   for (const id of used) assert.ok(ids.has(id), `missing from copy.json: ${id}`);
 });
 
-test("the ids the tours build from parts are all there", () => {
+test("the ids the slides build from parts are all there", () => {
   const need = [];
+  const slides = { build: 3, led: 11, bin: 8, more: 1 };
+  for (const [screen, n] of Object.entries(slides)) {
+    for (let i = 1; i <= n; i++) need.push(`${screen}.s${i}.title`, `${screen}.s${i}.text`);
+  }
+  for (let n = 1; n <= 4; n++) need.push(`led.s1.item.${n}`, `build.part.${n}`);
   for (const p of ["led", "bin"]) {
-    need.push(`${p}.window`, `${p}.file`, `${p}.intro.title`, `${p}.intro.text`, `${p}.gapNote.title`, `${p}.uploadNote.title`, `${p}.uploadNote.text`,
-      `${p}.test.prompt`, `${p}.test.worked`, `${p}.test.next`);
-    for (const level of ["advanced", "moderate", "beginner"]) need.push(`${p}.level.${level}`, `${p}.task.${level}`, `console.level.${level}`);
-    for (const level of ["advanced", "moderate"]) need.push(`${p}.hints.${level}`);
+    need.push(`${p}.window`, `${p}.file`, `${p}.test.prompt`, `${p}.test.worked`, `${p}.clue.title`, `${p}.clue.text`);
+    for (const level of ["advanced", "moderate", "beginner"]) need.push(`${p}.task.${level}`, `${p}.hints.${level}`, `console.level.${level}`);
     for (let n = 1; n <= 3; n++) need.push(`${p}.check.${n}`);
   }
-  for (let n = 1; n <= 2; n++) need.push(`led.gap.${n}.label`, `led.gap.${n}.why`, `led.gap.${n}.note`);
-  for (let n = 1; n <= 3; n++) need.push(`led.hint.${n}`, `bin.gap.${n}.label`, `bin.gap.${n}.why`, `bin.gap.${n}.note`);
-  for (let n = 1; n <= 2; n++) need.push(`bin.hint.${n}`);
-  for (let n = 1; n <= 7; n++) need.push(`build.part.${n}`);
-  for (const k of ["build", "pathways", "led", "bin", "more"]) need.push(`bar.step.${k}`);
-  for (const k of ["open", "closed"]) need.push(`build.${k}.name`, `build.${k}.note`, `build.${k}.in`, `build.${k}.in.sub`);
-  for (let n = 1; n <= 3; n++) need.push(`pathways.f${n}.title`, `pathways.f${n}.text`);
+  for (const k of ["build", "led", "bin", "more"]) need.push(`bar.step.${k}`);
+  for (const k of ["open", "closed"]) need.push(`build.${k}.name`, `build.${k}.in`, `build.${k}.in.sub`);
   for (const k of ["mb", "ar", "esp", "pi"]) need.push(`more.${k}.board`, `more.${k}.title`, `more.${k}.text`);
   for (const id of need) assert.ok(ids.has(id), `missing from copy.json: ${id}`);
+});
+
+test("the clues the slides show are ArduinoPath's own", () => {
+  const errors = JSON.parse(fs.readFileSync(path.join(ROOT, "content/arduinopath/errors.json"), "utf8")).errors;
+  const text = (id) => entries.find((e) => e.id === id).text;
+  const fillIn = (s, ...v) => s.replace(/\{(\d)\}/g, (_, n) => v[n - 1]);
+  const spelling = errors.find((e) => e.id === "misspelt-function");
+  assert.equal(text("led.clue.title"), fillIn(spelling.title, "digitalwrite"));
+  assert.equal(text("led.clue.text"), fillIn(spelling.explain, "digitalwrite", "digitalWrite"));
+  const type = errors.find((e) => e.id === "does-not-name-a-type");
+  assert.equal(text("bin.clue.title"), fillIn(type.title, "Servo"));
+  assert.equal(text("bin.clue.text"), fillIn(type.explain, "Servo"));
 });

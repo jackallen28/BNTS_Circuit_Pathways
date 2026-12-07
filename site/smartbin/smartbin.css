@@ -1,6 +1,6 @@
 /*
  * The Smart Bin showcase, in the Windows Vista (Aero) look of Circuit Pathways: the logon background, glass windows
- * with white bodies, group boxes, toolbar buttons and balloon tips, all from vista.css. No inline styles (strict
+ * with white bodies, group boxes and toolbar buttons, all from vista.css. No inline styles (strict
  * CSP): positions set by the code are CSSOM. vista.css turns every animation off for anyone who asked for less motion.
  */
 
@@ -8,7 +8,7 @@ body.smartbin { margin: 0; }
 .smartbin [hidden] { display: none !important; }
 
 /* the gap colours: each gap in the code matches its card in the side panel */
-.smartbin { --gap-0: #1d6fd0; --gap-0-bg: #e6f0fc; --gap-1: #704988; --gap-1-bg: #f1eaf7; --gap-2: #c25e00; --gap-2-bg: #fdf0e2; }
+.smartbin { --gap-0: #1d6fd0; --gap-0-bg: #e6f0fc; --gap-1: #704988; --gap-1-bg: #f1eaf7; --gap-2: #c25e00; --gap-2-bg: #fdf0e2; --gap-3: #2e7d32; --gap-3-bg: #e7f5e8; }
 
 @keyframes sb-rise { from { opacity: 0; transform: translateY(12px); } }
 @keyframes sb-fade-in { from { opacity: 0; } }
@@ -45,7 +45,7 @@ body.smartbin { margin: 0; }
 .sb-chip.off { color: var(--bad); }
 .sb-chip.fake { color: var(--warn); }
 .sb-exit { min-width: 80px; }
-.sb-main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 16px; overflow: auto; }
+.sb-main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 16px 8px; overflow: auto; }
 
 /* windows: glass title bar, white body */
 .sb-window { margin: auto; width: min(1240px, 100%); animation: sb-rise 0.4s ease-out both; }
@@ -57,14 +57,17 @@ body.smartbin { margin: 0; }
 .sb-actions .btn { min-width: 110px; min-height: 30px; font-size: 15px; }
 .sb-split { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 24px; }
 
-/* building the bin */
-.build-art { display: grid; justify-items: center; align-content: start; gap: 12px; padding: 10px; border: 1px solid var(--groupbox-border); border-radius: 3px; background: linear-gradient(180deg, #f7fafc, #e9f0f6); }
-.build-art .sb-bin-drawing { max-width: 250px; }
-.build-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 16px; margin: 0; padding: 0; list-style: none; counter-reset: part; width: 100%; }
-.build-steps li { counter-increment: part; padding: 3px 6px; border: 1px solid transparent; border-radius: 3px; color: var(--text-muted); font-size: 14px; }
+/* building the bin: the bin builds itself on the left; the steps, then the loops, on the right */
+.sb-build .sb-split { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); align-items: stretch; }
+.build-art { display: grid; place-items: center; padding: 10px; border: 1px solid var(--groupbox-border); border-radius: 3px; background: linear-gradient(180deg, #f7fafc, #e9f0f6); }
+.build-art .sb-bin-drawing { width: min(300px, 100%, 44vh); }
+.build-side { display: grid; align-content: start; gap: 10px; }
+.build-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin: 0; padding: 6px; list-style: none; counter-reset: part; border-radius: 3px; }
+.build-steps li { counter-increment: part; padding: 5px 8px; border: 1px solid transparent; border-radius: 3px; color: var(--text-muted); font-size: 16px; }
 .build-steps li::before { content: counter(part) ". "; }
 .build-steps li.seen { color: var(--text); }
 .build-steps li.on { color: var(--text); border-color: var(--select-border); background: var(--select-fill); font-weight: 600; }
+.loops .loop-row:not([hidden]) { animation: sb-rise 0.45s ease-out both; }
 
 /* open and closed loops */
 .loops { display: grid; gap: 0; margin-top: 8px; }
@@ -96,13 +99,6 @@ body.smartbin { margin: 0; }
 .loop-chain.cycle > .down { grid-area: 2 / 3; line-height: 1; padding: 2px 0; color: #704988; }
 .loop-add-note { padding-left: 10px; border-left: 3px solid #704988; }
 
-/* Circuit Pathways */
-.sb-features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 10px; }
-.sb-feature { margin: 0; }
-.sb-feature legend { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; }
-.sb-feature p { font-size: 15px !important; }
-.sb-boards { margin: 0; padding-left: 20px; font-size: 15px; }
-
 /* next steps */
 .sb-mores { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 10px; }
 .sb-more { margin: 0; }
@@ -110,17 +106,30 @@ body.smartbin { margin: 0; }
 .sb-more h3 { margin: 2px 0 6px; color: var(--instruction); font-size: 17px; font-weight: 600; }
 .sb-more p { font-size: 15px !important; }
 
-/* ---------- the guide ---------- */
+/* ---------- the guide: one text box at the bottom, and little flashing markers ---------- */
 
-.sb-hole { position: fixed; z-index: 900; border-radius: 4px; pointer-events: none; box-shadow: 0 0 0 3px #19c1ca, 0 0 14px 4px rgba(25, 193, 202, 0.7), 0 0 0 200vmax rgba(5, 20, 30, 0.5); animation: sb-fade-in 0.2s ease-out both; }
-.sb-note { position: fixed; z-index: 1000; padding: 10px 14px 12px; border: 1px solid var(--balloon-border); border-radius: 6px; background: var(--balloon); box-shadow: 0 6px 22px rgba(0, 0, 0, 0.4); animation: sb-fade-in 0.2s ease-out both; }
-.sb-note-title { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; color: var(--instruction); font-size: 17px; font-weight: 600; }
-.sb-note p { margin: 0 0 8px; font-size: 15px; line-height: 1.45; }
-.sb-note-actions { display: flex; justify-content: flex-end; }
-.sb-note-actions .btn { min-width: 90px; }
-.sb-timer { margin-top: 6px; height: 10px; }
-.sb-timer > span { transform-origin: left; animation: sb-timer linear both; }
-@keyframes sb-timer { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.sb-guide { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px; min-height: 112px; padding: 12px 22px;
+  border-top: 1px solid var(--frame-border); background: linear-gradient(180deg, #fdfeff, #eef5fb); box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.25); cursor: pointer; }
+.sb-guide:empty { display: none; }
+.sb-guide.sb-guide-new .sb-guide-words { animation: sb-rise 0.35s ease-out both; }
+.sb-guide-count { display: grid; place-items: center; align-content: center; width: 58px; height: 58px; border-radius: 50%; border: 2px solid #19c1ca; color: var(--instruction); background: #fff; }
+.sb-guide-count b { font-size: 24px; line-height: 1; }
+.sb-guide-count span { font-size: 12px; color: var(--text-muted); }
+.sb-guide-title { margin: 0 0 4px; color: var(--instruction); font-size: 21px; font-weight: 600; }
+.sb-guide-text { margin: 0; max-width: 110ch; font-size: 17px; line-height: 1.45; }
+.sb-guide-items { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 16px; }
+.sb-guide-items li { display: flex; align-items: center; gap: 8px; }
+.sb-guide-go { display: grid; justify-items: center; gap: 4px; }
+.sb-guide-go .btn { min-width: 130px; min-height: 40px; font-size: 18px; }
+.sb-guide-tap { color: var(--text-muted); font-size: 13px; }
+
+.sb-marker { position: fixed; z-index: 950; width: 18px; height: 18px; border: 2px solid #fff; border-radius: 50%; background: #19c1ca; pointer-events: none;
+  box-shadow: 0 0 0 0 rgba(25, 193, 202, 0.7), 0 1px 3px rgba(0, 0, 0, 0.4); animation: sb-marker 1.3s ease-out infinite; }
+.sb-marker.numbered { width: 26px; height: 26px; display: grid; place-items: center; color: #fff; font: 700 14px/1 var(--font-ui, sans-serif); background: #704988; }
+.sb-marker.still { position: static; flex: none; animation: none; }
+@keyframes sb-marker { 0% { box-shadow: 0 0 0 0 rgba(25, 193, 202, 0.75), 0 1px 3px rgba(0, 0, 0, 0.4); } 70% { box-shadow: 0 0 0 14px rgba(25, 193, 202, 0), 0 1px 3px rgba(0, 0, 0, 0.4); } 100% { box-shadow: 0 0 0 0 rgba(25, 193, 202, 0), 0 1px 3px rgba(0, 0, 0, 0.4); } }
+.sb-flash { outline: 2px solid #19c1ca; outline-offset: 2px; animation: sb-flash 1.3s ease-in-out infinite; }
+@keyframes sb-flash { 50% { outline-color: rgba(25, 193, 202, 0.25); } }
 
 /* ---------- the programming window ---------- */
 
@@ -129,10 +138,11 @@ body.smartbin { margin: 0; }
 .sb-toolbar > .tool { height: 30px; font-size: 14px; }
 .sb-levels { display: inline-flex; align-items: center; gap: 2px; }
 .sb-level-label { margin-right: 4px; color: var(--text-muted); }
-.sb-level { cursor: default; }
+.sb-level, .sb-toolbar .tool { cursor: default; display: inline-flex; align-items: center; gap: 4px; }
+.sb-toolbar .tool.sb-press { border-color: #7aa3c8; background: linear-gradient(180deg, #d9e8f6, #c3dbf1); box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.18), 0 0 0 3px rgba(25, 193, 202, 0.6); }
 
-.sb-panes { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(250px, 0.8fr) minmax(0, 2.2fr); gap: 6px; padding: 6px; background: var(--panel); border: 1px solid var(--toolbar-border); border-top: 0; }
-.sb-work { min-height: 0; display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr); gap: 6px; }
+.sb-panes { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(230px, 0.7fr) minmax(0, 2.3fr); gap: 6px; padding: 6px; background: var(--panel); border: 1px solid var(--toolbar-border); border-top: 0; }
+.sb-work { min-height: 0; display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(290px, 1fr); gap: 6px; }
 .sb-pane { min-height: 0; display: flex; flex-direction: column; overflow: auto; padding: 10px 12px; border: 1px solid var(--panel-border); border-radius: 2px; background: #fff; }
 .sb-pane-title { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 0 8px; color: var(--instruction); font-size: 15px; font-weight: 600; }
 .sb-pane-sub { color: var(--text-muted); font-size: 12px; font-weight: 400; }
@@ -145,8 +155,11 @@ body.smartbin { margin: 0; }
 .sb-checklist li::before { content: ""; flex: none; width: 13px; height: 13px; border: 1px solid #8f8f8f; border-radius: 2px; background: linear-gradient(180deg, #f4f4f4, #fff); }
 .sb-checklist li.ok { color: var(--good); }
 .sb-checklist li.ok::before { content: "✓"; display: grid; place-items: center; color: var(--good); font-size: 12px; font-weight: 700; line-height: 1; }
-.sb-hints ol { margin: 0; padding-left: 20px; font-size: 14px; }
-.sb-hints li + li { margin-top: 4px; }
+.sb-hint-list { margin: 6px 0 0; padding-left: 20px; font-size: 14px; }
+.sb-hint-list:empty { display: none; }
+.sb-hint-list li { padding: 4px 6px; border-radius: 2px; line-height: 1.4; }
+.sb-hint-list li + li { margin-top: 4px; }
+.sb-hint-list li.new { background: #fff7d6; box-shadow: inset 0 0 0 1px #e6cf73; animation: sb-rise 0.35s ease-out both; }
 .sb-locked { display: flex; gap: 8px; align-items: center; margin: 0; color: var(--text-muted); font-size: 14px; }
 
 .sb-code-pane { padding: 0; }
@@ -163,31 +176,29 @@ body.smartbin { margin: 0; }
 .tk-str { color: #a31515; }
 .tk-com { color: #5f7f5f; font-style: italic; }
 
-/* the gaps: each its own colour; the one being filled now is outlined and pulses */
-.sb-gap, .sb-gap-input { --c: var(--gap-0); --bg: var(--gap-0-bg); }
+/* the gaps: each its own colour; typed lines glow for a moment; a clue's line is underlined */
+.sb-gap { --c: var(--gap-0); --bg: var(--gap-0-bg); }
 .gap-c1 { --c: var(--gap-1); --bg: var(--gap-1-bg); }
 .gap-c2 { --c: var(--gap-2); --bg: var(--gap-2-bg); }
+.gap-c3 { --c: var(--gap-3); --bg: var(--gap-3-bg); }
 .sb-gap { display: inline-block; min-width: 2.2em; padding: 0 4px; border-radius: 2px; color: var(--c); font-weight: 700; background: var(--bg); box-shadow: inset 0 0 0 2px var(--c); text-align: center; }
-.sb-gap.now { animation: sb-gap-pulse 1.3s ease-in-out infinite; }
 .sb-gap.done { color: #fff; background: var(--c); }
-@keyframes sb-gap-pulse { 50% { box-shadow: inset 0 0 0 2px var(--c), 0 0 0 3px var(--bg), 0 0 10px var(--c); } }
-.sb-gap-input { width: 2.4em; padding: 0 2px; border: 2px solid var(--c); border-radius: 2px; background: var(--bg); color: var(--c); font: inherit; font-weight: 700; text-align: center; outline: none; }
-.sb-gap-input:disabled { opacity: 0.55; }
-.sb-gap-input.now { animation: sb-gap-pulse 1.3s ease-in-out infinite; }
-.sb-gap-input.wrong { border-style: dashed; background: #fff8e6; color: var(--warn); animation: none; }
-.sb-gap-input.right { background: var(--c); color: #fff; }
+.sb-gap.typing::after, .sb-typing::after { content: ""; display: inline-block; width: 2px; height: 1.1em; margin-left: 1px; vertical-align: text-bottom; background: currentColor; animation: sb-caret 0.8s step-end infinite; }
+.sb-gap.wrong { color: #fff; background: #c62828; box-shadow: inset 0 0 0 2px #8e1b1b; }
+@keyframes sb-caret { 50% { opacity: 0; } }
+.sb-line.sb-new { animation: sb-new 2.4s ease-out both; }
+@keyframes sb-new { from { background: #fff3b8; } to { background: transparent; } }
+.sb-line.sb-clue-line { background: #fdecea; }
+.sb-line.sb-clue-line .sb-src { text-decoration: underline wavy #c62828; text-underline-offset: 4px; }
 
 /* the side panel */
 .sb-side { gap: 8px; background: #f7f9fb; }
 .sb-side .groupbox { margin: 0; background: #fff; }
-.sb-answers { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.sb-answers li { --c: var(--gap-0); --bg: var(--gap-0-bg); display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; padding: 4px 8px; border: 1px solid #d0d7e0; border-left: 5px solid var(--c); border-radius: 2px; background: #fff; font-size: 14px; opacity: 0.6; }
-.sb-answers li.gap-c1 { --c: var(--gap-1); --bg: var(--gap-1-bg); }
-.sb-answers li.gap-c2 { --c: var(--gap-2); --bg: var(--gap-2-bg); }
-.sb-answers li.now { opacity: 1; background: var(--bg); box-shadow: 0 0 0 1px var(--c); }
-.sb-answers li.done { opacity: 1; }
-.sb-answer { display: grid; place-items: center; min-width: 46px; height: 34px; padding: 0 6px; border-radius: 2px; background: var(--c); color: #fff; font: 700 22px var(--font-code); }
-.sb-answers li.done .sb-answer::after { content: " ✓"; font-size: 14px; }
+.sb-clue { align-items: flex-start; gap: 10px; border-color: #e9b46b; background: linear-gradient(180deg, #fffaf1, #fdebd0); font-size: 14px; line-height: 1.45; }
+.sb-clue b { font-size: 15px; }
+.sb-clue p { margin: 4px 0 0; }
+.sb-clue-hint { padding-top: 4px; border-top: 1px solid #ecd2a8; }
+.sb-helper:not([hidden]) { animation: sb-rise 0.35s ease-out both; }
 
 /* the simulator: generic Fritzing parts on Grove boards, beside the Fritzing Uno (a view, not a control panel) */
 .sim-view { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: 10px; padding: 8px; border: 1px solid #c5d2e0; border-radius: 2px; background: #f2f5f8; }
@@ -203,16 +214,11 @@ body.smartbin { margin: 0; }
 .sim-button-mod.on .grove-board, .sim-servo-mod.on .grove-board { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25), 0 0 0 2px #19c1ca; }
 .sim-ranger-mod.on .grove-board { box-shadow: 0 0 0 2px #19c1ca, 0 0 14px 4px rgba(25, 193, 202, 0.85); }
 .sim-ranger-mod.on .grove-board img { filter: drop-shadow(0 0 3px #7ff3f8) drop-shadow(0 0 6px #19c1ca); }
-.sim-controls { display: flex; justify-content: center; margin-top: 8px; }
-.sim-controls .btn { min-width: 140px; min-height: 30px; font-size: 14px; touch-action: none; }
-.sim-note { margin: 6px 0 0; color: var(--text-muted); font-size: 13px; text-align: center; }
 .sim-readings, .sb-live { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 8px 0 0; font-size: 14px; }
 .sim-readings dt, .sb-live dt { color: var(--text-muted); }
 .sim-readings dd, .sb-live dd { margin: 0; font-weight: 600; font-family: var(--font-code); }
 
 /* uploading, and the test with the real bin */
-.sb-upload-bar { display: inline-block; width: 150px; height: 12px; vertical-align: middle; }
-.sb-upload-bar > span { transform-origin: left; animation: sb-timer 1.3s ease-in-out both; }
 .sb-test .note { margin: 0 0 8px; font-size: 15px; }
 .sb-live { padding: 8px 10px; border: 1px solid #c5d2e0; background: #f7f9fb; font-size: 16px; }
 .sb-live-val.lit { color: var(--good); }
@@ -230,19 +236,24 @@ body.smartbin { margin: 0; }
   .sb-console { flex: none; }
 }
 @media (max-width: 800px) {
-  .sb-hero, .sb-split, .sb-features { grid-template-columns: 1fr; }
+  .sb-hero, .sb-split { grid-template-columns: 1fr; }
+  .sb-guide { grid-template-columns: minmax(0, 1fr); }
+  .sb-guide-count { display: none; }
   .sb-hero { text-align: center; justify-items: center; }
   .sb-hero-art .sb-bin-drawing { width: min(340px, 80vw); }
   .sb-brand { display: none; }
 }
 
-/* short screens (1280x720): a little tighter, so the Build screen fits */
-@media (max-height: 740px) {
-  .sb-heading { margin-bottom: 4px; }
-  .sb-body p { margin-bottom: 6px; }
-  .loops { margin-top: 4px; }
-  .build-art .sb-bin-drawing { max-width: 210px; }
-  .sb-actions { margin-top: 8px; }
+/* short screens (1280x720): a little tighter */
+@media (max-height: 800px) {
+  .sb-guide { min-height: 96px; padding: 8px 18px; gap: 14px; }
+  .sb-guide-title { font-size: 19px; margin-bottom: 2px; }
+  .sb-guide-text { font-size: 16px; line-height: 1.4; }
+  .sb-guide-items { font-size: 15px; }
+  .sb-code { font-size: 14px; line-height: 1.5; }
+  .sb-line { min-height: 1.5em; }
+  .sb-pane { padding: 8px 10px; }
+  .loop-row { padding-top: 4px; padding-bottom: 6px; }
 }
 
 /* the laptop app: what the bin needs (under Begin), and Close (top right) */
@@ -255,8 +266,7 @@ body.smartbin { margin: 0; }
 .sb-close { position: fixed; right: 18px; top: 14px; min-height: 34px; padding: 4px 16px; font-size: 14px; }
 .sb-close.armed { border-color: #c25e00; background: linear-gradient(180deg, #fff6ec, #fde2c4); }
 
-/* touch screens: no text selection, long-press menus or dragging pictures (typing in the gaps still works) */
+/* touch screens: no text selection, long-press menus or dragging pictures */
 body.smartbin { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-body.smartbin input { -webkit-user-select: text; user-select: text; }
 body.smartbin img, body.smartbin svg { -webkit-user-drag: none; }
-body.smartbin button { touch-action: manipulation; }
+body.smartbin button, body.smartbin .sb-page { touch-action: manipulation; }

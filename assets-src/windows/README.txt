@@ -42,10 +42,11 @@ Servo library, and upload it to the Arduino Uno.)
 4. Using it
 -----------
 The bin runs its demo while the showcase waits: a hand over the sensor opens
-the lid. Press Begin for the tour. Finish (top right) goes back to the start,
-and so do 3 minutes with nobody touching it.
+the lid. Press Begin for the tour. After that, one tap or click anywhere moves
+on: nobody types anything. Finish (top right) goes back to the start, and so do
+3 minutes with nobody touching it.
 
-It works with touch, a mouse or a keyboard.
+It works with touch, a mouse or a keyboard (Space or Enter moves on).
 
 
 5. Closing it

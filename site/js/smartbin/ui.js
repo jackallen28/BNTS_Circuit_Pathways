@@ -1,16 +1,16 @@
-// Pieces every showcase screen uses: the frame (the steps, the bin's status, Finish), Vista windows, the guide that
-// points at one part of the screen with a note, the code view with its colour-coded gaps, and the bin drawing made
-// from the bin's CAD model.
+// Pieces every showcase screen uses: the frame (the steps, the bin's status, Finish, and the guide's text box at the
+// bottom), the slides (one click anywhere moves on), little flashing markers that point at a part of the screen,
+// the code view (colour-coded gaps, and lines that type themselves) and the bin drawing made from the bin's CAD model.
 
 import { h, icon, clear } from "/arduinopath/js/dom.js";
 import { onBin, binStatus } from "./link.js";
 import { t } from "./copy.js";
 
-export const STEPS = ["build", "pathways", "led", "bin", "more"];
+export const STEPS = ["build", "led", "bin", "more"];
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** The bin's status: does this Pi have the bin's Arduino? */
+/** The bin's status: does this computer have the bin's Arduino? */
 function binChip() {
   const chip = h("span", { class: "sb-chip", id: "bin-chip", role: "status" });
   const draw = (st) => {
@@ -34,7 +34,7 @@ export function vistaWindow(title, { id, cls = "" } = {}, ...body) {
     h("div", { class: "window-body sb-body" }, ...body));
 }
 
-/** The frame around every screen after the screensaver. */
+/** The frame around every screen after the screensaver: the top bar, the screen, and the guide's text box. */
 export function frame(root, { step, body, onExit }) {
   const at = STEPS.indexOf(step);
   const steps = h("ol", { class: "sb-steps", "aria-label": "The showcase" }, STEPS.flatMap((s, i) => [
@@ -48,97 +48,127 @@ export function frame(root, { step, body, onExit }) {
       steps,
       binChip(),
       h("button", { class: "btn sb-exit", type: "button", id: "sb-exit", onclick: onExit }, t("bar.finish"))),
-    h("main", { class: "sb-main", id: "main" }, body));
+    h("main", { class: "sb-main", id: "main" }, body),
+    h("footer", { class: "sb-guide", id: "guide", "aria-live": "polite" }));
   clear(root).append(page);
   return page;
 }
 
-// ------------------------------------------------------------------ the guide
+// ------------------------------------------------------------------ the markers (little flashing dots)
 
-let spot = null;
-let hole = null;
+let markers = [];
 let follow = 0;
 
-/** Clears the guide's note and highlight. */
-export function unspot() {
-  document.querySelectorAll(".sb-focus").forEach((el) => el.classList.remove("sb-focus"));
-  spot?.remove();
-  spot = null;
+function clearMarkers() {
   cancelAnimationFrame(follow);
-  hole?.remove();
-  hole = null;
+  for (const m of markers) { m.dot.remove(); m.el.classList.remove("sb-flash"); }
+  markers = [];
 }
 
-/** The highlight over the element (everything else is dimmed). It follows the element as the page changes. */
-function lightUp(el) {
-  hole = h("div", { class: "sb-hole", "aria-hidden": "true" });
-  document.body.append(hole);
-  const me = hole;
+/** Puts a flashing marker on each element (with its number, if it has one), and makes the element glow. */
+export function mark(list) {
+  clearMarkers();
+  for (const item of list.filter(Boolean)) {
+    const { el, n } = item instanceof Element ? { el: item } : item;
+    if (!el?.isConnected) continue;
+    el.classList.add("sb-flash");
+    const dot = h("span", { class: ["sb-marker", n ? "numbered" : ""], "aria-hidden": "true", text: n ? String(n) : "" });
+    document.body.append(dot);
+    markers.push({ el, dot });
+  }
   const track = () => {
-    if (hole !== me) return;
-    const r = el.getBoundingClientRect();
-    me.style.left = `${r.left - 4}px`;
-    me.style.top = `${r.top - 4}px`;
-    me.style.width = `${r.width + 8}px`;
-    me.style.height = `${r.height + 8}px`;
-    follow = requestAnimationFrame(track);
+    for (const { el, dot } of markers) {
+      const r = el.getBoundingClientRect();
+      dot.hidden = !el.isConnected || r.width === 0;
+      dot.style.left = `${Math.max(4, r.left - 9)}px`;
+      dot.style.top = `${Math.max(4, r.top - 9)}px`;
+    }
+    if (markers.length) follow = requestAnimationFrame(track);
   };
   track();
 }
 
-/**
- * Points at an element with a note (a Vista balloon) beside it. Resolves when its button is pressed or, with auto,
- * after that many milliseconds. button: false shows no button. place: below, above, left, right, center, or a corner
- * of the screen (bl, br) so the note covers nothing that matters.
- */
-export function spotlight(el, { title, text, button = t("console.next"), auto = 0, place = "below" } = {}) {
-  return new Promise((resolve) => {
-    if (!el?.isConnected) return resolve(); // a tour that's been left: show nothing (it waits on clicks that won't come)
-    unspot();
-    el.classList.add("sb-focus");
-    el.scrollIntoView?.({ block: "nearest" });
-    lightUp(el);
-    const done = () => { unspot(); resolve(); };
-    const note = h("div", { class: ["sb-note", `sb-note-${place}`], role: "dialog", "aria-label": title || "Note" },
-      title ? h("div", { class: "sb-note-title" }, icon("about"), h("span", { text: title })) : null,
-      ...(Array.isArray(text) ? text : [text]).filter(Boolean).map((x) => h("p", { text: x })),
-      button ? h("div", { class: "sb-note-actions" }, h("button", { class: "btn default", type: "button", id: "note-next", onclick: done }, button)) : null,
-      auto ? h("div", { class: "progress sb-timer", "aria-hidden": "true" }, h("span", {})) : null);
-    document.body.append(note);
-    spot = note;
-    placeNote(note, el, place);
-    if (auto) {
-      note.querySelector(".sb-timer span").style.animationDuration = `${auto}ms`;
-      setTimeout(() => { if (spot === note) done(); }, auto);
-    }
-    note.querySelector("button")?.focus({ preventScroll: true });
-  });
+// ------------------------------------------------------------------ the slides
+
+let deck = null;
+
+/** Stops the slides and clears the markers (when the visitor leaves a screen). */
+export function unspot() {
+  deck?.stop();
+  deck = null;
+  clearMarkers();
 }
 
-function placeNote(note, el, place) {
-  const r = el.getBoundingClientRect();
-  const w = Math.min(380, window.innerWidth - 24);
-  note.style.width = `${w}px`;
-  let left = Math.max(12, Math.min(window.innerWidth - w - 12, r.left + r.width / 2 - w / 2));
-  let top = place === "above" ? r.top - 12 : r.bottom + 12;
-  if (place === "right") { left = Math.min(window.innerWidth - w - 12, r.right + 14); top = r.top + 8; }
-  if (place === "left") { left = Math.max(12, r.left - w - 14); top = r.top + 8; }
-  if (place === "center") { top = r.top + r.height / 2; note.style.transform = "translateY(-50%)"; }
-  if (place === "bl" || place === "br") {
-    left = place === "bl" ? 18 : window.innerWidth - w - 18;
-    top = window.innerHeight - 18;
-    note.style.transform = "translateY(-100%)";
+/**
+ * Runs a screen's slides. One click anywhere (or Space, Enter or →) moves on; a click while something is still
+ * happening (code typing itself) finishes it at once instead. Each slide: { title, text, items, show(ctx), marks() }.
+ *   show: does what the slide does (it can take its time: ctx.pause(ms) and ctx.hurried() end early on a click).
+ *   marks: the elements to put markers on, after show ({ el, n } for a numbered one, to match items).
+ * onDone runs after the last slide.
+ */
+export function slides(page, list, { onDone, last = t("guide.next") }) {
+  unspot();
+  const guide = page.querySelector("#guide");
+  let i = -1;
+  let busy = false;
+  let hurry = false;
+  let lastGo = 0;
+  const ctx = {
+    hurried: () => hurry,
+    async pause(ms) {
+      const end = Date.now() + ms;
+      while (!hurry && Date.now() < end && page.isConnected) await sleep(30);
+    },
+  };
+  async function next() {
+    if (!page.isConnected) return stop();
+    if (busy) { hurry = true; return; }
+    if (Date.now() - lastGo < 350) return; // a double click is one click
+    lastGo = Date.now();
+    i += 1;
+    if (i >= list.length) { stop(); onDone(); return; }
+    const s = list[i];
+    clearMarkers();
+    const isLast = i === list.length - 1;
+    guide.replaceChildren(
+      h("div", { class: "sb-guide-count", "aria-label": `${i + 1} of ${list.length}` }, h("b", { text: String(i + 1) }), h("span", { text: `/${list.length}` })),
+      h("div", { class: "sb-guide-words" },
+        h("h2", { class: "sb-guide-title", id: "guide-title", text: s.title }),
+        h("p", { class: "sb-guide-text", text: s.text }),
+        s.items ? h("ol", { class: "sb-guide-items" }, s.items.map((x, n) => h("li", {}, h("span", { class: "sb-marker numbered still", "aria-hidden": "true", text: String(n + 1) }), h("span", { text: x })))) : null),
+      h("div", { class: "sb-guide-go" },
+        h("button", { class: "btn default", type: "button", id: "guide-next" }, isLast ? last : t("guide.next"), " ›"),
+        h("span", { class: "sb-guide-tap", text: t("guide.tap") })));
+    guide.classList.remove("sb-guide-new");
+    void guide.offsetWidth;
+    guide.classList.add("sb-guide-new");
+    busy = true;
+    hurry = false;
+    try {
+      await s.show?.(ctx);
+    } finally {
+      busy = false;
+      hurry = false;
+    }
+    if (page.isConnected && list[i] === s) mark(s.marks?.() ?? []);
   }
-  note.style.left = `${left}px`;
-  note.style.top = `${Math.max(12, top)}px`;
-  if (place === "above") note.style.transform = "translateY(-100%)";
-  if (place === "bl" || place === "br" || place === "center") return;
-  // keep it on the screen
-  requestAnimationFrame(() => {
-    const n = note.getBoundingClientRect();
-    if (n.bottom > window.innerHeight - 8) note.style.top = `${Math.max(12, window.innerHeight - n.height - 12)}px`;
-    if (n.top < 8) { note.style.transform = "none"; note.style.top = "12px"; }
-  });
+  const onClick = (e) => {
+    if (e.button !== 0 || e.target.closest?.(".sb-top, .sb-close")) return;
+    next();
+  };
+  const onKey = (e) => {
+    if (![" ", "Enter", "ArrowRight", "PageDown"].includes(e.key) || e.target.closest?.(".sb-top")) return;
+    e.preventDefault();
+    next();
+  };
+  document.addEventListener("click", onClick);
+  document.addEventListener("keydown", onKey);
+  function stop() {
+    document.removeEventListener("click", onClick);
+    document.removeEventListener("keydown", onKey);
+  }
+  deck = { stop };
+  next();
 }
 
 // ------------------------------------------------------------------ code
@@ -147,47 +177,98 @@ const KEYWORDS = new Set(["void", "int", "long", "const", "if", "else", "bool", 
 const CALLS = /^(pinMode|digitalRead|digitalWrite|delay|delayMicroseconds|pulseIn|readCm|attach|write|Serial|println|print|begin|millis)$/;
 
 /**
- * The code, coloured, with its gaps. A gap is ___ in the text, and each gap has its own colour (gap-c0, gap-c1, ...)
- * that matches its card in the side panel. mode is "blank" (the coloured ___), "fill" (a box to type in) or "done"
- * (the answer). Returns { el, inputs }.
+ * The code, coloured. A gap is ___ in the text: each has its own colour (gap-c0, gap-c1, ...). A line that is just
+ * @name is a slot: it shows nothing until lines are typed into it. Returns the view and what can be done to it.
  */
-export function codeView(code, { gaps = [], mode = "blank" } = {}) {
+export function codeView(code) {
   const pre = h("pre", { class: "sb-code", "aria-label": "The program" });
-  const inputs = [];
-  let gap = 0;
-  code.replace(/\n$/, "").split("\n").forEach((lineText, n) => {
-    const src = h("span", { class: "sb-src" });
-    const row = h("div", { class: "sb-line" }, h("span", { class: "sb-ln", "aria-hidden": "true", text: String(n + 1) }), src);
+  const gaps = [];
+  const slots = new Map();
+  const row = (content) => h("div", { class: "sb-line" }, h("span", { class: "sb-ln", "aria-hidden": "true" }), h("span", { class: "sb-src" }, ...content));
+  code.replace(/\n$/, "").split("\n").forEach((lineText) => {
+    const slot = lineText.match(/^\s*@(\w+)$/);
+    if (slot) {
+      const at = h("div", { class: "sb-slot", hidden: true });
+      slots.set(slot[1], at);
+      pre.append(at);
+      return;
+    }
+    const parts = [];
     for (const part of lineText.split(/(___)/)) {
       if (part === "___") {
-        const g = gaps[gap] ?? { answer: "", label: "" };
-        const i = gap++;
-        if (mode === "fill") {
-          const inp = h("input", { class: ["sb-gap-input", `gap-c${i}`], "aria-label": g.label || `Gap ${i + 1}`, autocomplete: "off", spellcheck: "false", inputmode: "numeric", size: Math.max(2, String(g.answer).length), "data-gap": i });
-          inputs.push(inp);
-          src.append(inp);
-        } else {
-          src.append(h("span", { class: ["sb-gap", `gap-c${i}`, mode === "done" && "done"], "data-gap": i, text: mode === "done" ? String(g.answer) : "___" }));
-        }
+        const i = gaps.length;
+        const g = h("span", { class: ["sb-gap", `gap-c${i}`], "data-gap": i, text: "___" });
+        gaps.push(g);
+        parts.push(g);
       } else {
-        src.append(...colour(part));
+        parts.push(...colour(part));
       }
     }
-    pre.append(row);
+    pre.append(row(parts));
   });
-  return { el: pre, inputs };
+  const renumber = () => {
+    let n = 0;
+    for (const ln of pre.querySelectorAll(".sb-line .sb-ln")) ln.textContent = String(++n);
+  };
+  renumber();
+  const show = (el) => el.scrollIntoView?.({ block: "nearest" });
+  return {
+    el: pre,
+    gap: (i) => gaps[i],
+    /** The line that has this text in it. */
+    line: (text) => [...pre.querySelectorAll(".sb-line")].find((r) => r.textContent.includes(text)),
+    /** Types text into a gap (what was there is rubbed out first). */
+    async typeGap(i, text, ctx) {
+      const g = gaps[i];
+      g.classList.remove("done", "wrong");
+      g.classList.add("typing");
+      show(g);
+      for (let s = g.textContent === "___" ? "" : g.textContent; s.length; s = s.slice(0, -1)) {
+        g.textContent = s;
+        if (!ctx.hurried()) await ctx.pause(40);
+      }
+      for (let n = 1; n <= text.length; n++) {
+        g.textContent = text.slice(0, n);
+        if (!ctx.hurried()) await ctx.pause(95);
+      }
+      g.textContent = text;
+      g.classList.remove("typing");
+      g.classList.add("done");
+    },
+    /** Types whole lines where the slot is. Returns the new lines. */
+    async typeLines(name, lines, ctx) {
+      const at = slots.get(name);
+      const made = [];
+      for (const text of lines) {
+        const src = h("span", { class: "sb-typing" });
+        const r = row([src]);
+        r.classList.add("sb-new");
+        at.before(r);
+        made.push(r);
+        renumber();
+        show(r);
+        for (let n = 1; n <= text.length; n++) {
+          src.textContent = text.slice(0, n);
+          if (!ctx.hurried()) await ctx.pause(text[n - 1] === " " ? 8 : 34);
+        }
+        r.querySelector(".sb-src").replaceChildren(...colour(text));
+      }
+      return made;
+    },
+  };
 }
 
 function colour(text) {
   const out = [];
   const comment = text.indexOf("//");
   const code = comment >= 0 ? text.slice(0, comment) : text;
-  for (const tok of code.split(/(\b\w+\b|"[^"]*")/)) {
+  for (const tok of code.split(/(\b\w+\b|"[^"]*"|<\w+\.h>)/)) {
     if (!tok) continue;
-    if (/^"/.test(tok)) out.push(h("span", { class: "tk-str", text: tok }));
+    if (/^"|^</.test(tok)) out.push(h("span", { class: "tk-str", text: tok }));
     else if (/^\d+$/.test(tok)) out.push(h("span", { class: "tk-num", text: tok }));
     else if (KEYWORDS.has(tok)) out.push(h("span", { class: "tk-kw", text: tok }));
     else if (CALLS.test(tok)) out.push(h("span", { class: "tk-fn", text: tok }));
+    else if (tok === "include") out.push(h("span", { class: "tk-kw", text: tok }));
     else out.push(document.createTextNode(tok));
   }
   if (comment >= 0) out.push(h("span", { class: "tk-com", text: text.slice(comment) }));
@@ -198,7 +279,7 @@ function colour(text) {
 
 let binSvg = null;
 
-/** The bin, drawn from its CAD model, one group per part (so its parts can fly together). */
+/** The bin, drawn from its CAD model, one group per part (so its parts can slide together). */
 export async function binDrawing() {
   if (!binSvg) {
     try { binSvg = await (await fetch("/smartbin/bin-parts.svg")).text(); } catch { binSvg = ""; }
@@ -208,7 +289,7 @@ export async function binDrawing() {
   return box;
 }
 
-/** Plays the build: each part flies in, in the order students put it together. */
+/** Plays the build: the base, the sides, the front and back, then the lid, in the order students put it together. */
 export function playBuild(box) {
   const svg = box.querySelector("svg");
   if (!svg) return;

@@ -1,6 +1,5 @@
-// The Smart Bin showcase as the Windows app runs it (`circuitpathways desktop`), on a touch screen: tapping through,
-// the gaps with the on-screen number keypad's input, holding the simulator's button, and Close (two taps). The app
-// here has a pretend bin, so it has nothing to put a program on.
+// The Smart Bin showcase as the Windows app runs it (`circuitpathways desktop`), on a touch screen: one tap anywhere
+// moves on, and Close takes two taps. The app here has a pretend bin, so it has nothing to put a program on.
 import { test, expect } from "@playwright/test";
 
 const BASE = `http://127.0.0.1:${(Number(process.env.E2E_PORT) || 8543) + 2}`;
@@ -35,33 +34,33 @@ test("the laptop app: Close takes two taps, and the pretend bin needs no setting
   expect(problems).toEqual([]);
 });
 
-test("the laptop app on a touch screen: tap through to the gaps, type them, hold the simulator's button", async ({ page }) => {
+test("the laptop app on a touch screen: one tap anywhere moves on, and a tap while code types finishes it", async ({ page }) => {
   test.setTimeout(90_000);
   const problems = watch(page);
   await page.goto("/smartbin/");
   await page.locator("#begin").tap();
+  const title = page.locator("#guide-title");
   await expect(page.locator(".sb-step.now")).toHaveText("1. Build");
-  await page.locator("#next").tap();
-  await page.locator("#next").tap();
+  const tapThrough = async (from) => {
+    await expect(title).toHaveText(from);
+    await page.waitForTimeout(400);
+    await page.touchscreen.tap(640, 380);
+  };
+  for (const t of ["Students build the bin", "Systems thinking: an open loop", "A closed loop, and an add-on"]) await tapThrough(t);
   await expect(page).toHaveURL(/#\/led$/);
-  for (let i = 0; i < 6; i++) await page.locator("#note-next").tap();
-  await expect(page.locator(".sb-note .sb-note-title")).toHaveText("Fill the gaps: 1/2", { timeout: 12_000 });
-  const gaps = page.locator(".sb-gap-input");
-  await expect(gaps.nth(0)).toHaveAttribute("inputmode", "numeric"); // the touch keyboard shows numbers
-  await gaps.nth(0).tap();
-  await page.keyboard.type("2");
-  await gaps.nth(1).tap();
-  await page.keyboard.type("4");
-  await expect(gaps.nth(1)).toHaveClass(/right/);
-  await page.locator("#check").tap();
-  await expect(page.locator(".sb-checklist li.ok")).toHaveCount(3);
-  // hold the simulator's button with a finger: the LED is on while it's held
-  const box = await page.locator("#sim-press").boundingBox();
-  const at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [at] });
-  await expect(page.locator("#sim-led")).toHaveClass(/on/);
-  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-  await expect(page.locator("#sim-led")).not.toHaveClass(/on/);
+  for (const t of ["This is Circuit Pathways", "Advanced: a blank canvas", "Moderate: the plan is given", "Beginner: a scaffold", "A hint, when they need it"]) await tapThrough(t);
+  // the pins are typing themselves: a tap finishes them at once, and stays on this slide
+  await expect(title).toHaveText("The student fills the gaps");
+  await page.touchscreen.tap(640, 380);
+  await expect(page.locator(".sb-code .sb-gap").nth(1)).toHaveText("4", { timeout: 300 }); // (typing takes longer)
+  await expect(title).toHaveText("The student fills the gaps");
+  // the text box's own button works too
+  await page.waitForTimeout(400);
+  await page.locator("#guide-next").tap();
+  await expect(title).toHaveText("More than numbers: real code");
+  await page.screenshot({ path: "test-results/screenshots/showcase-touch-720.png" });
+  // the screen fits: no scrolling needed
+  const fits = await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1);
+  expect(fits).toBe(true);
   expect(problems).toEqual([]);
 });

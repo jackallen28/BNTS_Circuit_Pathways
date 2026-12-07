@@ -3,10 +3,12 @@
 //
 //   #/          the screensaver (the bin runs its demo: a hand opens it, so does its button)
 //   #/build     students build the bin, and learn systems thinking
-//   #/pathways  what Circuit Pathways is
-//   #/led       the console, with a button and an LED: the visitor fills the gaps, checks, simulates, uploads, tests
-//   #/bin       the console, with the bin's own program: shown, uploaded and tested
+//   #/led       Circuit Pathways, with a button and an LED: the three levels, then a beginner's hints, gaps and clues
+//   #/bin       the bin's own program at the moderate level: a missing library, then the closed loop in code
 //   #/more      where the smart bin goes next
+//
+// After Begin, it's slides: one click anywhere moves on (the visitor never types). The guide's text box at the
+// bottom says what's happening, and little flashing markers point at the parts it's about.
 //
 // It keeps nothing about anyone: there are no names, no saves and no accounts. Finish, or a few minutes with nobody
 // touching it, goes back to the screensaver and puts the bin back on its demo.
@@ -15,7 +17,7 @@ import { loadSprites, h, clear } from "/arduinopath/js/dom.js";
 import { connect, onBin, setMode } from "./link.js";
 import { loadCopy } from "./copy.js";
 import { unspot } from "./ui.js";
-import { screensaver, buildScreen, pathwaysScreen, moreScreen } from "./screens.js";
+import { screensaver, buildScreen, moreScreen } from "./screens.js";
 import { ledTour, binTour } from "./console.js";
 
 const root = document.getElementById("app");
@@ -42,8 +44,8 @@ async function route() {
   const onExit = finish;
   const after = (hash) => () => { if (!left()) go(hash); };
   switch (part) {
-    case "build": return buildScreen(root, { next: after("#/pathways"), onExit });
-    case "pathways": return pathwaysScreen(root, { next: after("#/led"), onExit });
+    case "build": return buildScreen(root, { next: after("#/led"), onExit });
+    case "pathways": return go("#/led"); // (an older link)
     case "led": return ledTour(root, { next: after("#/bin"), onExit });
     case "bin": return binTour(root, { next: after("#/more"), onExit });
     case "more": return moreScreen(root, { finish, onExit });

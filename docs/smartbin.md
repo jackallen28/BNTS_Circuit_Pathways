@@ -13,25 +13,35 @@ hand), a **push button**, an **LED** and the **lid servo**.
    model bin or press **Begin**. The bin, drawn from its CAD model, builds itself every few seconds. The real bin runs its **demo**: a hand over
    the sensor opens the lid, which closes 3 seconds after the hand goes, and the button opens or closes it (the LED is on while the lid is
    open). The screen says *The lid is open.* when it is.
-2. **Build.** The bin's parts fly together in the order students assemble them: the base (dark purple), the back, left, right and front
-   frames (light blue), the cardboard panels in their openings (light purple), then the lid (dark purple), which comes pre-assembled with its
-   flap (dark blue) and servo. Then the servo opens the flap and shuts it. The sensors and the sensor attachment aren't in this animation. Beside it, **systems thinking**: an *open loop* (button, Arduino, servo in a line; nothing checks the
-   result) and a *closed loop*, drawn as a cycle (ultrasonic sensor, Arduino, servo, with the feedback arrow back to the sensor: it keeps
-   measuring, so the program closes the lid when the hand moves away). On the closed loop, a dashed purple box shows an **add-on**: a second
-   ultrasonic sensor under the lid, feeding the Arduino, that tells when the bin is full.
-3. **Circuit Pathways.** Three levels of support, courses for your class, and the other boards the bin can use. **Explore Circuit Pathways**.
-4. **Button and LED**, in a much simpler copy of the ArduinoPath window. A guide (Vista balloon tips) points at the instructions, the hints, the
-   code and the simulator. Then the **same project at three levels**, by itself, about 2½ seconds each: **Advanced** (the goal and an empty
-   program), **Moderate** (the plan as comments) and **Beginner** (the program written, with gaps). On Beginner the gaps are **colour-coded**
-   (gap 1 blue, gap 2 purple) and filled **one at a time**: the side panel has a card in the same colour saying what goes in it (**2** for the
-   button in D2, **4** for the LED in D4). Then **Check my code** ticks the checklist, the **simulator** shows the LED turn on while
-   **Press button** is held, **Upload to the bin** sends it, and the visitor presses the **real button** to light the **real LED**.
-5. **Smart bin program.** The same window with the bin's program. The visitor watches the three levels, then the three gaps one at a time
-   (blue: the sensor's port, purple: the servo's port, orange: how close counts as a hand), each explained before its answer appears. In the
-   simulator, **Sense hand** makes the sensor glow, the distance drop and the lid open, then close 3 seconds later. Then **Upload to the bin**,
-   and a real hand opens the real lid; the screen shows the distance and the lid as the bin reports them.
-6. **Next steps:** micro:bit (MakeCode blocks), Arduino (what they just saw), ESP32 (control from a phone) and Raspberry Pi (a bin with a
-   camera). **Finish**.
+After **Begin** it is **slides**: one click (or tap) anywhere moves on, and the visitor never types anything. One text box at the
+bottom says what is happening, in a few plain sentences, and little flashing markers point at the parts it is about. Nothing moves on by
+itself: the visitor reads at their own pace. A click while code is still typing itself finishes the typing (it doesn't skip the slide).
+
+2. **Build** (3 slides). The bin builds itself, as students assemble it: the base (dark purple), then the two sides (light blue) slide
+   across, then the front and back panels drop down, each with the cardboard in its openings (light purple), then the lid (dark purple)
+   goes on top, ready-made with its flap (dark blue) and servo, and the servo opens the flap and shuts it. The sensors aren't in this
+   animation. Then **systems thinking**, one click at a time: an *open loop* (button, Arduino, servo in a line; nothing checks the result),
+   then a *closed loop*, drawn as a cycle (ultrasonic sensor, Arduino, servo, with the feedback arrow back to the sensor), with a dashed
+   purple **add-on**: a second ultrasonic sensor under the lid, feeding the Arduino, that tells when the bin is full.
+3. **Circuit Pathways** (11 slides), in a much simpler copy of the ArduinoPath window, with a button and an LED. First what Circuit Pathways
+   is (numbered markers on the instructions, the code, the simulator and the help levels). Then **what students are given** at each level:
+   **Advanced**, a blank canvas (the goal and an empty program); **Moderate**, the plan as comments; **Beginner**, a scaffold with four
+   colour-coded gaps. Then a beginner at work: a **hint** opens, the pin numbers (2 and 4) type themselves into the blue and purple gaps,
+   a second hint, then real code words: **OUTPUT**, and **digitalwrite** with a small w. **Check my code** finds it and shows ArduinoPath's
+   own clue (*A spelling clue: digitalwrite*), with the line underlined. The student fixes it to **digitalWrite**, and the checklist ticks.
+   The **simulator** shows the LED going on and off with the button, then **Upload to the bin**, and the visitor presses the **real
+   button** to light the **real LED**.
+4. **Smart bin program** (8 slides), the same window with the bin's program at the **moderate** level (the plan as numbered comments, and a
+   function that measures distance). The student writes `Servo lid;` and `setup()` but skips comment 1; **Check my code** shows
+   ArduinoPath's own clue (*Arduino doesn't know the type Servo*) and its hint points to the `#include` line; `#include <Servo.h>` types
+   itself in. A hint about `readCm()` and `if`, then the **closed loop in code** (measure, decide, open, wait, close) and every check ticks.
+   In the simulator a hand opens the lid; then **Upload to the bin**, and a real hand opens the real lid (the screen shows the distance and
+   the lid as the bin reports them).
+5. **Next steps:** micro:bit (MakeCode blocks), Arduino (what they just saw), ESP32 (control from a phone) and Raspberry Pi (a bin with a
+   camera), and courses for a class. The last click finishes.
+
+The clues are ArduinoPath's own words (`content/arduinopath/errors.json`; a test keeps them the same). The program that types itself is
+written in `site/js/smartbin/console.js`.
 
 The **simulator is only a view** of what the program will do: the Arduino Uno, the servo, the LED, the push button and the ultrasonic sensor are
 the generic **Fritzing** parts ArduinoPath already uses (CC BY-SA 3.0, `content/arduinopath/parts/LICENSE-fritzing.md`), each sitting on a plain
