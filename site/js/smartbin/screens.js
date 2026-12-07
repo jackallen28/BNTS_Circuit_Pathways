@@ -73,8 +73,7 @@ function binSetup(box, st, info, flashed) {
   } else if (st.no_firmware) {
     note("safety", h("p", { text: t(st.old_firmware ? "saver.setup.oldProgram" : "saver.setup.noProgram") }), info.can_flash ? button(t("saver.setup.button")) : null);
   } else if (!st.connected && !flashed) {
-    note("safety", h("p", { text: t("saver.setup.unplugged") }),
-      info.can_flash ? h("button", { class: "btn", type: "button", id: "setup-connect", onclick: () => connectDialog() }, t("connect.button")) : null);
+    box.replaceChildren(); // no bin: the showcase carries on without it (the corner's Connect the Arduino is there for the teacher)
   }
   return flashed;
 }

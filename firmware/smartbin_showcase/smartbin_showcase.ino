@@ -4,10 +4,11 @@
 // over the USB cable, which test to run, so there's no waiting for a compile and an upload. It understands one line
 // at a time (115200 baud):
 //
-//   MODE DEMO   the bin by itself: a hand opens the lid, and it closes 3 seconds after the hand goes. The OLED
-//               screen (beside the bin, on the shield) invites people to wave at the bin, and thanks them. This is what it does when it starts.
+//   MODE DEMO   the bin by itself: a hand opens the lid, and it closes 5 seconds after the hand goes. The OLED
+//               screen (beside the bin, on the shield) invites people to wave at the bin, and thanks them. This is what it does when it starts,
+//               and all it needs: with no computer plugged in at all, the bin still works.
 //   MODE HELLO  the "Hello world" program: the OLED screen writes Hello world! one letter at a time
-//   MODE BIN    the "ultrasonic bin" program: a hand opens the lid, and it closes 3 seconds later
+//   MODE BIN    the "ultrasonic bin" program: a hand opens the lid, and it closes 5 seconds later
 //   PING        it answers with its name, version and mode
 //
 // It tells the Pi what happens: READY / PONG ..., MODE ..., LID OPEN|CLOSED, OLED <the words on the screen>,
@@ -33,7 +34,10 @@ const int OLED_ADDRESS = 0x3C;   // the Grove OLED's I2C address
 const int OPEN_ANGLE = 0;          // the lid's angles: try them on your bin
 const int CLOSED_ANGLE = 90;
 const int HAND_CM = 15;            // closer than this is a hand
-const unsigned long OPEN_MS = 3000;        // the lid closes this long after the hand goes
+const unsigned long OPEN_MS = 5000;        // the lid closes this long after the hand goes
+const int OPEN_STEP = 3;           // degrees per 10 ms: the lid opens briskly (about 0.3 s)...
+const int CLOSE_STEP = 1;          // ...and closes gently (about 0.9 s)
+const int NEAR_READINGS = 2;       // a hand must be seen twice in a row (0.2 s): one stray echo doesn't open it
 const unsigned long LETTER_MS = 140;       // Hello world! is written one letter at a time, this far apart
 const unsigned long QUIET_MS = 600000UL;   // 10 minutes with no word from the Pi during a test: back to the demo
 
@@ -48,6 +52,9 @@ Adafruit_SSD1306 oled(128, 64);
 bool oledFound = false;
 int mode = MODE_DEMO;
 bool lidOpen = false;
+int lidAngle = CLOSED_ANGLE;  // where the servo is now (it moves a little towards the target every 10 ms)
+int lidTarget = CLOSED_ANGLE;
+int nearCount = 0;
 int letters = -1;             // in the Hello test: how many letters are on the screen (-1: not started)
 unsigned long letterAt = 0;
 unsigned long handSeenAt = 0;
@@ -84,7 +91,7 @@ void demoScreen(bool thanks) {
     oled.println(F("Thank you!"));
     oled.setTextSize(1);
     oled.setCursor(0, 40);
-    oled.println(F("Closing in 3 seconds"));
+    oled.println(F("Closing in 5 seconds"));
   } else {
     oled.println(F("Smart bin"));
     oled.setTextSize(1);
@@ -104,9 +111,18 @@ void blankScreen() {
 void setLid(bool open) {
   if (open == lidOpen) return;
   lidOpen = open;
-  lid.write(open ? OPEN_ANGLE : CLOSED_ANGLE);
+  lidTarget = open ? OPEN_ANGLE : CLOSED_ANGLE;   // (moveLid gets it there smoothly)
   Serial.println(open ? F("LID OPEN") : F("LID CLOSED"));
   if (mode == MODE_DEMO) demoScreen(open);
+}
+
+// One small step towards where the lid should be: smooth, not a jump.
+void moveLid() {
+  if (lidAngle == lidTarget) return;
+  int step = lidOpen ? OPEN_STEP : CLOSE_STEP;
+  if (lidAngle < lidTarget) lidAngle = min(lidAngle + step, lidTarget);
+  else lidAngle = max(lidAngle - step, lidTarget);
+  lid.write(lidAngle);
 }
 
 void printMode() {
@@ -172,8 +188,8 @@ void nextLetter(unsigned long now) {
 
 void setup() {
   Serial.begin(115200);
+  lid.write(CLOSED_ANGLE);   // (before attach: it starts closed, with no jump)
   lid.attach(SERVO_PIN);
-  lid.write(CLOSED_ANGLE);
   pinMode(SWITCH_PIN, INPUT_PULLUP);   // the pin's own pull-up: HIGH until the switch connects it to GND
   Serial.println(F("READY SMARTBIN-SHOWCASE 3"));   // first: the Pi hears it even if the screen is a problem
   // The screen. Without a time limit, a missing or badly plugged-in screen can leave the I2C wires stuck, and the
@@ -209,7 +225,9 @@ void loop() {
   if (mode != MODE_HELLO && now - lastMeasure >= 100) {
     lastMeasure = now;
     lastCm = readCm(RANGER_PIN);
-    if (lastCm > 0 && lastCm < HAND_CM) handSeenAt = now;
+    if (lastCm > 0 && lastCm < HAND_CM) nearCount++;   // (0: no echo at all, not a hand)
+    else nearCount = 0;
+    if (nearCount >= NEAR_READINGS) handSeenAt = now;
   }
   if (handSeenAt > 0 && now - handSeenAt < 150) hand = true;
 
@@ -217,7 +235,7 @@ void loop() {
     // the Hello world program: the lid stays shut
     if (oledFound) nextLetter(now);
   } else {
-    // the demo and the ultrasonic bin program: a hand opens the lid; it closes 3 seconds after the hand goes
+    // the demo and the ultrasonic bin program: a hand opens the lid; it closes 5 seconds after the hand goes
     if (hand) setLid(true);
     else if (lidOpen && now - handSeenAt >= OPEN_MS) setLid(false);
     if (mode == MODE_BIN && now - lastDistReport >= 500) {
@@ -226,6 +244,8 @@ void loop() {
       Serial.println(lastCm);
     }
   }
+
+  moveLid();
 
   // a test with no word from the Pi for a long time: back to the demo
   if (mode != MODE_DEMO && now - lastWord > QUIET_MS) startMode(MODE_DEMO);

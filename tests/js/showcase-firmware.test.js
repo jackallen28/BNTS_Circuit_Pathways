@@ -26,14 +26,26 @@ test("it starts as the demo and says so, with a welcome on the screen", () => {
   assert.deepEqual(servoAngles(r).slice(-1), [90], "the lid starts closed");
 });
 
-test("the demo: a hand opens the lid (the screen says thank you), and it closes 3 seconds after the hand goes", () => {
-  const r = run(SKETCH, { ms: 5500, events: [pulse(0, FAR), pulse(500, HAND), pulse(1000, FAR)] });
+test("the demo: a hand opens the lid (the screen says thank you), and it closes 5 seconds after the hand goes", () => {
+  const r = run(SKETCH, { ms: 8000, events: [pulse(0, FAR), pulse(500, HAND), pulse(1000, FAR)] });
   const l = lines(r);
   assert.ok(l.includes("LID OPEN") && l.includes("LID CLOSED"), l.join(" | "));
   assert.ok(l.indexOf("OLED Thank you!") > l.indexOf("LID OPEN"));
   assert.ok(l.lastIndexOf("OLED Smart bin") > l.indexOf("LID CLOSED"), "the welcome comes back");
   const closedAt = r.events.find((e) => e.type === "servo" && e.pin === 5 && Math.round(e.angle) === 90 && e.t > 1000)?.t;
-  assert.ok(closedAt >= 3900 && closedAt <= 4400, `closed at ${closedAt} ms`);
+  // 5 s after the hand goes, then a gentle close (about 0.9 s)
+  assert.ok(closedAt >= 6400 && closedAt <= 7400, `closed at ${closedAt} ms`);
+  // it moves smoothly: brisk open, gentle close, never a jump
+  const moves = r.events.filter((e) => e.type === "servo" && e.pin === 5 && e.t > 100).map((e) => Math.round(e.angle));
+  assert.ok(moves.length > 60, `${moves.length} small steps`);
+  assert.ok(moves.every((a, i) => i === 0 || Math.abs(a - moves[i - 1]) <= 3), "no jumps of more than 3 degrees");
+});
+
+test("on its own (no computer at all), the demo just works; a single stray echo doesn't open the lid", () => {
+  const r = run(SKETCH, { ms: 3000, events: [pulse(0, FAR), pulse(1000, HAND), pulse(1080, FAR)] }); // one 80 ms blip
+  assert.ok(!lines(r).includes("LID OPEN"), lines(r).join(" | "));
+  const r2 = run(SKETCH, { ms: 3000, events: [pulse(0, FAR), pulse(1000, HAND)] });
+  assert.ok(lines(r2).includes("LID OPEN"), "a hand that stays opens it, with nothing said to it over USB");
 });
 
 test("MODE HELLO: the screen writes Hello world! one letter at a time, and the sensor is ignored", () => {

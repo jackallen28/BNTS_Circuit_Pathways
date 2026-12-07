@@ -11,7 +11,8 @@ hand) and the **lid servo**, and a **Grove OLED screen** (0.96", I2C) on the shi
 
 1. **The screensaver.** *Robotics and Automation: Smart Devices*, *Ultrasonic Smart Bin Project*, and a line inviting the visitor to test the
    model bin or press **Begin**. The bin, drawn from its CAD model, builds itself every few seconds. The real bin runs its **demo**: a hand over
-   the sensor opens the lid, which closes 3 seconds after the hand goes. The OLED screen says *Smart bin / Wave at the bin!*, and *Thank
+   the sensor opens the lid, which closes 5 seconds after the hand goes (it moves smoothly: a brisk open, a gentle close). The bin does this
+   on its own as soon as it has power, with no computer plugged in. The OLED screen says *Smart bin / Wave at the bin!*, and *Thank
    you!* while the lid is open. The page says so too while the lid is open.
 After **Begin** it is **slides**: one click (or tap) anywhere moves on, and the visitor never types anything. One text box at the
 bottom says what is happening, in a few plain sentences, and little flashing markers point at the parts it is about. Nothing moves on by
@@ -118,8 +119,10 @@ offers to put the new one on, and on a Pi the problem says to run `showcase flas
 
 The Go program finds the Arduino (`/dev/serial/by-id/*Arduino*`, then `/dev/ttyACM*`, `/dev/ttyUSB*`; or `-bin PORT` / `CP_BIN_PORT`), and
 keeps trying if it is unplugged. If the board answers but isn't running the showcase program, the screen's chip says *Bin not connected*
-and the problem says to run `showcase flash`. The tour still runs without the bin; the test step says the bin isn't connected and offers
-**Carry on**.
+and the problem says to run `showcase flash`. The tour runs just the same without the bin: the top bar's chip says *Bin not connected*, Upload says *Uploaded! Here's what
+it does.*, and the test panel plays what the real bin would do (the same steps and values). Nobody is asked to check the bin: the arrow
+to the OLED screen, and the clue when the screen doesn't answer, only come with a real bin. The laptop app's first screen says nothing
+about a missing bin either (*Connect the Arduino*, top right, is there for the teacher).
 
 The page's API (`internal/server/showcase.go`): `GET /api/showcase/status`, `POST /api/showcase/mode` (`{"mode":"hello"}`), and
 `GET /api/showcase/events` (server-sent events: every line the bin says, and the link's status).
