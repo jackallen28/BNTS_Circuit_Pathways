@@ -20,6 +20,9 @@ from .tictactoe import CELLS, EASY, EMPTY, LEVELS, MEDIUM, O, UNKNOWN, X, outcom
 from .tictactoe_vision import PIECE
 
 HOLD_SHOW, HOLD_MENU = 1.0, 5.0       # seconds: the bar appears after the first, and the staff menu opens at the second
+DEFAULT_ROTATION = 270
+ROTATIONS = (270, 90, 180, 0)         # what the staff menu steps through
+HOLD_GRACE = 0.6                      # a touch screen that lets go for a moment under a still finger does not end a hold
 TAP_SECONDS = 0.6                     # a touch shorter than this is a tap
 MOVE_STABLE = 0.9                     # the covered circle must stay covered this long to be a move and not a hand passing over
 THINK_SECONDS = 1.2                   # the Dobot is seen to think before it moves
@@ -37,7 +40,9 @@ class Showcase:
         self.p = program
         self.clock = clock
         self.level = getattr(program.studio, "tictactoe_showcase_level", MEDIUM)
-        self.turned = getattr(program.studio, "tictactoe_showcase_turned", True)     # the screen is drawn upside down
+        # How the picture is turned on the glass, in degrees clockwise: 270 is portrait with the left edge of the panel at
+        # the top, which is how a Waveshare 7 inch panel stands with its HDMI port on top.
+        self.rotation = getattr(program.studio, "tictactoe_showcase_rotation", DEFAULT_ROTATION)
         self.kind_games = True                # one game in three is played easy, so that somebody gets to win
         self.rng = random.Random()
         self.games, self.kind_slot, self.kind = 0, 0, False
@@ -57,6 +62,7 @@ class Showcase:
         self.reset_total = self.reset_done = 0
         self.result, self.over_since = None, None
         self.press_at, self.menu = None, None
+        self.lifted = None                    # when the finger came off during a hold (the hold goes on for HOLD_GRACE)
         self.deadline = float("inf")        # until the arm is at its resting place
         self.later = None                     # something to do when the arm has finished the move it is making
         self.stopped = False
@@ -151,13 +157,24 @@ class Showcase:
             return None
         return {index for index, value in enumerate(occupied.board) if value == PIECE}
 
+    def watch_hold(self, now=None):
+        """Open the staff menu once the screen has been held long enough. The screen calls this too, every picture it draws,
+        so the menu does not depend on anything else being busy or well."""
+        now = self.clock() if now is None else now
+        if self.press_at is None or self.menu:
+            return
+        if self.lifted is not None and now - self.lifted > HOLD_GRACE:
+            self.press_at = self.lifted = None
+        elif now - self.press_at >= HOLD_MENU:
+            self.press_at = self.lifted = None
+            self.menu = "main"
+
     # ---- one step of the clock
     def tick(self, now=None):
         if self.stopped:
             return
         now = self.clock() if now is None else now
-        if self.press_at is not None and not self.menu and now - self.press_at >= HOLD_MENU:
-            self.press_at, self.menu = None, "main"
+        self.watch_hold(now)
         if self.later is not None and not self.p.busy:
             action, self.later = self.later, None
             action()
@@ -509,11 +526,19 @@ class Showcase:
 
     # ---- touching the screen
     def press(self):
-        self.press_at = self.clock()
+        now = self.clock()
+        if self.press_at is not None and self.lifted is not None and now - self.lifted <= HOLD_GRACE:
+            self.lifted = None                # the same hold: the screen only let go for a moment
+        else:
+            self.press_at, self.lifted = now, None
 
     def release(self):
-        held = None if self.press_at is None else self.clock() - self.press_at
-        self.press_at = None
+        now = self.clock()
+        held = None if self.press_at is None else now - self.press_at
+        if held is not None and held >= HOLD_SHOW:
+            self.lifted = now                 # (a long hold may only have flickered: see watch_hold)
+        else:
+            self.press_at = self.lifted = None
         if held is not None and held < TAP_SECONDS and self.state == "over" and not self.menu:
             self.start_reset()
 
@@ -521,7 +546,9 @@ class Showcase:
         """0 to 1 over the last seven seconds of the ten, or None while the bar is not showing."""
         if self.press_at is None or self.menu:
             return None
-        held = self.clock() - self.press_at
+        if self.lifted is not None and self.clock() - self.lifted > HOLD_GRACE:
+            return None
+        held = (self.clock() if self.lifted is None else self.lifted) - self.press_at
         if held < HOLD_SHOW:
             return None
         return min(1.0, (held - HOLD_SHOW) / (HOLD_MENU - HOLD_SHOW))
@@ -537,9 +564,9 @@ class Showcase:
         self.menu = "confirm"
 
     def turn_screen(self):
-        """Staff: draw the screen the other way up (it starts turned half way round, for a screen mounted upside down)."""
-        self.turned = not self.turned
-        self.p.studio.tictactoe_showcase_turned = self.turned
+        """Staff: turn the picture on the glass to the next way round (portrait, portrait the other way, upside down, normal)."""
+        self.rotation = ROTATIONS[(ROTATIONS.index(self.rotation) + 1) % len(ROTATIONS)] if self.rotation in ROTATIONS else 0
+        self.p.studio.tictactoe_showcase_rotation = self.rotation
 
     def cycle_level(self):
         self.level = LEVELS[(LEVELS.index(self.level) + 1) % len(LEVELS)]
@@ -623,6 +650,6 @@ class Showcase:
             else None, "line": winning_line(self.board), "human": self.human, "dobot": self.dobot,
             "result": self.result, "countdown": self.countdown(), "remaining": self.remaining(), "progress": (self.reset_done, self.reset_total),
             "hold": self.hold_progress(), "menu": self.menu, "level": self.level,
-            "fault": self.state == "fault", "turned": self.turned, "phase": self.phase(), "problem": self.mat_problem,
+            "fault": self.state == "fault", "rotation": self.rotation, "phase": self.phase(), "problem": self.mat_problem,
             "scan": self.scan_progress(), "mat_phase": self.mat_phase, "skip": self.state == "mat" and not self.skip_check,
         }

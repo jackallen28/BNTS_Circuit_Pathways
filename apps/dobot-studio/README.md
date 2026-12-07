@@ -660,14 +660,14 @@ an O bank (the compact, small, paper and A3 mats), both banks loaded, the camera
 
 - **The screensaver.** **BNTS** in big, solid letters that drop in, bounce and shine, with the school's squares sparkling around them and
   *Banyule Nillumbik Tech School* underneath, circuit traces with pulses of light, and X and O floating behind. A cross and a nought hop beside
-  the button, and ripples spread out from it. A little game plays itself on the page, and it says
+  the button, and ripples spread out from it, and it says
   **Move a piece when you are ready to play**. Nobody has to touch the screen to play: moving a piece starts the game. The program's own
   window is put away, so only the showcase is on the screen.
 - **The player moves first.** The camera only has to see *which circle got covered*. Wherever on the circle the piece lands is
   fine, and a hand passing over for a moment is ignored. The mark the player takes from its bank is theirs, and the Dobot plays
   the opposite one. Moving two pieces at once is not a move, and the screen says so.
 - **The Dobot's turn is red.** The screen goes red with warning stripes and triangles and says **DOBOT'S TURN. DO NOT GO NEAR THE
-  BOARD.** A row along the bottom shows what it is doing, so nobody wonders if it has stopped: **Thinking**, **Moving a piece**,
+  BOARD.** The steps under the hourglass show what it is doing, so nobody wonders if it has stopped: **Thinking**, **Moving a piece**,
   **Checking the board**, each with a spinning ring on the step it is on. (Getting ready and resetting have their own spinner and progress bar.) When the arm is back it goes **green** and says **YOUR TURN**. The pieces are drawn the same way throughout: a warm gold cross and a
   cool teal nought.
 - **No safety checks.** The showcase does not wait for hands to be clear of the mat, does not stop to ask, and does not pause. It goes by
@@ -691,10 +691,14 @@ an O bank (the compact, small, paper and A3 mats), both banks loaded, the camera
   for the next player. The same happens after every reset, and if a bank runs out of pieces in the middle of a game the Dobot waits for
   one and carries on with the same game. While it waits for a player it notices a piece that has been away for 12 seconds. If the camera
   keeps seeing a problem that is not there, hold the screen for the menu and choose **Carry on without the mat check**.
-- **The screen is drawn upside down (turned 180°).** Everything, text and touches included, is turned half way round, for a landscape
-  screen that is mounted the other way up. It starts turned. If the screen is the right way up, hold the screen for the menu and set
-  **Screen turned round** to *off*. The choice is remembered until the program is closed.
-- **Esc leaves the full screen.** Press **Esc** on a keyboard at any time and the screen lets go of the desktop at once and the
+- **Portrait by default, and the screen can be turned.** The showcase is drawn in **portrait** and turned on the glass so that a
+  Waveshare 7 inch panel stands upright with its **HDMI port at the top**. That assumes the ports are on the panel's left edge when
+  it is held in landscape. Everything, text and touches included, is turned with it. If it comes up the wrong way round, hold the
+  screen for the menu and press **Turn the screen** until it reads right. It steps through *portrait, left*, *portrait, right*,
+  *landscape, upside down* and *landscape*. The choice is remembered until the program is closed.
+- **No game board on the screen.** The board confused players, so there is none. While the Dobot plays (and while it tidies up) a
+  big **hourglass** runs and turns over, with the three steps under it. Your turn is a big green tick. (The screensaver is the logo
+  and a cross and a nought hopping, nothing to play on.)- **Esc leaves the full screen.** Press **Esc** on a keyboard at any time and the screen lets go of the desktop at once and the
   showcase ends (if the arm is in the middle of a move, it finishes that move first). It is for staff, so players cannot stumble on it
   with a touch screen.
 - **Easy on the Pi.** The animation runs at 20 pictures a second with fewer moving pieces, the camera is looked at a little less often,

@@ -1095,6 +1095,20 @@ class TicTacToeProgram:
         return True
 
     def _tick(self):
+        """The program's clock. It always comes round again: whatever goes wrong in one turn of it must not stop the
+        showcase's own clock (the screen's touch hold is watched by the screen too, but the games are run from here)."""
+        try:
+            self._tick_once()
+        except Exception:                                 # pragma: no cover - it is reported, and the clock carries on
+            import traceback
+
+            traceback.print_exc()
+        try:
+            self.window.after(65, self._tick)
+        except tk.TclError:
+            pass
+
+    def _tick_once(self):
         while True:
             try:
                 name, value, error = self.events.get_nowait()
@@ -1187,7 +1201,6 @@ class TicTacToeProgram:
             self.showcase.tick()
         self._render()
         self.autosave()
-        self.window.after(65, self._tick)
 
     def _render(self):
         ui = self.studio

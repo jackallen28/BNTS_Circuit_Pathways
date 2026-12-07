@@ -35,9 +35,6 @@ BACKGROUNDS = {
 }
 SHOWS = {"start": "night", "mat": "night", "attract": "night", "reset": "night", "player": "green", "dobot": "red", "fault": "fault",
          "away": "night"}
-# a little game that plays itself on the first page: (square, mark, seconds in)
-DEMO = ((4, X, 0.7), (0, O, 1.7), (2, X, 2.7), (1, O, 3.7), (6, X, 4.7))
-DEMO_LINE, DEMO_WIN_AT, DEMO_END = (2, 4, 6), 5.4, 8.6
 
 
 def background_for(view):
@@ -53,18 +50,49 @@ def ease_out_back(t):
 
 
 class TurnableCanvas:
-    """A canvas that can draw everything turned half way round (180°), for a screen that is mounted the other way up.
+    """A canvas that draws a picture turned on the glass: 0, 90, 180 or 270 degrees clockwise.
 
-    Every shape is put at the point the same distance from the opposite corner, text is turned upside down and arcs are
-    swung round, so the picture is exactly the normal one rotated. Nothing else needs to know.
+    The pages are drawn in the picture's own (logical) size, ``w`` by ``h``. Every shape is put where that point lands
+    on the glass, text is turned with it and arcs are swung round, so the picture is exactly the normal one, rotated.
+    On a portrait stand (90 or 270) the logical picture is as tall as the glass is wide.
     """
 
     def __init__(self, canvas):
         self.raw = canvas
-        self.turned, self.w, self.h = False, 1, 1
+        self.rotation, self.w, self.h = 0, 1, 1
 
     def __getattr__(self, name):
         return getattr(self.raw, name)
+
+    @property
+    def turned(self):
+        return bool(self.rotation)
+
+    @property
+    def portrait(self):
+        return self.rotation in (90, 270)
+
+    def logical_size(self, glass_w, glass_h):
+        return (glass_h, glass_w) if self.portrait else (glass_w, glass_h)
+
+    def to_glass(self, x, y):
+        if self.rotation == 90:
+            return self.h - y, x
+        if self.rotation == 180:
+            return self.w - x, self.h - y
+        if self.rotation == 270:
+            return y, self.w - x
+        return x, y
+
+    def to_picture(self, x, y):
+        """Where a touch on the glass is in the picture (the way back from ``to_glass``)."""
+        if self.rotation == 90:
+            return y, self.h - x
+        if self.rotation == 180:
+            return self.w - x, self.h - y
+        if self.rotation == 270:
+            return self.w - y, x
+        return x, y
 
     @staticmethod
     def _flatten(args):
@@ -78,9 +106,12 @@ class TurnableCanvas:
 
     def _at(self, args):
         flat = self._flatten(args)
-        if self.turned:
-            flat = [(self.w if index % 2 == 0 else self.h) - value for index, value in enumerate(flat)]
-        return flat
+        if not self.rotation:
+            return flat
+        out = []
+        for index in range(0, len(flat) - 1, 2):
+            out.extend(self.to_glass(flat[index], flat[index + 1]))
+        return out
 
     def create_line(self, *args, **options):
         return self.raw.create_line(*self._at(args), **options)
@@ -95,13 +126,13 @@ class TurnableCanvas:
         return self.raw.create_polygon(*self._at(args), **options)
 
     def create_arc(self, *args, **options):
-        if self.turned:
-            options["start"] = (options.get("start", 0) + 180) % 360
+        if self.rotation:
+            options["start"] = (options.get("start", 0) - self.rotation) % 360       # (Tk measures angles anticlockwise)
         return self.raw.create_arc(*self._at(args), **options)
 
     def create_text(self, *args, **options):
-        if self.turned:
-            options["angle"] = (options.get("angle", 0) + 180) % 360
+        if self.rotation:
+            options["angle"] = (options.get("angle", 0) - self.rotation) % 360
         return self.raw.create_text(*self._at(args), **options)
 
 
@@ -122,12 +153,12 @@ class ShowcaseScreen:
         self.raw.pack(fill="both", expand=True)
         self.raw.bind("<ButtonPress-1>", self._press)
         self.raw.bind("<ButtonRelease-1>", self._release)
+        self.raw.bind("<ButtonPress-3>", lambda _event: self.c.open_menu())     # a touch screen's long press may arrive as this
         for target in (self.win, self.raw):
             target.bind("<Escape>", lambda _event: self.c.escape())      # the keyboard's way out, for staff
         self.key = None
         self.buttons = []
         self.floaters, self.paths, self.confetti, self.rain = [], [], [], []
-        self.pop = {}                 # when each piece appeared on the board, so it can pop in
         self.fonts = {}
         self.pixels = []
         self.frame_id = None
@@ -190,9 +221,7 @@ class ShowcaseScreen:
 
     # ---- touches. The way to the staff menu is to hold the screen; the Esc key leaves the showcase.
     def _press(self, event):
-        x, y = event.x, event.y
-        if self.canvas.turned:                        # the screen is drawn the other way up: so is where it was touched
-            x, y = self.canvas.w - x, self.canvas.h - y
+        x, y = self.canvas.to_picture(event.x, event.y)       # the picture may be turned on the glass: so is a touch
         if self.c.menu:
             for x0, y0, x1, y1, action in self.buttons:
                 if x0 <= x <= x1 and y0 <= y <= y1:
@@ -217,7 +246,14 @@ class ShowcaseScreen:
 
     def text(self, x, y, words, pixels, fill, anchor="center", bold=True, strong=False, shadow=True, width=None,
              edge="#000000"):
-        """Words with a drop shadow, or (strong) a dark edge all round so they read on any colour."""
+        """Words with a drop shadow, or (strong) a dark edge all round so they read on any colour.
+
+        Words that would run off the picture are made smaller to fit it (a portrait picture is not as wide)."""
+        if not width:
+            wide = self.measure(words, pixels, bold)
+            limit = self.canvas.w * 0.94
+            if wide > limit:
+                pixels = max(10, pixels * limit / wide)
         options = {"font": self.font(pixels, bold), "anchor": anchor, "tags": "dyn"}
         if width:
             options.update(width=width, justify="center" if anchor == "center" else "left")
@@ -299,22 +335,24 @@ class ShowcaseScreen:
 
     def draw(self):
         canvas = self.canvas
-        w, h = canvas.winfo_width(), canvas.winfo_height()
-        if w < 60 or h < 60:
+        glass_w, glass_h = canvas.winfo_width(), canvas.winfo_height()
+        if glass_w < 60 or glass_h < 60:
             return
+        self.c.watch_hold()
         view = self.c.view()
-        canvas.turned, canvas.w, canvas.h = bool(view["turned"]), w, h
+        canvas.rotation = view["rotation"]
+        w, h = canvas.logical_size(glass_w, glass_h)
+        canvas.w, canvas.h = w, h
         now = monotonic()
         dt = min(0.1, now - self.last)
         self.last = now
         look = background_for(view)
-        key = (look, w, h, canvas.turned)
+        key = (look, w, h, canvas.rotation)
         if key != self.key:
             self._paint(look, w, h)
             self.key = key
         canvas.delete("dyn")
         self.buttons = []
-        self._track_pieces(view, now)
         getattr(self, f"_show_{view['state']}")(view, w, h, now, dt)
         if look == "red":
             pulse = 0.5 + 0.5 * math.sin(now * 5)
@@ -324,13 +362,6 @@ class ShowcaseScreen:
             self._hold_bar(view["hold"], w, h)
         if view["menu"]:
             self._menu(view, w, h)
-
-    def _track_pieces(self, view, now):
-        for index, mark in enumerate(view["board"]):
-            if mark and index not in self.pop:
-                self.pop[index] = now
-            elif not mark:
-                self.pop.pop(index, None)
 
     # ---- the pages behind everything
     def _paint(self, look, w, h):
@@ -484,41 +515,6 @@ class ShowcaseScreen:
                                tags="dyn")
 
     # ---- the board
-    def _board(self, view, cx, cy, size, now, chosen_ghost=True):
-        canvas = self.canvas
-        left, top, step = cx - size / 2, cy - size / 2, size / 3
-        self.rounded(left - size * 0.04, top - size * 0.04, left + size * 1.04, top + size * 1.04, size * 0.08,
-                     fill="#0f1c3a", outline=colour("#0f1c3a", LILAC, 0.8), width=max(3, size * 0.012))
-        line = max(3, size * 0.022)
-        for k in (1, 2):
-            canvas.create_line(left + k * step, top + size * 0.06, left + k * step, top + size * 0.94, fill=colour("#0f1c3a", LILAC, 0.5),
-                               width=line, capstyle="round", tags="dyn")
-            canvas.create_line(left + size * 0.06, top + k * step, left + size * 0.94, top + k * step, fill=colour("#0f1c3a", LILAC, 0.5),
-                               width=line, capstyle="round", tags="dyn")
-        for index in range(9):
-            row, column = divmod(index, 3)
-            x, y = left + (column + 0.5) * step, top + (row + 0.5) * step
-            mark = view["board"][index]
-            if mark:
-                self.piece(mark, x, y, step * 0.92, scale=ease_out_back((now - self.pop.get(index, 0)) / 0.4), back="#0f1c3a")
-            elif chosen_ghost and view["chosen"] == index and view["dobot"]:
-                pulse = 0.5 + 0.5 * math.sin(now * 6)
-                self.piece(view["dobot"], x, y, step * 0.92, fade=0.55 + 0.25 * (1 - pulse), back="#0f1c3a")
-        if view["line"]:
-            self._win_line(view["line"], left, top, step, now)
-
-    def _win_line(self, cells, left, top, step, now):
-        canvas = self.canvas
-        (r0, c0), (r1, c1) = divmod(cells[0], 3), divmod(cells[-1], 3)
-        ax, ay = left + (c0 + 0.5) * step, top + (r0 + 0.5) * step
-        bx, by = left + (c1 + 0.5) * step, top + (r1 + 0.5) * step
-        length = math.dist((ax, ay), (bx, by)) or 1
-        ux, uy = (bx - ax) / length, (by - ay) / length
-        ax, ay, bx, by = ax - ux * step * 0.42, ay - uy * step * 0.42, bx + ux * step * 0.42, by + uy * step * 0.42
-        pulse = 0.5 + 0.5 * math.sin(now * 5)
-        for width, tone in ((step * 0.2, colour("#0f1c3a", GOLD, 0.35 + 0.2 * pulse)), (step * 0.1, GOLD), (step * 0.04, "#ffffff")):
-            canvas.create_line(ax, ay, bx, by, fill=tone, width=width, capstyle="round", tags="dyn")
-
     def _key_chip(self, view, cx, y, h):
         """'You are [X]   Dobot is [O]', as the pieces themselves."""
         if not view["human"]:
@@ -664,69 +660,7 @@ class ShowcaseScreen:
                 self.rounded(max(x0 + 5, sx), y0 + 7, min(x0 + 5 + inner, sx + 40), y1 - 7, r * 0.4, fill=colour(TEAL, "#ffffff", 0.6),
                              outline="")
 
-    # ---- the pages
-    def _show_start(self, view, w, h, now, dt):
-        self._night_content(w, h, dt)
-        self._logo(w / 2, h * 0.3, h * 0.24, now)
-        self._spinner(w / 2, h * 0.56, h * 0.04, now, back=NIGHT_BOTTOM)
-        self.text(w / 2, h * 0.68, view["message"].rstrip("…"), h * 0.07, "#ffffff", strong=True)
-        self.text(w / 2, h * 0.78, view["hint"], h * 0.035, LILAC, bold=False)
-
-    def _demo_board(self, cx, cy, size, now):
-        """A tiny game that plays itself, round and round, to catch the eye."""
-        canvas = self.canvas
-        t = now % DEMO_END
-        left, top, step = cx - size / 2, cy - size / 2, size / 3
-        self.rounded(left - size * 0.12, top - size * 0.12, left + size * 1.12, top + size * 1.12, size * 0.1,
-                     fill="#0f1c3a", outline=colour("#0f1c3a", LILAC, 0.6), width=3)
-        line = max(3, size * 0.03)
-        for k in (1, 2):
-            canvas.create_line(left + k * step, top, left + k * step, top + size, fill=colour("#0f1c3a", LILAC, 0.6), width=line,
-                               capstyle="round", tags="dyn")
-            canvas.create_line(left, top + k * step, left + size, top + k * step, fill=colour("#0f1c3a", LILAC, 0.6), width=line,
-                               capstyle="round", tags="dyn")
-        for cell, mark, at in DEMO:
-            if t >= at:
-                row, column = divmod(cell, 3)
-                fade = max(0.0, (t - (DEMO_END - 0.8)) / 0.8)
-                self.piece(mark, left + (column + 0.5) * step, top + (row + 0.5) * step, step * 0.9,
-                           scale=ease_out_back((t - at) / 0.4), fade=fade, back="#0f1c3a")
-        if t >= DEMO_WIN_AT and t < DEMO_END - 0.8:
-            row_a, col_a = divmod(DEMO_LINE[0], 3)
-            row_b, col_b = divmod(DEMO_LINE[2], 3)
-            progress = min(1.0, (t - DEMO_WIN_AT) / 0.5)
-            ax, ay = left + (col_a + 0.5) * step, top + (row_a + 0.5) * step
-            bx, by = left + (col_b + 0.5) * step, top + (row_b + 0.5) * step
-            canvas.create_line(ax, ay, ax + (bx - ax) * progress, ay + (by - ay) * progress, fill=GOLD, width=step * 0.09,
-                               capstyle="round", tags="dyn")
-
-    def _show_attract(self, view, w, h, now, dt):
-        self._night_content(w, h, dt)
-        self._logo(w / 2, h * 0.17, h * 0.2, now)
-        self.text(w / 2, h * 0.43, "TIC-TAC-TOE", h * 0.085, "#ffffff", strong=True)
-        self.text(w / 2, h * 0.505, "Can you beat the Dobot?", h * 0.04, LTEAL)
-        self._demo_board(w / 2, h * 0.67, h * 0.17, now)
-        pulse = 0.5 + 0.5 * math.sin(now * 3)
-        words = view["message"]
-        half = self.measure(words, h * 0.045) / 2 + h * 0.06
-        y = h * 0.855
-        # ripples spreading out from the button, as if it had just been touched
-        for k in range(2):
-            phase = (now * 0.7 + k * 0.5) % 1.0
-            grow = h * 0.07 * phase
-            self.rounded(w / 2 - half - grow, y - h * 0.045 - grow, w / 2 + half + grow, y + h * 0.045 + grow, h * 0.05 + grow,
-                         fill="", outline=colour(NIGHT_BOTTOM, TEAL, 0.6 * (1 - phase)), width=3)
-        self.pill(w / 2 - half, y - h * 0.045, w / 2 + half, y + h * 0.045, colour(TEAL2, "#0a6f76", 0.3 + 0.2 * pulse))
-        self.text(w / 2, y, words, h * 0.045, "#ffffff")
-        # a cross and a nought hop on either side, asking to be picked up
-        for side, mark, phase in ((-1, X, 0.0), (1, O, math.pi)):
-            hop = abs(math.sin(now * 3 + phase))
-            self.piece(mark, w / 2 + side * (half + h * 0.09), y - hop * h * 0.04, h * 0.1, back=NIGHT_BOTTOM)
-            self.canvas.create_oval(w / 2 + side * (half + h * 0.09) - h * 0.03 * (1 - hop * 0.4), y + h * 0.045,
-                                    w / 2 + side * (half + h * 0.09) + h * 0.03 * (1 - hop * 0.4), y + h * 0.055,
-                                    fill=colour(NIGHT_BOTTOM, "#000000", 0.5), outline="", tags="dyn")
-        self.text(w / 2, h * 0.945, view["hint"], h * 0.031, LILAC, bold=False)
-
+    # ---- the pages. They are drawn for a landscape or a portrait picture: sizes go by the shorter side (u), places by fractions
     def _spinner(self, cx, cy, r, now, tone=TEAL, back="#0d1730"):
         """A ring with a bright arc chasing round it: the screen is busy, and it is working."""
         width = max(4, r * 0.24)
@@ -734,55 +668,174 @@ class ShowcaseScreen:
         self.canvas.create_arc(cx - r, cy - r, cx + r, cy + r, start=-(now * 280) % 360, extent=100, style="arc", outline=tone,
                                width=width, tags="dyn")
 
+    def _hourglass(self, cx, cy, size, now, tone="#ffd400", glass="#ffffff", back="#7d0e14"):
+        """An hourglass. The sand runs from the top to the bottom, and then it turns over and starts again.
+
+        It is the only picture of 'the Dobot is working' on the red screen, in place of a game board that players
+        mistook for something to play on."""
+        run, turn = 4.2, 0.9
+        t = now % (run + turn)
+        draining = t < run
+        fraction = t / run if draining else 1.0
+        angle = 0.0 if draining else math.pi * (1 - (1 - (t - run) / turn) ** 3)           # eased turn, 0 to 180 degrees
+        half, width = size / 2, size * 0.17                      # half the height of the glass part, and half its width
+        sin, cos = math.sin(angle), math.cos(angle)
+
+        def put(*points):
+            out = []
+            for x, y in points:
+                out += [cx + x * cos - y * sin, cy + x * sin + y * cos]
+            return out
+
+        canvas = self.canvas
+        lip = size * 0.07
+        # the frame: a cap at each end and two posts
+        for side in (-1, 1):
+            canvas.create_polygon(put((-width * 1.35, side * half), (width * 1.35, side * half),
+                                      (width * 1.35, side * (half + lip)), (-width * 1.35, side * (half + lip))),
+                                  fill=tone, outline=colour(tone, "#000000", 0.45), width=max(2, size * 0.012), tags="dyn")
+        # the glass
+        shade = colour(back, glass, 0.18)
+        for side in (-1, 1):
+            canvas.create_polygon(put((-width, side * half), (width, side * half), (0, 0)), fill=shade, outline="", tags="dyn")
+        # the sand
+        sand = colour(tone, "#ffffff", 0.15)
+        top, bottom = 1 - fraction, fraction
+        if top > 0.002:
+            height = half * math.sqrt(top)
+            canvas.create_polygon(put((0, 0), (-width * height / half, -height), (width * height / half, -height)), fill=sand,
+                                  outline="", tags="dyn")
+        if bottom > 0.002:
+            height = half * (1 - math.sqrt(1 - bottom))
+            lower = half - height
+            canvas.create_polygon(put((-width * lower / half, lower), (width * lower / half, lower), (width, half), (-width, half)),
+                                  fill=sand, outline="", tags="dyn")
+        if draining and fraction < 0.985:
+            canvas.create_line(put((0, 0), (0, half - half * (1 - math.sqrt(1 - bottom)))), fill=sand, width=max(2, size * 0.014),
+                               tags="dyn")
+        # the outline of the glass, and its shine
+        for side in (-1, 1):
+            canvas.create_polygon(put((-width, side * half), (width, side * half), (0, 0)), fill="", outline=glass,
+                                  width=max(3, size * 0.022), joinstyle="round", tags="dyn")
+            canvas.create_line(put((-width * 0.62, side * half * 0.92), (-width * 0.2, side * half * 0.3)),
+                               fill=colour(shade, "#ffffff", 0.7), width=max(2, size * 0.014), capstyle="round", tags="dyn")
+
+    def _show_start(self, view, w, h, now, dt):
+        u = min(w, h)
+        self._night_content(w, h, dt)
+        self._logo(w / 2, h * 0.3, u * 0.24, now)
+        self._spinner(w / 2, h * 0.56, u * 0.04, now, back=NIGHT_BOTTOM)
+        self.text(w / 2, h * 0.68, view["message"].rstrip("…"), u * 0.07, "#ffffff", strong=True)
+        self.text(w / 2, h * 0.78, view["hint"], u * 0.035, LILAC, bold=False)
+
+    def _show_attract(self, view, w, h, now, dt):
+        u = min(w, h)
+        self._night_content(w, h, dt)
+        tall = h > w
+        self._logo(w / 2, h * (0.2 if tall else 0.19), u * (0.23 if tall else 0.2), now)
+        self.text(w / 2, h * (0.4 if tall else 0.43), "TIC-TAC-TOE", u * 0.1, "#ffffff", strong=True)
+        self.text(w / 2, h * (0.46 if tall else 0.51), "Can you beat the Dobot?", u * 0.05, LTEAL)
+        # a cross and a nought hop in the middle, asking to be picked up
+        y = h * (0.62 if tall else 0.7)
+        big = u * (0.26 if tall else 0.17)
+        for side, mark, phase in ((-1, X, 0.0), (1, O, math.pi)):
+            hop = abs(math.sin(now * 3 + phase))
+            x = w / 2 + side * u * (0.22 if tall else 0.24)
+            self.piece(mark, x, y - hop * big * 0.25, big, back=NIGHT_BOTTOM)
+            r = big * 0.27 * (1 - hop * 0.4)
+            self.canvas.create_oval(x - r, y + big * 0.58, x + r, y + big * 0.66, fill=colour(NIGHT_BOTTOM, "#000000", 0.5), outline="",
+                                    tags="dyn")
+        pulse = 0.5 + 0.5 * math.sin(now * 3)
+        words = view["message"]
+        size = self.fit(words, u * 0.048, w * 0.8)
+        half = self.measure(words, size) / 2 + u * 0.06
+        y = h * (0.84 if tall else 0.86)
+        for k in range(2):                 # ripples spreading out, as if it had just been touched
+            phase = (now * 0.7 + k * 0.5) % 1.0
+            grow = u * 0.07 * phase
+            self.rounded(w / 2 - half - grow, y - u * 0.05 - grow, w / 2 + half + grow, y + u * 0.05 + grow, u * 0.05 + grow,
+                         fill="", outline=colour(NIGHT_BOTTOM, TEAL, 0.6 * (1 - phase)), width=3)
+        self.pill(w / 2 - half, y - u * 0.05, w / 2 + half, y + u * 0.05, colour(TEAL2, "#0a6f76", 0.3 + 0.2 * pulse))
+        self.text(w / 2, y, words, size, "#ffffff")
+        self.text(w / 2, h * 0.945, view["hint"], u * 0.032, LILAC, bold=False)
+
+    def fit(self, words, pixels, limit, bold=True):
+        """The size to draw words at so that they are no wider than limit."""
+        wide = self.measure(words, pixels, bold)
+        return pixels if wide <= limit else pixels * limit / wide
+
     def _show_mat(self, view, w, h, now, dt):
         """The Dobot is looking over the mat: waiting for a piece to be put back, or scanning it before the next player."""
+        u, tall = min(w, h), h > w
         self._night_content(w, h, dt)
         waiting = view["mat_phase"] == "waiting" and view["problem"] and view["problem"] != "Looking closely at the mat…"
-        title = "PLEASE CHECK THE MAT" if waiting else "CHECKING THE MAT"
-        self.text(w / 2, h * 0.14, title, h * 0.09, "#ffffff", strong=True)
-        self._arm(w * 0.27, h * 0.7, h * 0.34, now, trophy=False)
-        self._spinner(w * 0.7, h * 0.44, h * 0.07, now, tone=GOLD if waiting else TEAL, back=NIGHT_BOTTOM)
+        self.text(w / 2, h * 0.11, "PLEASE CHECK" if waiting else "CHECKING", u * 0.11, "#ffffff", strong=True)
+        self.text(w / 2, h * (0.19 if tall else 0.2), "THE MAT", u * 0.11, "#ffffff", strong=True)
+        cx = w / 2 if tall else w * 0.7
+        self._spinner(cx, h * (0.38 if tall else 0.46), u * 0.1, now, tone=GOLD if waiting else TEAL, back=NIGHT_BOTTOM)
         if waiting:
-            self.text(w * 0.7, h * 0.62, view["problem"], h * 0.042, "#ffffff", width=w * 0.38)
-            self.text(w * 0.7, h * 0.8, "The Dobot checks again by itself.", h * 0.032, LILAC, bold=False, width=w * 0.38)
+            self.text(cx, h * (0.54 if tall else 0.65), view["problem"], u * 0.052, "#ffffff", width=min(w * 0.88, u * 0.9))
+            self.text(cx, h * (0.68 if tall else 0.82), "The Dobot checks again by itself.", u * 0.034, LILAC, bold=False,
+                      width=min(w * 0.88, u * 0.9))
         else:
             words = {"resting": "The Dobot is moving out of the way…", "scanning": "Scanning the mat…"}.get(
                 view["mat_phase"], "The Dobot is looking at the mat…")
-            self.text(w * 0.7, h * 0.62, words, h * 0.042, "#ffffff", width=w * 0.38)
+            self.text(cx, h * (0.54 if tall else 0.65), words, u * 0.05, "#ffffff", width=min(w * 0.88, u * 0.9))
             if view["scan"] is not None:
-                self._bar(w * 0.52, h * 0.74, w * 0.88, h * 0.79, view["scan"], now)
-        self.text(w / 2, h * 0.94, view["hint"], h * 0.03, LILAC, bold=False)
+                self._bar(cx - u * 0.4, h * (0.64 if tall else 0.75), cx + u * 0.4, h * (0.64 if tall else 0.75) + u * 0.06,
+                          view["scan"], now)
+        if tall:
+            self._arm(w * 0.5, h * 0.97, u * 0.34, now, trophy=False)
+        else:
+            self._arm(w * 0.27, h * 0.7, h * 0.34, now, trophy=False)
 
     def _show_player(self, view, w, h, now, dt):
-        self._tick_badge(w * 0.5 - self.measure("YOUR TURN", h * 0.12) / 2 - h * 0.1, h * 0.1, h * 0.05, now)
-        self.text(w / 2, h * 0.1, "YOUR TURN", h * 0.12, "#ffffff", strong=True, edge="#0b5f2a")
-        self.text(w / 2, h * 0.205, view["hint"], h * 0.042, "#eaffee", edge="#0b5f2a")
-        self._board(view, w / 2, h * 0.58, min(w * 0.5, h * 0.6), now)
-        self._key_chip(view, w / 2, h * 0.935, h)
+        u, tall = min(w, h), h > w
+        self.text(w / 2, h * (0.12 if tall else 0.12), "YOUR TURN", u * 0.15, "#ffffff", strong=True, edge="#0b5f2a")
+        self._tick_badge(w / 2, h * (0.4 if tall else 0.5), u * (0.2 if tall else 0.15), now)
+        self.text(w / 2, h * (0.66 if tall else 0.8), view["hint"], u * 0.052, "#eaffee", edge="#0b5f2a", width=w * 0.86)
+        self._key_chip(view, w / 2, h * 0.92, u)
 
     def _show_dobot(self, view, w, h, now, dt):
-        half = self.measure("DOBOT'S TURN", h * 0.12) / 2
-        for side in (-1, 1):
-            self._warning(w / 2 + side * (half + h * 0.1), h * 0.145, h * 0.12, now)
-        self.text(w / 2, h * 0.145, "DOBOT'S TURN", h * 0.12, "#ffffff", strong=True, edge="#5a0a0f")
+        u, tall = min(w, h), h > w
+        title = "DOBOT'S TURN"
+        if tall:
+            for x in (w * 0.16, w * 0.84):
+                self._warning(x, h * 0.075, u * 0.13, now)
+        else:
+            half = self.measure(title, u * 0.13) / 2
+            for side in (-1, 1):
+                self._warning(w / 2 + side * (half + u * 0.1), h * 0.145, u * 0.12, now)
+        self.text(w / 2, h * (0.16 if tall else 0.145), title, u * 0.13, "#ffffff", strong=True, edge="#5a0a0f")
         words = "DO NOT GO NEAR THE BOARD"
-        wide = self.measure(words, h * 0.05) / 2 + h * 0.04
-        self.pill(w / 2 - wide, h * 0.235 - h * 0.04, w / 2 + wide, h * 0.235 + h * 0.04, "#ffd400", edge="#7a5a00", width=3)
-        self.text(w / 2, h * 0.235, words, h * 0.05, "#2a1a00", shadow=False)
-        self._board(view, w / 2, h * 0.58, min(w * 0.5, h * 0.5), now)
+        size = self.fit(words, u * 0.05, w * 0.84)
+        wide = self.measure(words, size) / 2 + u * 0.04
+        y = h * (0.25 if tall else 0.235)
+        self.pill(w / 2 - wide, y - u * 0.045, w / 2 + wide, y + u * 0.045, "#ffd400", edge="#7a5a00", width=3)
+        self.text(w / 2, y, words, size, "#2a1a00", shadow=False)
+        self._hourglass(w / 2, h * (0.5 if tall else 0.6), u * (0.55 if tall else 0.4), now)
         self._working(view, w, h, now)
 
     def _working(self, view, w, h, now):
         """What the Dobot is up to, so nobody wonders whether it has stopped: three steps with a spinner on the current one."""
+        u, tall = min(w, h), h > w
         steps = (("thinking", "Thinking"), ("moving", "Moving a piece"), ("checking", "Checking the board"))
         current = next((index for index, (name, _) in enumerate(steps) if name == view["phase"]), 0)
-        y, r, size = h * 0.915, h * 0.03, h * 0.032
+        r, size = u * 0.03, u * 0.036
         dots = "." * (int(now * 2.5) % 4)
         widths = [r * 2.6 + self.measure(label + "...", size) for _, label in steps]
-        gap = h * 0.05
-        x = w / 2 - (sum(widths) + gap * (len(steps) - 1)) / 2
+        gap = u * 0.05
+        if tall:
+            ys = [h * 0.79 + k * u * 0.105 for k in range(3)]
+            xs = [w / 2 - max(widths) / 2] * 3
+        else:
+            x = w / 2 - (sum(widths) + gap * 2) / 2
+            ys, xs = [h * 0.915] * 3, []
+            for width in widths:
+                xs.append(x)
+                x += width + gap
         for index, (_, label) in enumerate(steps):
-            cx = x + r
+            cx, y = xs[index] + r, ys[index]
             if index < current:
                 self.canvas.create_oval(cx - r, y - r, cx + r, y + r, fill="#ffffff", outline="", tags="dyn")
                 self.canvas.create_line(cx - r * 0.5, y, cx - r * 0.1, y + r * 0.45, cx + r * 0.55, y - r * 0.4, fill="#1fb455",
@@ -794,19 +847,20 @@ class ShowcaseScreen:
             fill = "#ffffff" if index == current else colour("#7d0e14", "#ffffff", 0.55)
             self.text(cx + r * 1.6, y, label + (dots if index == current else ""), size, fill, anchor="w", shadow=False,
                       strong=index == current)
-            x += widths[index] + gap
 
     def _countdown(self, view, w, h, now):
         remaining = view["remaining"]
         if remaining is None:
             return
+        u = min(w, h)
         pulse = 0.5 + 0.5 * math.sin(now * 4)
         words = "Touch the screen to reset the board"
-        half = self.measure(words, h * 0.043) / 2 + h * 0.2
+        size = self.fit(words, u * 0.043, w * 0.62)
+        half = min(w * 0.47, self.measure(words, size) / 2 + u * 0.2)
         y = h * 0.885
-        self.pill(w / 2 - half, y - h * 0.05, w / 2 + half, y + h * 0.05, colour("#14284a", TEAL, 0.25 + 0.2 * pulse), edge="#ffffff")
-        self.text(w / 2 - h * 0.05, y, words, h * 0.043, "#ffffff", shadow=False)
-        cx, r = w / 2 + half - h * 0.075, h * 0.036
+        self.pill(w / 2 - half, y - u * 0.055, w / 2 + half, y + u * 0.055, colour("#14284a", TEAL, 0.25 + 0.2 * pulse), edge="#ffffff")
+        self.text(w / 2 - u * 0.05, y, words, size, "#ffffff", shadow=False)
+        cx, r = w / 2 + half - u * 0.085, u * 0.04
         self.canvas.create_oval(cx - r, y - r, cx + r, y + r, outline="#2a4066", width=max(4, r * 0.28), tags="dyn")
         fraction = min(1.0, remaining / 5.0)
         self.canvas.create_arc(cx - r, y - r, cx + r, y + r, start=90, extent=359.9 * fraction, style="arc", outline=GOLD,
@@ -814,6 +868,7 @@ class ShowcaseScreen:
         self.text(cx, y, str(view["countdown"]), r * 1.1, "#ffffff", shadow=False)
 
     def _show_over(self, view, w, h, now, dt):
+        u, tall = min(w, h), h > w
         result = view["result"]
         if result == "player":
             self._sunburst(w / 2, h * 0.5, w, h, now)
@@ -821,90 +876,117 @@ class ShowcaseScreen:
                 fall = ((now * piece["speed"] + piece["start"]) % 1.0)
                 x = (piece["x"] + math.sin(now * 2 + piece["phase"]) * piece["sway"]) * w
                 y = fall * (h + 40) - 20
-                size = piece["size"] * h
+                size = piece["size"] * u
                 spin = now * 3 + piece["phase"]
                 dx, dy = math.cos(spin) * size, math.sin(spin) * size * 0.5
                 self.canvas.create_polygon(x - dx, y - dy, x + dy, y + dx, x + dx, y + dy, x - dy, y - dx,
                                            fill=piece["colour"], outline="", tags="dyn")
-            bounce = abs(math.sin(now * 2.2)) * h * 0.012
-            self._trophy(w / 2, h * 0.76 - bounce, h * 0.4, now)
-            self.text(w / 2, h * 0.115, "YOU WIN!", h * 0.15, GOLD, strong=True, edge="#3a1a00")
-            self.text(w / 2, h * 0.225, "Brilliant game!", h * 0.05, "#ffffff", edge="#2a1448")
+            bounce = abs(math.sin(now * 2.2)) * u * 0.012
+            self._trophy(w / 2, h * (0.7 if tall else 0.78) - bounce, u * (0.62 if tall else 0.4), now)
+            self.text(w / 2, h * 0.115, "YOU WIN!", u * 0.17, GOLD, strong=True, edge="#3a1a00")
+            self.text(w / 2, h * (0.2 if tall else 0.225), "Brilliant game!", u * 0.06, "#ffffff", edge="#2a1448")
         elif result == "dobot":
             for drop in self.rain:
                 x = drop["x"] * w
                 y = ((now * drop["speed"] + drop["start"]) % 1.0) * (h * 1.1) - h * 0.05
-                self.canvas.create_line(x, y, x - h * 0.006, y + drop["length"] * h, fill="#2f4a7a", width=2, tags="dyn")
-            self._face(w * 0.27, h * 0.5, h * 0.2, now)
-            self._arm(w * 0.78, h * 0.83, h * 0.36, now)
-            self.text(w / 2, h * 0.115, "DOBOT WINS", h * 0.14, "#ffffff", strong=True, edge="#0a1222")
-            self.text(w / 2, h * 0.22, "Better luck next time!", h * 0.05, "#bcd0ee", edge="#0a1222")
+                self.canvas.create_line(x, y, x - u * 0.006, y + drop["length"] * u, fill="#2f4a7a", width=2, tags="dyn")
+            if tall:
+                self._face(w * 0.5, h * 0.4, u * 0.27, now)
+                self._arm(w * 0.5, h * 0.92, u * 0.5, now)
+            else:
+                self._face(w * 0.27, h * 0.5, h * 0.2, now)
+                self._arm(w * 0.78, h * 0.83, h * 0.36, now)
+            self.text(w / 2, h * 0.115, "DOBOT WINS", u * 0.15, "#ffffff", strong=True, edge="#0a1222")
+            self.text(w / 2, h * (0.2 if tall else 0.22), "Better luck next time!", u * 0.055, "#bcd0ee", edge="#0a1222")
         else:
-            size = h * 0.3
-            self.piece(X, w * 0.3, h * 0.5, size, scale=1 + 0.03 * math.sin(now * 3), back="#128a94")
-            self.piece(O, w * 0.7, h * 0.5, size, scale=1 + 0.03 * math.sin(now * 3 + 1.5), back="#128a94")
-            r = h * 0.07
-            self.canvas.create_oval(w / 2 - r, h * 0.5 - r, w / 2 + r, h * 0.5 + r, fill="#ffffff", outline=LLILAC, width=4, tags="dyn")
+            size = u * (0.34 if tall else 0.3)
+            if tall:
+                spots = ((w / 2, h * 0.34), (w / 2, h * 0.62))
+                badge = (w / 2, h * 0.48)
+            else:
+                spots = ((w * 0.3, h * 0.5), (w * 0.7, h * 0.5))
+                badge = (w / 2, h * 0.5)
+            self.piece(X, *spots[0], size, scale=1 + 0.03 * math.sin(now * 3), back="#128a94")
+            self.piece(O, *spots[1], size, scale=1 + 0.03 * math.sin(now * 3 + 1.5), back="#128a94")
+            r = u * 0.07
+            self.canvas.create_oval(badge[0] - r, badge[1] - r, badge[0] + r, badge[1] + r, fill="#ffffff", outline=LLILAC, width=4,
+                                    tags="dyn")
             for dy in (-0.015, 0.015):
-                self.canvas.create_line(w / 2 - r * 0.5, h * (0.5 + dy), w / 2 + r * 0.5, h * (0.5 + dy), fill=PURPLE,
+                self.canvas.create_line(badge[0] - r * 0.5, badge[1] + u * dy, badge[0] + r * 0.5, badge[1] + u * dy, fill=PURPLE,
                                         width=max(4, r * 0.18), capstyle="round", tags="dyn")
-            self.text(w / 2, h * 0.115, "IT'S A DRAW!", h * 0.14, "#ffffff", strong=True, edge="#0a4a50")
-            self.text(w / 2, h * 0.22, "Evenly matched. Well played!", h * 0.05, "#e6fdff", edge="#0a4a50")
+            self.text(w / 2, h * 0.115, "IT'S A DRAW!", u * 0.15, "#ffffff", strong=True, edge="#0a4a50")
+            self.text(w / 2, h * (0.2 if tall else 0.22), "Evenly matched. Well played!", u * 0.055, "#e6fdff", edge="#0a4a50")
         self._countdown(view, w, h, now)
 
     def _show_reset(self, view, w, h, now, dt):
+        u, tall = min(w, h), h > w
         self._night_content(w, h, dt)
         done, total = view["progress"]
-        self.text(w / 2, h * 0.1, "RESETTING THE BOARD", h * 0.09, "#ffffff", strong=True)
-        self.text(w / 2, h * 0.19, "The Dobot is putting the pieces away", h * 0.04, LILAC)
-        self._board({**view, "line": ()}, w * 0.4, h * 0.5, min(w * 0.34, h * 0.42), now, chosen_ghost=False)
-        self._arm(w * 0.78, h * 0.72, h * 0.36, now, trophy=False)
+        self.text(w / 2, h * 0.09, "RESETTING", u * 0.1, "#ffffff", strong=True)
+        self.text(w / 2, h * (0.16 if tall else 0.17), "THE BOARD", u * 0.1, "#ffffff", strong=True)
+        self.text(w / 2, h * (0.23 if tall else 0.26), "The Dobot is putting the pieces away", u * 0.04, LILAC)
+        if tall:
+            self._hourglass(w / 2, h * 0.46, u * 0.5, now, tone=TEAL, back=NIGHT_BOTTOM)
+            self._arm(w * 0.5, h * 0.985, u * 0.28, now, trophy=False)
+        else:
+            self._hourglass(w * 0.32, h * 0.53, u * 0.38, now, tone=TEAL, back=NIGHT_BOTTOM)
+            self._arm(w * 0.74, h * 0.72, h * 0.34, now, trophy=False)
         fraction = done / total if total else 0.0
-        self._bar(w * 0.18, h * 0.8, w * 0.82, h * 0.86, fraction, now)
-        self.text(w / 2, h * 0.925, f"{done} of {total} pieces" if total else "Nearly done…", h * 0.043, "#ffffff")
+        top = h * (0.66 if tall else 0.8)
+        self._bar(w * 0.12, top, w * 0.88, top + u * 0.06, fraction, now)
+        self.text(w / 2, top + u * 0.12, f"{done} of {total} pieces" if total else "Nearly done…", u * 0.045, "#ffffff")
 
     def _show_fault(self, view, w, h, now, dt):
-        self._warning(w / 2, h * 0.2, h * 0.2, now)
-        self.text(w / 2, h * 0.43, view["message"].upper(), h * 0.085, "#ffffff", strong=True, edge="#3a0d10")
-        self.text(w / 2, h * 0.58, view["hint"], h * 0.04, "#ffd1d1", width=w * 0.8)
-        self.text(w / 2, h * 0.9, "Staff: hold the screen for 10 seconds for the menu", h * 0.032, "#e9a7a7", bold=False)
+        u = min(w, h)
+        self._warning(w / 2, h * 0.2, u * 0.2, now)
+        self.text(w / 2, h * 0.4, view["message"].upper(), u * 0.085, "#ffffff", strong=True, edge="#3a0d10", width=w * 0.9)
+        self.text(w / 2, h * 0.58, view["hint"], u * 0.045, "#ffd1d1", width=w * 0.84)
+        self.text(w / 2, h * 0.9, "Staff: hold the screen for 5 seconds for the menu", u * 0.032, "#e9a7a7", bold=False)
 
     def _show_away(self, view, w, h, now, dt):
         self._show_start(view, w, h, now, dt)
 
     # ---- the hold bar and the staff menu
     def _hold_bar(self, fraction, w, h):
-        x0, x1, y0, y1 = w * 0.2, w * 0.8, h * 0.88, h * 0.94
-        self.rounded(x0 - 24, y0 - h * 0.085, x1 + 24, y1 + 22, 26, fill="#101a2e", outline="#ffffff", width=3)
-        self.text(w / 2, y0 - h * 0.04, "Keep holding for the staff menu…", h * 0.036, "#ffffff", shadow=False)
+        u = min(w, h)
+        x0, x1, y0, y1 = w * 0.12, w * 0.88, h * 0.88, h * 0.88 + u * 0.06
+        self.rounded(x0 - 24, y0 - u * 0.1, x1 + 24, y1 + 22, 26, fill="#101a2e", outline="#ffffff", width=3)
+        self.text(w / 2, y0 - u * 0.045, "Keep holding for the staff menu…", u * 0.04, "#ffffff", shadow=False)
         self._bar(x0, y0, x1, y1, fraction)
 
     def _button(self, label, y, action, w, h, tone="#2b4a78"):
-        x0, x1, y0, y1 = w * 0.25, w * 0.75, y, y + h * 0.085
+        u = min(w, h)
+        margin = 0.25 if w > h else 0.1
+        x0, x1, y0, y1 = w * margin, w * (1 - margin), y, y + u * (0.07 if w > h else 0.098)
         self.pill(x0, y0, x1, y1, tone)
-        self.text((x0 + x1) / 2, (y0 + y1) / 2, label, h * 0.04, "#ffffff", shadow=False)
+        self.text((x0 + x1) / 2, (y0 + y1) / 2, label, u * 0.04, "#ffffff", shadow=False)
         self.buttons.append((x0, y0, x1, y1, action))
 
     def _menu(self, view, w, h):
         c = self.c
-        self.rounded(w * 0.18, h * 0.06, w * 0.82, h * 0.94, h * 0.04, fill="#0e1830", outline=TEAL, width=4)
+        u, tall = min(w, h), h > w
+        edge = 0.05 if tall else 0.18
+        self.rounded(w * edge, h * 0.04, w * (1 - edge), h * 0.96, u * 0.04, fill="#0e1830", outline=TEAL, width=4)
         if view["menu"] == "confirm":
-            self.text(w / 2, h * 0.24, "Start the calibration again?", h * 0.06, "#ffffff", shadow=False)
-            self.text(w / 2, h * 0.34, "The setup that is saved now is kept aside, so it can be used again.", h * 0.032,
-                      LILAC, shadow=False, width=w * 0.56)
+            self.text(w / 2, h * 0.22, "Start the calibration again?", u * 0.06, "#ffffff", shadow=False)
+            self.text(w / 2, h * 0.32, "The setup that is saved now is kept aside, so it can be used again.", u * 0.034,
+                      LILAC, shadow=False, width=w * 0.7)
             self._button("Yes, start again", h * 0.5, c.menu_reset, w, h, "#7a1e22")
-            self._button("No, go back", h * 0.64, lambda: setattr(c, "menu", "main"), w, h)
+            self._button("No, go back", h * 0.62, lambda: setattr(c, "menu", "main"), w, h)
             return
-        self.text(w / 2, h * 0.11, "Showcase menu", h * 0.055, "#ffffff", shadow=False)
+        self.text(w / 2, h * 0.09, "Showcase menu", u * 0.055, "#ffffff", shadow=False)
         rows = [("Reset the board: Dobot tidies up", c.menu_tidy, "#1d7a52"),
                 ("Setup: check it and adjust", c.menu_setup, "#2b4a78"),
                 ("Reset: calibrate from the start", c.ask_reset, "#5b3a78"),
                 (f"Difficulty: {view['level']}", c.cycle_level, "#2b4a78"),
-                (f"Screen turned round: {'on' if view['turned'] else 'off'}", c.turn_screen, "#2b4a78")]
+                (f"Turn the screen: now {self.ROTATION_WORDS.get(view['rotation'], view['rotation'])}", c.turn_screen, "#2b4a78")]
         if view["fault"]:
             rows.append(("Try again", c.retry, "#1d7a52"))
         if view["skip"]:
             rows.append(("Carry on without the mat check", c.menu_skip, "#1d7a52"))
         rows += [("Back to the showcase", c.close_menu, "#3a4a60"), ("Leave the showcase", c.leave, "#4b2a63")]
+        step = 0.075 if tall else 0.08
         for index, (label, action, tone) in enumerate(rows):
-            self._button(label, h * (0.17 + 0.078 * index), action, w, h, tone)
+            self._button(label, h * ((0.15 if tall else 0.16) + step * index), action, w, h, tone)
+
+    ROTATION_WORDS = {0: "landscape", 90: "portrait, right", 180: "landscape, upside down", 270: "portrait, left"}

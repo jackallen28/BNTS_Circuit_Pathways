@@ -671,36 +671,121 @@ class ShowcaseTests(unittest.TestCase):
         self.assertEqual(showcase.chosen, 2, "an ordinary game still goes for the win")
 
     # ---- the screen
-    def test_the_screen_can_be_turned_half_way_round_and_a_touch_is_turned_with_it(self):
+    def test_the_picture_can_be_turned_on_the_glass_and_a_touch_is_turned_back(self):
         from dobot_studio.showcase_screen import TurnableCanvas
 
         canvas = TurnableCanvas(tk.Canvas(self.root, width=200, height=100))
         self.addCleanup(canvas.raw.destroy)
-        canvas.w, canvas.h = 200, 100
-        straight = canvas.create_rectangle(10, 20, 50, 40)
-        text = canvas.create_text(30, 10, text="Hi")
+        canvas.w, canvas.h = 200, 100                # the picture's own size: on the glass of a 90 or 270 it is 100 wide
+        expected = {0: (10, 20), 90: (80, 10), 180: (190, 80), 270: (20, 190)}
+        for rotation, glass in expected.items():
+            with self.subTest(rotation=rotation):
+                canvas.rotation = rotation
+                self.assertEqual(canvas.to_glass(10, 20), glass)
+                self.assertEqual(canvas.to_picture(*glass), (10, 20), "a touch goes back to where it was drawn")
+                text = canvas.create_text(10, 20, text="Hi")
+                self.assertEqual(canvas.raw.coords(text), list(glass))
+                self.assertEqual(float(canvas.raw.itemcget(text, "angle")), (-rotation) % 360)
+                arc = canvas.create_arc(0, 0, 40, 40, start=90, extent=45)
+                self.assertEqual(float(canvas.raw.itemcget(arc, "start")), (90 - rotation) % 360)
+        canvas.rotation = 270
         polygon = canvas.create_polygon([(10, 10), (20, 10), (20, 30)])
-        arc = canvas.create_arc(0, 0, 40, 40, start=90, extent=45)
-        self.assertEqual(canvas.raw.coords(straight), [10, 20, 50, 40])
-        canvas.turned = True
-        turned = canvas.create_rectangle(10, 20, 50, 40)
-        turned_text = canvas.create_text(30, 10, text="Hi")
-        turned_polygon = canvas.create_polygon([(10, 10), (20, 10), (20, 30)])
-        turned_arc = canvas.create_arc(0, 0, 40, 40, start=90, extent=45)
-        self.assertEqual(canvas.raw.coords(turned), [150, 60, 190, 80])
-        self.assertEqual(canvas.raw.coords(turned_text), [170, 90])
-        self.assertEqual(float(canvas.raw.itemcget(turned_text, "angle")), 180)
-        self.assertEqual(float(canvas.raw.itemcget(text, "angle")), 0)
-        self.assertEqual(canvas.raw.coords(turned_polygon), [190, 90, 180, 90, 180, 70])
-        self.assertEqual(float(canvas.raw.itemcget(turned_arc, "start")), 270)
-        self.assertEqual(float(canvas.raw.itemcget(arc, "start")), 90)
+        self.assertEqual(canvas.raw.coords(polygon), [10, 190, 10, 180, 30, 180])
+        self.assertEqual(canvas.logical_size(1024, 600), (600, 1024), "portrait: the picture is as tall as the glass is wide")
 
-    def test_a_turned_screen_is_the_default_and_staff_can_turn_it_back(self):
+    def test_the_showcase_starts_in_portrait_with_the_panels_edge_at_the_top_and_staff_can_step_through_the_ways_round(self):
         showcase = self.showcase()
-        self.assertTrue(showcase.view()["turned"])
-        showcase.turn_screen()
-        self.assertFalse(showcase.view()["turned"])
-        self.assertFalse(self.studio.tictactoe_showcase_turned, "it is remembered for the next showcase")
+        self.assertEqual(showcase.view()["rotation"], 270)
+        seen = [showcase.rotation]
+        for _ in range(4):
+            showcase.turn_screen()
+            seen.append(showcase.rotation)
+        self.assertEqual(seen, [270, 90, 180, 0, 270])
+        self.assertEqual(self.studio.tictactoe_showcase_rotation, 270, "it is remembered for the next showcase")
+
+    def test_the_hourglass_is_drawn_while_the_dobot_works_and_there_is_no_board_on_any_page(self):
+        from dobot_studio.showcase import Showcase
+
+        program = self.program(A3_MAT)
+        showcase = Showcase(program, clock=lambda: self.now, screen=True)
+        program.showcase = showcase
+        self.addCleanup(showcase.stop)
+        screen = showcase.screen
+        screen.win.geometry("1024x600+0+0")
+        self.root.update()
+        self.assertFalse(hasattr(screen, "_board"), "the board confused the players")
+        showcase.state, showcase.human, showcase.dobot = "dobot", X, O
+        for step in range(40):                                  # through the sand running, and the turn over
+            with mock.patch("dobot_studio.showcase_screen.monotonic", return_value=step * 0.15):
+                screen.draw()
+        self.assertTrue(screen.canvas.find_all())
+
+    # ---- holding the screen
+    def test_a_hold_on_the_real_screen_opens_the_menu_through_the_touch_events(self):
+        from dobot_studio.showcase import Showcase
+
+        program = self.program(A3_MAT)
+        showcase = Showcase(program, clock=lambda: self.now, screen=True)
+        program.showcase = showcase
+        self.addCleanup(showcase.stop)
+        screen = showcase.screen
+        screen.win.geometry("1024x600+0+0")
+        self.root.update()
+        screen.raw.event_generate("<ButtonPress-1>", x=100, y=100)
+        self.root.update()
+        self.assertIsNotNone(showcase.press_at, "the screen heard the touch")
+        self.now += 1.5
+        screen.draw()
+        self.assertIsNotNone(showcase.view()["hold"], "the bar is showing")
+        self.now += 4
+        screen.draw()                                           # the screen itself opens it: nothing else has to be running
+        self.assertEqual(showcase.view()["menu"], "main")
+
+    def test_a_finger_that_lets_go_for_a_moment_under_a_hold_does_not_end_it(self):
+        showcase = self.start()
+        showcase.press()
+        self.now += 2
+        showcase.release()                                      # the touch screen flickers
+        self.now += 0.2
+        showcase.press()
+        self.now += 3.1
+        showcase.tick()
+        self.assertEqual(showcase.view()["menu"], "main")
+
+    def test_really_letting_go_ends_the_hold(self):
+        showcase = self.start()
+        showcase.press()
+        self.now += 2
+        showcase.release()
+        self.now += 1.5
+        showcase.tick()
+        self.assertIsNone(showcase.view()["hold"])
+        self.assertIsNone(showcase.view()["menu"])
+        self.now += 5
+        showcase.tick()
+        self.assertIsNone(showcase.view()["menu"])
+
+    def test_a_long_press_that_the_touch_driver_turns_into_a_right_click_opens_the_menu_too(self):
+        from dobot_studio.showcase import Showcase
+
+        program = self.program(A3_MAT)
+        showcase = Showcase(program, clock=lambda: self.now, screen=True)
+        program.showcase = showcase
+        self.addCleanup(showcase.stop)
+        showcase.screen.win.geometry("1024x600+0+0")
+        self.root.update()
+        showcase.screen.raw.event_generate("<ButtonPress-3>", x=50, y=50)
+        self.root.update()
+        self.assertEqual(showcase.view()["menu"], "main")
+
+    def test_the_program_clock_goes_on_after_a_turn_of_it_goes_wrong(self):
+        program = self.program(A3_MAT)
+        calls = []
+        program._tick_once = lambda: (_ for _ in ()).throw(RuntimeError("boom"))
+        program.window.after = lambda ms, function: calls.append((ms, function))
+        with mock.patch("traceback.print_exc"):
+            program._tick()
+        self.assertEqual(calls[0][0], 65, "it was set to run again")
 
     def test_every_page_of_the_screen_draws(self):
         from dobot_studio.showcase import Showcase
@@ -716,8 +801,9 @@ class ShowcaseTests(unittest.TestCase):
         pages = [("start", {}), ("attract", {}), ("mat", {}), ("player", {"human": X, "dobot": O}), ("dobot", {"human": X, "dobot": O}),
                  ("settle", {"human": X, "dobot": O}), ("over", {"result": "player"}), ("over", {"result": "dobot"}),
                  ("over", {"result": "draw"}), ("reset", {}), ("fault", {})]
-        for state, extra in pages:
-            with self.subTest(state=state, **extra):
+        for rotation, state, extra in [(rotation, *page) for rotation in (270, 0) for page in pages]:
+            showcase.rotation = rotation
+            with self.subTest(rotation=rotation, state=state, **extra):
                 showcase.state = state
                 showcase.board = WIN_FOR_X
                 showcase.chosen = 4
@@ -735,7 +821,7 @@ class ShowcaseTests(unittest.TestCase):
         screen.draw()
         self.assertEqual(len(screen.buttons), 2)
         showcase.menu = None
-        showcase.press_at = self.now - 6
+        showcase.press_at = self.now - 3
         screen.draw()
         self.assertIsNotNone(showcase.view()["hold"])
 
@@ -753,9 +839,10 @@ class ShowcaseTests(unittest.TestCase):
         screen.draw()
         x0, y0, x1, y1, _ = screen.buttons[3]                     # Difficulty
         before = showcase.level
-        self.assertTrue(screen.canvas.turned, "the showcase starts with the screen turned half way round")
-        # the screen is drawn the other way up, so the button is touched at the opposite place on the glass
-        screen._press(SimpleNamespace(x=screen.canvas.w - (x0 + x1) / 2, y=screen.canvas.h - (y0 + y1) / 2))
+        self.assertEqual(screen.canvas.rotation, 270, "the showcase starts in portrait")
+        # the picture is turned on the glass, so the button is touched where the glass shows it
+        glass_x, glass_y = screen.canvas.to_glass((x0 + x1) / 2, (y0 + y1) / 2)
+        screen._press(SimpleNamespace(x=glass_x, y=glass_y))
         self.assertNotEqual(showcase.level, before)
         self.assertEqual(showcase.menu, "main", "the menu stays open")
 
