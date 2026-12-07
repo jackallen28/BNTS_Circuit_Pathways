@@ -18,7 +18,7 @@ RUN="${CP_RUN:-yes}"           # yes: the PiPath page may run students' programs
 DESKTOP="${CP_DESKTOP:-yes}"   # yes: a Circuit Pathways shortcut in the Pi menu and on the desktop
 AUTOSTART="${CP_AUTOSTART:-yes}" # yes: Circuit Pathways opens by itself when a student logs in to the Pi's desktop
 ROOT="${CP_PREFIX:-}"          # only for testing: install into this folder instead of the real system
-EDITION="${CP_EDITION:-}"      # smartbin: the Smart Bin beta (a locked-down full-screen app); empty: Circuit Pathways
+EDITION="${CP_EDITION:-}"      # smartbin or pilight: a showcase (a locked-down full-screen app); empty: Circuit Pathways
 PACKAGED="${CP_PACKAGED:-no}"  # yes: run by the circuitpathways .deb (apt already installed what Pi Link needs: no apt or pip here)
 
 say() { printf '\n==> %s\n' "$*"; }
@@ -27,7 +27,7 @@ die() { printf '\nSorry: %s\n' "$*" >&2; exit 1; }
 case "$RUN" in yes|no) ;; *) die "CP_RUN must be yes or no" ;; esac
 case "$DESKTOP" in yes|no) ;; *) die "CP_DESKTOP must be yes or no" ;; esac
 case "$AUTOSTART" in yes|no) ;; *) die "CP_AUTOSTART must be yes or no" ;; esac
-case "$EDITION" in ""|smartbin) ;; *) die "CP_EDITION must be smartbin, or left out" ;; esac
+case "$EDITION" in ""|smartbin|pilight) ;; *) die "CP_EDITION must be smartbin or pilight, or left out" ;; esac
 KEY="$(printf '%s' "$KEY" | tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')"
 [[ "$KEY" =~ ^CPK1-([0-9A-Z]{8})-[0-9A-Z]{10}$ ]] || die "this Pi needs its key, like CPK1-K7M2QX9P-AB12CD34EF. Ask your teacher."
 RAW_ID="${BASH_REMATCH[1]}"
@@ -81,7 +81,7 @@ EOF
 umask 022
 printf '%s\n' "$ID" > "$ROOT/etc/circuitpathways-pi.id"
 printf '%s\n' "${SERVER%/}" > "$ROOT/etc/circuitpathways-pi.site"   # the website (no key), for the shortcuts
-printf '%s\n' "$EDITION" > "$ROOT/etc/circuitpathways-pi.edition"   # "smartbin" opens full screen and skips the student file
+printf '%s\n' "$EDITION" > "$ROOT/etc/circuitpathways-pi.edition"   # "smartbin" or "pilight" opens full screen and skips the student file
 cat > "$ROOT/usr/local/bin/pilink" <<'PILINK_END'
 #!/usr/bin/env bash
 # pilink: look after Pi Link on this Pi.   pilink id | show | status | log | restart | run on|off | server URL | uninstall
@@ -157,7 +157,7 @@ esac
 # address, which is never sent to the program on the Pi.
 HINT=""
 STUDENT_FILE="${CP_STUDENT_FILE:-${XDG_CONFIG_HOME:-$HOME/.config}/circuitpathways/student.json}"
-if [[ "$EDITION" != smartbin && -r "$STUDENT_FILE" ]] && command -v python3 >/dev/null; then
+if [[ -z "$EDITION" && -r "$STUDENT_FILE" ]] && command -v python3 >/dev/null; then
   HINT="$(python3 - "$STUDENT_FILE" <<'WHO_PY_END' 2>/dev/null || true
 import base64, json, sys
 try:
@@ -186,10 +186,10 @@ if [[ "${MEM_KB:-0}" =~ ^[0-9]+$ && "${MEM_KB:-0}" -gt 0 && "${MEM_KB:-0}" -le 2
 # CP_CHROMIUM_FLAGS adds more (for IT to try things out)
 # shellcheck disable=SC2206
 [[ -n "${CP_CHROMIUM_FLAGS:-}" ]] && FLAGS+=($CP_CHROMIUM_FLAGS)
-# The Smart Bin beta fills the screen: no address bar, tabs or window buttons.
-if [[ "$EDITION" = smartbin ]]; then
+# The showcases fill the screen: no address bar, tabs or window buttons (Alt+F4 closes them).
+if [[ -n "$EDITION" ]]; then
   FLAGS=("${FLAGS[@]/--start-maximized/}" --kiosk --noerrdialogs --disable-infobars)
-  [[ "${1:-home}" = home ]] && URL="$SITE/smartbin/?pi=$ID"
+  [[ "${1:-home}" = home ]] && URL="$SITE/$EDITION/?pi=$ID"
 fi
 for b in chromium-browser chromium google-chrome; do
   command -v "$b" >/dev/null && exec "$b" "${FLAGS[@]}" --app="$URL"
@@ -215,7 +215,11 @@ Terminal=false
 Categories=Education;Development;
 EOF
   }
-  if [[ "$EDITION" = smartbin ]]; then shortcut circuitpathways home "Smart Bin showcase"; else shortcut circuitpathways home "Circuit Pathways"; fi
+  case "$EDITION" in
+    smartbin) shortcut circuitpathways home "Smart Bin showcase" ;;
+    pilight) shortcut circuitpathways home "Light Monitor showcase" ;;
+    *) shortcut circuitpathways home "Circuit Pathways" ;;
+  esac
   # Opens for every account on this Pi (including students added later), not one named user.
   if [[ "$AUTOSTART" = yes ]]; then
     install -d "$ROOT/etc/xdg/autostart"

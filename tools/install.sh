@@ -22,6 +22,10 @@
 #   CP_EDITION=smartbin   the Smart Bin showcase: a full-screen guided tour of Circuit Pathways with a real smart bin
 #                     (asks for no name; Arduino, ESP or Raspberry Pi; docs/smartbin.md). It is a desktop icon: it
 #                     doesn't open by itself (CP_AUTOSTART=yes would make it)
+#   CP_EDITION=pilight    the Light Monitor showcase: a full-screen guided tour for a Pi with a Grove Base Hat, a Grove light
+#                     sensor (port A0) and a Grove OLED screen (an I2C port; docs/pilight.md). Also an icon, not
+#                     opening by itself. It switches on the Pi's I2C bus (and the "i2c" group lets it use it).
+#                     CP_OLED=ssd1306 if the screen is the 0.96 inch one (the default is the 1.12 inch sh1107).
 #   CP_DIALOUT=no     don't add the Pi's existing users to the "dialout" group (USB boards). A classroom system that
 #                     makes each student's account adds that group itself.
 # To remove it all (the .deb does this for you when it is removed):   sudo bash install.sh uninstall
@@ -55,9 +59,9 @@ load_settings
 TOOLS="${CP_TOOLS:-yes}"
 FAMILIES="${CP_FAMILIES:-all}"
 EDITION="${CP_EDITION:-}"
-[[ "$EDITION" == "" || "$EDITION" == smartbin ]] || die "CP_EDITION must be smartbin, or left out (it is '$EDITION')"
+[[ "$EDITION" == "" || "$EDITION" == smartbin || "$EDITION" == pilight ]] || die "CP_EDITION must be smartbin or pilight, or left out (it is '$EDITION')"
 export CP_EDITION="$EDITION"
-# The Smart Bin showcase is an icon on the desktop beside the Pi's other apps: it never opens by itself.
+# The showcases are an icon on the desktop beside the Pi's other apps: they never open by themselves.
 [[ -z "$EDITION" ]] || export CP_AUTOSTART="${CP_AUTOSTART:-no}"
 NAME="${CP_NAME:-$(hostname)}"
 if [[ "$PACKAGED" == yes ]]; then
@@ -176,7 +180,7 @@ After=network.target
 User=circuitpathways
 EnvironmentFile=-/etc/default/circuitpathways
 ${EDITION:+Environment=CP_EDITION=$EDITION
-SupplementaryGroups=dialout
+SupplementaryGroups=$([[ "$EDITION" == pilight ]] && echo i2c || echo dialout)
 }ExecStart=$APP -addr 127.0.0.1:$PORT -data /var/lib/circuitpathways $TOOLFLAG
 Restart=always
 RestartSec=3
@@ -214,6 +218,21 @@ if [[ -z "$ROOT" && "$DIALOUT" == yes ]]; then
     u="$(stat -c %U "$h")"
     id "$u" >/dev/null 2>&1 && usermod -a -G dialout "$u" 2>/dev/null || true
   done
+fi
+
+# The Light Monitor showcase talks to its light sensor and screen over the Pi's I2C bus: switch it on, and let the program
+# (which is not root) use it through the "i2c" group. The Pi may need a restart the first time.
+if [[ -z "$ROOT" && "$EDITION" == pilight ]]; then
+  say "Switching on the Pi's I2C bus, for the light sensor and the screen"
+  getent group i2c >/dev/null || groupadd --system i2c
+  if command -v raspi-config >/dev/null; then raspi-config nonint do_i2c 0 || printf '\nNote: raspi-config could not switch I2C on. Do it in Raspberry Pi Configuration > Interfaces > I2C.\n'; fi
+  printf 'i2c-dev\n' > /etc/modules-load.d/circuitpathways-i2c.conf
+  modprobe i2c-dev 2>/dev/null || true
+  [[ -e /dev/i2c-1 ]] || printf '\nNote: /dev/i2c-1 is not there yet. Restart the Pi once, and check it with:  circuitpathways pilight status\n'
+  # (a rule, in case this Pi has none: the bus is for the "i2c" group)
+  [[ -e /etc/udev/rules.d/99-circuitpathways-i2c.rules ]] || printf 'SUBSYSTEM=="i2c-dev", GROUP="i2c", MODE="0660"\n' > /etc/udev/rules.d/99-circuitpathways-i2c.rules
+  udevadm control --reload-rules 2>/dev/null || true
+  udevadm trigger --subsystem-match=i2c-dev 2>/dev/null || true
 fi
 
 # The Smart Bin showcase: put its program on the bin's Arduino now, if the Arduino tools are here and it is plugged in.

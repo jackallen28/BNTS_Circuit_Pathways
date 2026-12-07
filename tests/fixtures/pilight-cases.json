@@ -1,0 +1,57 @@
+{
+  "about": "Shared by internal/pilight (Go) and tests/js/pilight-oled.test.js: both build each screen, draw it, and must get the same dots (hash). Regenerate the hashes with: PILIGHT_WRITE_GOLDEN=1 go test ./internal/pilight/ -run TestGolden",
+  "screens": [
+    { "name": "hello, all of it, on the 1.12 inch screen", "chip": "sh1107", "kind": "hello", "text": "Hello world!", "shown": 12, "hash": "59da5b1fc31b5ee2" },
+    { "name": "hello, three letters in", "chip": "sh1107", "kind": "hello", "text": "Hello world!", "shown": 3, "hash": "2b30792ceb397cf4" },
+    { "name": "hello, into the second line", "chip": "sh1107", "kind": "hello", "text": "Hello world!", "shown": 8, "hash": "0d5c3e5d3aa803a4" },
+    { "name": "hello, nothing yet", "chip": "sh1107", "kind": "hello", "text": "Hello world!", "hash": "e5a00aa9991ac8a5" },
+    { "name": "hello, a long message", "chip": "sh1107", "kind": "hello", "text": "Hi from the Pi lab at BNTS", "shown": 99, "hash": "032f5bd713d6e4fb" },
+    { "name": "hello on the 0.96 inch screen", "chip": "ssd1306", "kind": "hello", "text": "Hello world!", "shown": 12, "hash": "fc82db4e27dc6cd6" },
+    { "name": "hello, too long for the 0.96 inch screen", "chip": "ssd1306", "kind": "hello", "text": "one two three four five six", "shown": 99, "hash": "6de9da8139ef99da" },
+    { "name": "light ON", "chip": "sh1107", "kind": "meter", "word": "ON", "level": 742, "marks": [500], "foot": "ON above 500", "hash": "57747f463a5d2924" },
+    { "name": "light OFF", "chip": "sh1107", "kind": "meter", "word": "OFF", "level": 12, "marks": [500], "foot": "ON above 500", "hash": "4dc87edc1b5f5765" },
+    { "name": "levels DARK", "chip": "sh1107", "kind": "meter", "word": "DARK", "marks": [250,650], "foot": "Cover the sensor!", "hash": "b48b9a20056b11cd" },
+    { "name": "levels DIM", "chip": "sh1107", "kind": "meter", "word": "DIM", "level": 400, "marks": [250,650], "foot": "Dark Dim Bright", "hash": "22103bfd3a85fd82" },
+    { "name": "levels BRIGHT, full bar", "chip": "sh1107", "kind": "meter", "word": "BRIGHT", "level": 999, "marks": [250,650], "foot": "Dark Dim Bright", "hash": "0c640acec50100cb" },
+    { "name": "light ON on the 0.96 inch screen", "chip": "ssd1306", "kind": "meter", "word": "ON", "level": 742, "marks": [500], "foot": "ON above 500", "hash": "a00bfcf1feb011bf" },
+    { "name": "levels BRIGHT on the 0.96 inch screen", "chip": "ssd1306", "kind": "meter", "word": "BRIGHT", "level": 801, "marks": [250,650], "foot": "Dark Dim Bright", "hash": "57cdf8664457174f" },
+    { "name": "no sensor", "chip": "sh1107", "kind": "notice", "title": "No sensor", "detail": "Check port A0", "hash": "5b4f2589fb98b7d8" }
+  ],
+  "wrap": [
+    { "text": "Hello world!", "width": 10, "lines": ["Hello","world!"] },
+    { "text": "Hi", "width": 10, "lines": ["Hi"] },
+    { "text": "abcdefghijklmnopqrstuvwxy", "width": 10, "lines": ["abcdefghij","klmnopqrst","uvwxy"] },
+    { "text": "a bb ccc dddd eeeee", "width": 10, "lines": ["a bb ccc","dddd eeeee"] },
+    { "text": "  spaced   out  ", "width": 10, "lines": ["spaced out"] },
+    { "text": "", "width": 10, "lines": [] }
+  ],
+  "clean": [
+    { "in": "Hello world!", "out": "Hello world!" },
+    { "in": "  hi   there  ", "out": "hi there" },
+    { "in": "", "out": "Hello world!" },
+    { "in": "   ", "out": "Hello world!" },
+    { "in": "tab\there", "out": "tab here" },
+    { "in": "this message is far too long to fit", "out": "this message is far too" }
+  ],
+  "on": [
+    { "was": false, "level": 600, "threshold": 500, "on": true },
+    { "was": false, "level": 520, "threshold": 500, "on": false },
+    { "was": true, "level": 480, "threshold": 500, "on": true },
+    { "was": true, "level": 469, "threshold": 500, "on": false },
+    { "was": false, "level": 531, "threshold": 500, "on": true }
+  ],
+  "band": [
+    { "was": -1, "level": 100, "dark": 250, "bright": 650, "band": 0 },
+    { "was": -1, "level": 400, "dark": 250, "bright": 650, "band": 1 },
+    { "was": -1, "level": 900, "dark": 250, "bright": 650, "band": 2 },
+    { "was": 0, "level": 260, "dark": 250, "bright": 650, "band": 0 },
+    { "was": 0, "level": 280, "dark": 250, "bright": 650, "band": 1 },
+    { "was": 1, "level": 230, "dark": 250, "bright": 650, "band": 1 },
+    { "was": 1, "level": 219, "dark": 250, "bright": 650, "band": 0 },
+    { "was": 1, "level": 670, "dark": 250, "bright": 650, "band": 1 },
+    { "was": 1, "level": 681, "dark": 250, "bright": 650, "band": 2 },
+    { "was": 2, "level": 640, "dark": 250, "bright": 650, "band": 2 },
+    { "was": 2, "level": 619, "dark": 250, "bright": 650, "band": 1 },
+    { "was": 2, "level": 0, "dark": 250, "bright": 650, "band": 0 }
+  ]
+}

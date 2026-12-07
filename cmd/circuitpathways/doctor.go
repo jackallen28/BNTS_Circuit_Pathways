@@ -58,6 +58,7 @@ func doctor(server, data, tools string, asJSON bool) error {
 			PiID    string `json:"pi_id"`
 			Relay   string `json:"relay"`
 			Smart   bool   `json:"smartbin"`
+			Light   bool   `json:"pilight"`
 		}
 		if b, err := get("/api/info"); err == nil && json.Unmarshal(b, &info) == nil {
 			switch {
@@ -85,6 +86,22 @@ func doctor(server, data, tools string, asJSON bool) error {
 				add("showcase bin", true, "connected on "+st.Port+", running the showcase program ("+st.Mode+")")
 			} else {
 				add("showcase bin", false, st.Problem)
+			}
+		}
+		if info.Light {
+			var st struct {
+				Ready, Screen, Sensor, Fake bool
+				Mode, Problem, Chip         string
+			}
+			if b, err := get("/api/pilight/status"); err != nil || json.Unmarshal(b, &st) != nil {
+				add("light monitor", false, "the showcase link didn't answer")
+			} else if st.Ready {
+				add("light monitor", true, "the light sensor and the "+st.Chip+" screen answer ("+st.Mode+")")
+			} else {
+				add("light monitor", false, st.Problem)
+			}
+			if _, err := os.Stat("/dev/i2c-1"); err != nil && !st.Fake {
+				warn("I2C bus", "/dev/i2c-1 isn't there: switch I2C on (sudo raspi-config nonint do_i2c 0) and restart the Pi")
 			}
 		}
 		var list struct {

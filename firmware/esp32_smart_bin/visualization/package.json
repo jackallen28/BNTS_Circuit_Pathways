@@ -1,0 +1,11 @@
+{
+  "dependencies": {
+    "esbuild": "0.25.12",
+    "three": "0.180.0"
+  },
+  "name": "smart-bin-red-model",
+  "private": true,
+  "scripts": {
+    "build": "python3 prepare_model.py && node build.mjs"
+  }
+}

@@ -16,6 +16,7 @@ devices: list = []     # every device made (including closed ones, until the run
 pin_owner: dict = {}   # BCM pin -> the device using it
 distance_m: dict = {}  # DistanceSensor echo pin -> what it "sees", in metres
 analog: dict = {}      # Grove Base Hat analog channel -> its reading, 0 to 999 (a knob, light or moisture sensor)
+oled: list = []        # what a program put on a Grove OLED screen (luma): one entry for each picture, the words in it
 _tasks: list = []      # heap of (due, seq, fn)
 _seq = 0
 _last_devs = None
@@ -29,6 +30,7 @@ def reset():
     pin_owner.clear()
     distance_m.clear()
     analog.clear()
+    oled.clear()
     _tasks = []
     _seq = 0
     _last_devs = _last_pins = None

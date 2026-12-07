@@ -1,0 +1,3 @@
+89bd3daf5c9d83701380b63095ce14137df1909c43cde5fb0db61163f3feb06a  smart-bin-esp32c3-homing-fix-app-only.bin
+38600287ceb3c75174328c1285b3b6c53fa88e8530663eddd5c654f48e8bd2ff  smart-bin-esp32c3-homing-fix-merged.bin
+494d52de46a8066e68e74a35e276ac8bae49e00650db476443969426f95a5604  esp32_smart_bin/esp32_smart_bin.ino

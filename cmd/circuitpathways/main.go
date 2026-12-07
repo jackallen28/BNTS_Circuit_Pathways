@@ -24,6 +24,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -32,6 +33,7 @@ import (
 	"circuitpathways/internal/arduino"
 	"circuitpathways/internal/content"
 	"circuitpathways/internal/courses"
+	"circuitpathways/internal/pilight"
 	"circuitpathways/internal/pilink"
 	"circuitpathways/internal/server"
 	"circuitpathways/internal/showcase"
@@ -67,7 +69,9 @@ func main() {
 	dataDir := flag.String("data", env("CIRCUITPATHWAYS_DATA", defaultData), "where the Pi's key and the courses students added are kept")
 	toolsDir := flag.String("tools", env("TOOLS_DIR", "/opt/circuitpathways"), "folder with the Arduino tools installed by -setup")
 	systemCourses := flag.String("system-courses", env("CP_SYSTEM_COURSES", ""), "courses for every student on this Pi, copied in by whoever looks after it (default: DATA/system-courses)")
-	edition := flag.String("edition", env("CP_EDITION", ""), `"smartbin" runs the Smart Bin showcase (a guided tour of Circuit Pathways with a real smart bin); default is the full Circuit Pathways`)
+	edition := flag.String("edition", env("CP_EDITION", ""), `"smartbin" runs the Smart Bin showcase (a guided tour of Circuit Pathways with a real smart bin), "pilight" the Light Monitor showcase (a Pi with a Grove light sensor and OLED screen); default is the full Circuit Pathways`)
+	oled := flag.String("oled", env("CP_OLED", ""), "Light Monitor showcase: the OLED screen's chip: sh1107 (the 1.12 inch screen, the default) or ssd1306 (the 0.96 inch one)")
+	lightPort := flag.String("light-port", env("CP_LIGHT_PORT", "A0"), "Light Monitor showcase: the Base Hat's analog port the light sensor is in: A0, A2, A4 or A6")
 	binPort := flag.String("bin", env("CP_BIN_PORT", ""), "Smart Bin showcase: the bin's USB serial port (default: look for one), or \"fake\" for a pretend bin")
 	version := flag.Bool("version", false, "print the version and stop")
 	setup := flag.Bool("setup", false, "install arduino-cli, the board cores and libraries into -tools, then stop")
@@ -91,7 +95,7 @@ func main() {
 		}
 		return
 	}
-	if err := serve(log, options{addr: *addr, data: *dataDir, tools: *toolsDir, dev: *dev, systemCourses: *systemCourses, shared: truthy(os.Getenv("CP_SHARED")), edition: *edition, binPort: *binPort}); err != nil {
+	if err := serve(log, options{addr: *addr, data: *dataDir, tools: *toolsDir, dev: *dev, systemCourses: *systemCourses, shared: truthy(os.Getenv("CP_SHARED")), edition: *edition, binPort: *binPort, oled: *oled, lightPort: *lightPort}); err != nil {
 		log.Error("Circuit Pathways couldn't start", "err", err)
 		os.Exit(1)
 	}
@@ -100,8 +104,9 @@ func main() {
 type options struct {
 	addr, data, tools string
 	systemCourses     string // "" = DATA/system-courses
-	edition           string // "" or "smartbin"
+	edition           string // "", "smartbin" or "pilight"
 	binPort           string // the showcase bin's serial port ("" = look; "fake")
+	oled, lightPort   string // the Light Monitor showcase: the screen's chip ("" = sh1107) and the light sensor's port ("" = A0)
 	shared            bool   // many students (each with their own login) use this Pi
 	dev               bool
 	desktop           *server.Desktop // the showcase as an app on a laptop (the Windows EXE)
@@ -170,8 +175,8 @@ func prepare(ctx context.Context, log *slog.Logger, o *options) (*app, error) {
 	}
 	mgr := courses.New(circuitpathways.Courses(), filepath.Join(o.data, "courses"), func(raw json.RawMessage) error { return cat.ValidateProject(raw) })
 	mgr.Shared = o.shared
-	if o.edition != "" && o.edition != courses.EditionSmartBin {
-		return nil, fmt.Errorf("the edition %q isn't one I know: use smartbin, or leave it out", o.edition)
+	if o.edition != "" && o.edition != courses.EditionSmartBin && o.edition != courses.EditionPiLight {
+		return nil, fmt.Errorf("the edition %q isn't one I know: use smartbin or pilight, or leave it out", o.edition)
 	}
 	mgr.Edition = o.edition
 	if o.systemCourses == "" {
@@ -190,6 +195,19 @@ func prepare(ctx context.Context, log *slog.Logger, o *options) (*app, error) {
 		}
 		cfg.Bin = showcase.New(showcase.Options{Port: port, Log: log, NoFirmwareHint: o.noFirmwareHint})
 		go cfg.Bin.Run(ctx)
+	}
+	if o.edition == courses.EditionPiLight {
+		// the Light Monitor showcase's own hardware (with -dev: pretend hardware, so it runs on any computer)
+		channel, err := lightChannel(o.lightPort)
+		if err != nil {
+			return nil, err
+		}
+		dev, err := pilight.New(pilight.Options{Chip: o.oled, Port: channel, Fake: o.dev, Log: log, Dark: envInt("CP_LIGHT_DARK"), Bright: envInt("CP_LIGHT_BRIGHT")})
+		if err != nil {
+			return nil, err
+		}
+		cfg.Light = dev
+		go dev.Run(ctx)
 	}
 	if host, err := os.Hostname(); err == nil {
 		cfg.Name = strings.ToLower(strings.Split(host, ".")[0])
@@ -252,6 +270,28 @@ func (a *app) run(ctx context.Context, ln net.Listener) error {
 		a.srv.Close()
 	}
 	return nil
+}
+
+// lightChannel is the Base Hat channel for a port name: A0 is 0, A2 is 2, A4 is 4 and A6 is 6 (the others, A1, A3...,
+// share a channel pair with these and aren't ports on the Hat).
+func lightChannel(port string) (int, error) {
+	switch strings.ToUpper(strings.TrimSpace(port)) {
+	case "", "A0", "0":
+		return 0, nil
+	case "A2", "2":
+		return 2, nil
+	case "A4", "4":
+		return 4, nil
+	case "A6", "6":
+		return 6, nil
+	}
+	return 0, fmt.Errorf("the light sensor's port %q isn't one on the Base Hat: use A0, A2, A4 or A6", port)
+}
+
+// envInt is a whole number from an environment variable (0 if it isn't set or isn't a number).
+func envInt(k string) int {
+	n, _ := strconv.Atoi(strings.TrimSpace(os.Getenv(k)))
+	return n
 }
 
 func env(k, def string) string {
