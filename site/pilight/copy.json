@@ -1,0 +1,1145 @@
+{
+  "about": "Every word the Light Monitor showcase shows. Edit the text here and reload: no code changes needed. Keep the ids (the code uses them to find each line).",
+  "sections": [
+    {
+      "screen": "Start screen",
+      "entries": [
+        {
+          "id": "home.school",
+          "where": "Under the logo",
+          "text": "Banyule Nillumbik Tech School"
+        },
+        {
+          "id": "home.title",
+          "where": "Main title",
+          "text": "Robotics and Automation: Smart Devices"
+        },
+        {
+          "id": "home.subtitle",
+          "where": "Subtitle",
+          "text": "Light Monitor Project"
+        },
+        {
+          "id": "home.lead",
+          "where": "Line under the subtitle",
+          "text": "Say hello to the Raspberry Pi! Wave your hand over the little light sensor and watch the screen change. When you're ready, press Begin to see how students learn to program it, one small step at a time."
+        },
+        {
+          "id": "home.begin",
+          "where": "Button",
+          "text": "Begin"
+        },
+        {
+          "id": "home.escHint",
+          "where": "Small words under Begin",
+          "text": "Press Esc at any time to come back here."
+        },
+        {
+          "id": "home.mirror",
+          "where": "Caption under the picture of the real OLED screen",
+          "text": "The real screen on the Pi, live"
+        },
+        {
+          "id": "home.live.none",
+          "where": "Shown when the light sensor can't be read",
+          "text": "Waiting for the light sensor..."
+        },
+        {
+          "id": "home.live",
+          "where": "Shown under the lead ({n} is the light level, 0 to 999; {word} is the big word on the screen)",
+          "text": "The light level is {n}, and the screen says {word}."
+        },
+        {
+          "id": "home.setup.fake",
+          "where": "Note under Begin in test mode (no real kit)",
+          "text": "Test mode: there is no real kit on this computer, so the page pretends."
+        },
+        {
+          "id": "home.setup.none",
+          "where": "Note under Begin when nothing is found",
+          "text": "We can't find the screen or the light sensor yet. Check the Base Hat is pushed onto the Pi, the sensor is in port A0 and the screen is in an I2C port."
+        },
+        {
+          "id": "home.setup.screen",
+          "where": "Note under Begin when the screen isn't found",
+          "text": "We can't find the OLED screen. Check it is plugged into an I2C port on the Base Hat."
+        },
+        {
+          "id": "home.setup.sensor",
+          "where": "Note under Begin when the light sensor isn't found",
+          "text": "We can't find the light sensor. Check it is plugged into port A0 on the Base Hat."
+        }
+      ]
+    },
+    {
+      "screen": "Top bar, the guide's text box and the 30 second box (every screen after Begin)",
+      "entries": [
+        {
+          "id": "bar.title",
+          "where": "Top bar, beside the logo",
+          "text": "Light Monitor Project"
+        },
+        {
+          "id": "bar.step.kit",
+          "where": "Top bar, step 1",
+          "text": "The kit"
+        },
+        {
+          "id": "bar.step.hello",
+          "where": "Top bar, step 2",
+          "text": "Hello world"
+        },
+        {
+          "id": "bar.step.light",
+          "where": "Top bar, step 3",
+          "text": "Light monitor"
+        },
+        {
+          "id": "bar.step.more",
+          "where": "Top bar, step 4",
+          "text": "What's next"
+        },
+        {
+          "id": "bar.kit.ok",
+          "where": "Top bar: the kit is found",
+          "text": "Screen and sensor found"
+        },
+        {
+          "id": "bar.kit.fake",
+          "where": "Top bar: test mode",
+          "text": "Test mode (no kit)"
+        },
+        {
+          "id": "bar.kit.none",
+          "where": "Top bar: nothing found",
+          "text": "Kit not found"
+        },
+        {
+          "id": "bar.kit.screen",
+          "where": "Top bar: the screen isn't found",
+          "text": "Screen not found"
+        },
+        {
+          "id": "bar.kit.sensor",
+          "where": "Top bar: the light sensor isn't found",
+          "text": "Light sensor not found"
+        },
+        {
+          "id": "bar.esc",
+          "where": "Top bar, small words",
+          "text": "Esc = start screen"
+        },
+        {
+          "id": "bar.finish",
+          "where": "Top bar, button",
+          "text": "Finish"
+        },
+        {
+          "id": "guide.next",
+          "where": "Button in the text box",
+          "text": "Next"
+        },
+        {
+          "id": "guide.tap",
+          "where": "Small words under Next",
+          "text": "or click anywhere"
+        },
+        {
+          "id": "guide.type",
+          "where": "Small words under Next, when there is something to type",
+          "text": "or type it in the code"
+        },
+        {
+          "id": "idle.title",
+          "where": "The 30 second box, title bar",
+          "text": "Are you still there?"
+        },
+        {
+          "id": "idle.text",
+          "where": "The 30 second box, before the number",
+          "text": "Going back to the start in"
+        },
+        {
+          "id": "idle.unit",
+          "where": "The 30 second box, after the number",
+          "text": "seconds."
+        },
+        {
+          "id": "idle.button",
+          "where": "The 30 second box, button",
+          "text": "Keep going"
+        },
+        {
+          "id": "idle.sr",
+          "where": "The 30 second box, read out by a screen reader ({n} seconds left)",
+          "text": "Going back to the start in {n} seconds."
+        }
+      ]
+    },
+    {
+      "screen": "Step 1: The kit",
+      "entries": [
+        {
+          "id": "kit.window",
+          "where": "Window title",
+          "text": "Your kit"
+        },
+        {
+          "id": "kit.part.pi",
+          "where": "The Pi's name",
+          "text": "Raspberry Pi"
+        },
+        {
+          "id": "kit.part.pi.what",
+          "where": "The Pi, what it does",
+          "text": "The little computer. It runs the code."
+        },
+        {
+          "id": "kit.part.hat",
+          "where": "The Base Hat's name",
+          "text": "Grove Base Hat"
+        },
+        {
+          "id": "kit.part.hat.what",
+          "where": "The Base Hat, what it does",
+          "text": "Sits on top of the Pi and has the plugs."
+        },
+        {
+          "id": "kit.part.sensor",
+          "where": "The light sensor's name",
+          "text": "Light sensor"
+        },
+        {
+          "id": "kit.part.sensor.what",
+          "where": "The light sensor, what it does",
+          "text": "Port A0. Measures how bright it is."
+        },
+        {
+          "id": "kit.part.screen",
+          "where": "The screen's name",
+          "text": "OLED screen"
+        },
+        {
+          "id": "kit.part.screen.what",
+          "where": "The screen, what it does",
+          "text": "I2C port. Shows words and pictures."
+        },
+        {
+          "id": "kit.found",
+          "where": "Next to a part the Pi can see",
+          "text": "Found it!"
+        },
+        {
+          "id": "kit.notfound",
+          "where": "Next to a part the Pi can't see",
+          "text": "Not found yet"
+        },
+        {
+          "id": "kit.rung.advanced",
+          "where": "Help ladder, advanced",
+          "text": "A blank page. You start with only the goal."
+        },
+        {
+          "id": "kit.rung.moderate",
+          "where": "Help ladder, moderate",
+          "text": "A plan. The steps are in the code, and you write the lines."
+        },
+        {
+          "id": "kit.rung.beginner",
+          "where": "Help ladder, beginner",
+          "text": "A scaffold. Most of it is done, and you fill in the gaps."
+        },
+        {
+          "id": "kit.s1.item.1",
+          "where": "Slide 1, list",
+          "text": "The Pi"
+        },
+        {
+          "id": "kit.s1.item.2",
+          "where": "Slide 1, list",
+          "text": "The Base Hat"
+        },
+        {
+          "id": "kit.s1.item.3",
+          "where": "Slide 1, list",
+          "text": "The light sensor"
+        },
+        {
+          "id": "kit.s1.item.4",
+          "where": "Slide 1, list",
+          "text": "The OLED screen"
+        },
+        {
+          "id": "kit.s3.item.1",
+          "where": "Slide 3, list",
+          "text": "Press Next, or click anywhere."
+        },
+        {
+          "id": "kit.s3.item.2",
+          "where": "Slide 3, list",
+          "text": "Or type the answer in the code."
+        },
+        {
+          "id": "kit.s3.item.3",
+          "where": "Slide 3, list",
+          "text": "Esc takes you back to the start."
+        },
+        {
+          "id": "kit.s3.button",
+          "where": "Slide 3, button",
+          "text": "Start coding"
+        },
+        {
+          "id": "kit.s1.title",
+          "where": "The kit, slide 1: title",
+          "text": "Meet the kit"
+        },
+        {
+          "id": "kit.s1.text",
+          "where": "The kit, slide 1: the words in the text box",
+          "text": "This is everything. The Pi is the brain, and the Base Hat gives it plugs. The light sensor and the screen plug into the Base Hat. No Arduino, no cables to a laptop."
+        },
+        {
+          "id": "kit.s2.title",
+          "where": "The kit, slide 2: title",
+          "text": "Scaffolds: just the right help"
+        },
+        {
+          "id": "kit.s2.text",
+          "where": "The kit, slide 2: the words in the text box",
+          "text": "A scaffold is help that holds you up while you build, and then comes away. Students pick how much help they want. Watch how the same program looks at three levels."
+        },
+        {
+          "id": "kit.s3.title",
+          "where": "The kit, slide 3: title",
+          "text": "Two ways to try it"
+        },
+        {
+          "id": "kit.s3.text",
+          "where": "The kit, slide 3: the words in the text box",
+          "text": "Every step has two ways. Press Next and the showcase does it for you. Or type it in yourself and get clues if it isn't right. You can't break anything."
+        }
+      ]
+    },
+    {
+      "screen": "The programming window (steps 2 and 3)",
+      "entries": [
+        {
+          "id": "console.check",
+          "where": "Toolbar button",
+          "text": "Check my code"
+        },
+        {
+          "id": "console.run",
+          "where": "Toolbar button",
+          "text": "Run on the Pi"
+        },
+        {
+          "id": "console.levelLabel",
+          "where": "Toolbar, before the level buttons",
+          "text": "Help level:"
+        },
+        {
+          "id": "console.level.advanced",
+          "where": "Level name",
+          "text": "Advanced"
+        },
+        {
+          "id": "console.level.moderate",
+          "where": "Level name",
+          "text": "Moderate"
+        },
+        {
+          "id": "console.level.beginner",
+          "where": "Level name",
+          "text": "Beginner"
+        },
+        {
+          "id": "console.levelNow",
+          "where": "Instructions, before the level's name",
+          "text": "Level:"
+        },
+        {
+          "id": "console.instructions",
+          "where": "Pane title",
+          "text": "Instructions"
+        },
+        {
+          "id": "console.checklist",
+          "where": "Group title",
+          "text": "Checklist"
+        },
+        {
+          "id": "console.hints",
+          "where": "Group title",
+          "text": "Hints"
+        },
+        {
+          "id": "console.hint",
+          "where": "Before a clue's hint",
+          "text": "Hint"
+        },
+        {
+          "id": "console.clues",
+          "where": "Group title for clues",
+          "text": "Check my code"
+        },
+        {
+          "id": "console.noClues",
+          "where": "When the code is right",
+          "text": "No clues this time. The code is ready to go!"
+        },
+        {
+          "id": "console.clueFound",
+          "where": "Status bar",
+          "text": "Check my code found a clue to look at."
+        },
+        {
+          "id": "console.checked",
+          "where": "Status bar",
+          "text": "Done! The checklist is ticking."
+        },
+        {
+          "id": "console.running",
+          "where": "Status bar",
+          "text": "Sending it to the Pi's screen..."
+        },
+        {
+          "id": "console.ran",
+          "where": "Status bar",
+          "text": "Running! The Pi's screen is doing it now."
+        },
+        {
+          "id": "console.showMe",
+          "where": "Button in a clue after two tries",
+          "text": "Show me"
+        },
+        {
+          "id": "console.sim",
+          "where": "Simulator group title",
+          "text": "Simulator"
+        },
+        {
+          "id": "console.simSub",
+          "where": "Simulator, small words",
+          "text": "a preview of what the code will do"
+        },
+        {
+          "id": "console.sim.screen",
+          "where": "Read out for the picture of the screen",
+          "text": "A picture of the OLED screen"
+        },
+        {
+          "id": "test.title",
+          "where": "Group title for the real test",
+          "text": "Try it for real"
+        },
+        {
+          "id": "test.notConnected",
+          "where": "The kit isn't connected",
+          "text": "The kit isn't connected right now, so we can't try this part for real."
+        },
+        {
+          "id": "test.mirror",
+          "where": "Under the picture of the real screen",
+          "text": "what the real screen shows"
+        },
+        {
+          "id": "test.arrow",
+          "where": "The arrow pointing down at the real screen",
+          "text": "Look at the screen!"
+        },
+        {
+          "id": "test.missingScreen",
+          "where": "The Pi can't find its screen",
+          "text": "The Pi can't find the OLED screen. Check it is plugged into an I2C port."
+        },
+        {
+          "id": "test.missingSensor",
+          "where": "The Pi can't find its light sensor",
+          "text": "The Pi can't find the light sensor. Check it is plugged into port A0."
+        }
+      ]
+    },
+    {
+      "screen": "Clues: PiPath's own words (a test keeps them the same as PiPath)",
+      "entries": [
+        {
+          "id": "clue.quote.title",
+          "where": "Clue",
+          "text": "Missing quote mark"
+        },
+        {
+          "id": "clue.quote.text",
+          "where": "Clue ({line} is the line number)",
+          "text": "Text (a string) must start AND end with a quote mark. Python found the start of some text on line {line} but not the end."
+        },
+        {
+          "id": "clue.quote.hint",
+          "where": "Clue hint",
+          "text": "Find the text on line {line}. Does it have a quote at both ends?"
+        },
+        {
+          "id": "clue.attr.title",
+          "where": "Clue ({t} is the kind of thing, {attr} the word)",
+          "text": "A {t} can't do .{attr}"
+        },
+        {
+          "id": "clue.attr.text",
+          "where": "Clue",
+          "text": "On line {line} you used .{attr} on a {t}, but {t} values don't have that."
+        },
+        {
+          "id": "clue.attr.hint",
+          "where": "Clue hint",
+          "text": "Check the spelling of {attr}."
+        },
+        {
+          "id": "clue.name.title",
+          "where": "Clue ({name} is the word)",
+          "text": "Python doesn't know {name}"
+        },
+        {
+          "id": "clue.name.text",
+          "where": "Clue",
+          "text": "On line {line} you used {name}, but Python has never seen it before. It isn't a variable you've made, or a built-in Python word."
+        },
+        {
+          "id": "clue.name.hint",
+          "where": "Clue hint",
+          "text": "Is {name} spelled exactly the same (including capital letters) everywhere you use it?"
+        },
+        {
+          "id": "clue.colon.title",
+          "where": "Clue",
+          "text": "Missing colon"
+        },
+        {
+          "id": "clue.colon.text",
+          "where": "Clue",
+          "text": "Lines that start a block (if, elif, else, while, for, def) must end with a colon :. It tells Python \"the indented lines below belong to me\"."
+        },
+        {
+          "id": "clue.colon.hint",
+          "where": "Clue hint",
+          "text": "Look at the very end of line {line}."
+        }
+      ]
+    },
+    {
+      "screen": "Clues: the showcase's own",
+      "entries": [
+        {
+          "id": "own.empty.title",
+          "where": "Clue",
+          "text": "Nothing there yet"
+        },
+        {
+          "id": "own.empty.text",
+          "where": "Clue",
+          "text": "That box is empty. Have a go, or press Next and the showcase will type it for you."
+        },
+        {
+          "id": "own.long.title",
+          "where": "Clue",
+          "text": "That's a bit long"
+        },
+        {
+          "id": "own.long.text",
+          "where": "Clue",
+          "text": "The little screen only fits about 24 letters. Try a shorter message."
+        },
+        {
+          "id": "own.shape.title",
+          "where": "Clue",
+          "text": "Not quite the right shape"
+        },
+        {
+          "id": "own.shape.text",
+          "where": "Clue",
+          "text": "Python can't read that line yet. Check each part: the names, the equals sign and the brackets."
+        },
+        {
+          "id": "own.noport.title",
+          "where": "Clue",
+          "text": "Which port?"
+        },
+        {
+          "id": "own.noport.text",
+          "where": "Clue",
+          "text": "The sensor needs its port number inside the brackets. It is plugged into A0, so the number is 0."
+        },
+        {
+          "id": "own.port.title",
+          "where": "Clue",
+          "text": "A different port"
+        },
+        {
+          "id": "own.port.text",
+          "where": "Clue",
+          "text": "The light sensor is plugged into A0, so use 0 inside the brackets."
+        },
+        {
+          "id": "own.brackets.title",
+          "where": "Clue",
+          "text": "No brackets needed"
+        },
+        {
+          "id": "own.brackets.text",
+          "where": "Clue",
+          "text": "light is a reading the sensor already has. It doesn't need () after it."
+        },
+        {
+          "id": "own.compare.title",
+          "where": "Clue",
+          "text": "Which way round?"
+        },
+        {
+          "id": "own.compare.text",
+          "where": "Clue",
+          "text": "The screen should say ON when the light is brighter than your number. Use > (bigger than)."
+        },
+        {
+          "id": "own.range.title",
+          "where": "Clue",
+          "text": "Pick a number from 1 to 998"
+        },
+        {
+          "id": "own.range.text",
+          "where": "Clue",
+          "text": "The sensor reads from 0 (dark) to 999 (bright), so choose a number in between."
+        },
+        {
+          "id": "nudge.method",
+          "where": "One more sentence in a clue",
+          "text": "It's the word for writing words on the screen. It has four letters and starts with t."
+        },
+        {
+          "id": "nudge.message",
+          "where": "One more sentence in a clue",
+          "text": "Type your message inside quote marks, like \"Hi there\"."
+        },
+        {
+          "id": "nudge.quote",
+          "where": "One more sentence in a clue",
+          "text": "Put a quote mark at the start and another at the end."
+        },
+        {
+          "id": "nudge.long",
+          "where": "One more sentence in a clue",
+          "text": "Keep it to 24 letters or fewer so it fits on the screen."
+        },
+        {
+          "id": "nudge.sensor",
+          "where": "One more sentence in a clue",
+          "text": "Make the sensor like this: sensor = GroveLightSensor(0)"
+        },
+        {
+          "id": "nudge.port",
+          "where": "One more sentence in a clue",
+          "text": "Put the port number inside the brackets."
+        },
+        {
+          "id": "nudge.portNumber",
+          "where": "One more sentence in a clue",
+          "text": "Port A0 is number 0."
+        },
+        {
+          "id": "nudge.read",
+          "where": "One more sentence in a clue",
+          "text": "Ask the sensor for its light, like this: level = sensor.light"
+        },
+        {
+          "id": "nudge.level",
+          "where": "One more sentence in a clue",
+          "text": "Call the reading level, so the rest of the program can find it."
+        },
+        {
+          "id": "nudge.sensorName",
+          "where": "One more sentence in a clue",
+          "text": "Use the same name you gave the sensor in the line above."
+        },
+        {
+          "id": "nudge.attr",
+          "where": "One more sentence in a clue",
+          "text": "The sensor's reading is called light."
+        },
+        {
+          "id": "nudge.if",
+          "where": "One more sentence in a clue",
+          "text": "Ask a question about the level, like this: if level > 500:"
+        },
+        {
+          "id": "nudge.number",
+          "where": "One more sentence in a clue",
+          "text": "Use a number to say how bright is bright. Try 500."
+        },
+        {
+          "id": "nudge.colon",
+          "where": "One more sentence in a clue",
+          "text": "Finish the line with a colon (:)."
+        },
+        {
+          "id": "nudge.compare",
+          "where": "One more sentence in a clue",
+          "text": "Try the > sign."
+        },
+        {
+          "id": "nudge.range",
+          "where": "One more sentence in a clue",
+          "text": "Try 500. It's right in the middle."
+        }
+      ]
+    },
+    {
+      "screen": "Step 2: Hello world",
+      "entries": [
+        {
+          "id": "hello.window",
+          "where": "Window title",
+          "text": "hello.py: Hello world"
+        },
+        {
+          "id": "hello.file",
+          "where": "Code pane title",
+          "text": "hello.py"
+        },
+        {
+          "id": "hello.task.advanced",
+          "where": "Instructions at the advanced level",
+          "text": "Make the little screen say Hello world! You have a blank page, so it's all up to you."
+        },
+        {
+          "id": "hello.task.moderate",
+          "where": "Instructions at the moderate level",
+          "text": "Make the little screen say Hello world! The plan is in the comments, and you write the lines."
+        },
+        {
+          "id": "hello.task.beginner",
+          "where": "Instructions at the beginner level",
+          "text": "Make the little screen say Hello world! Fill in the two gaps."
+        },
+        {
+          "id": "hello.hints.advanced",
+          "where": "Hints box at the advanced level",
+          "text": "No hints here. You can ask for more help by choosing a different level."
+        },
+        {
+          "id": "hello.hints.moderate",
+          "where": "Hints box at the moderate level",
+          "text": "No hints here. The plan in the comments is your help."
+        },
+        {
+          "id": "hello.hints.beginner",
+          "where": "Hints box at the beginner level",
+          "text": "Hints are ready to open if you get stuck."
+        },
+        {
+          "id": "hello.check.1",
+          "where": "Checklist",
+          "text": "The screen is set up"
+        },
+        {
+          "id": "hello.check.2",
+          "where": "Checklist",
+          "text": "The program writes on the screen"
+        },
+        {
+          "id": "hello.check.3",
+          "where": "Checklist",
+          "text": "The message is in quote marks"
+        },
+        {
+          "id": "hello.hint.1",
+          "where": "A hint that opens",
+          "text": "Drawing on the screen: draw.text((where), message, fill=\"white\"). The where is already done. You need the word that writes, and your message in quotes."
+        },
+        {
+          "id": "hello.s1.item.1",
+          "where": "Slide 1, list",
+          "text": "Instructions and a checklist"
+        },
+        {
+          "id": "hello.s1.item.2",
+          "where": "Slide 1, list",
+          "text": "The code"
+        },
+        {
+          "id": "hello.s1.item.3",
+          "where": "Slide 1, list",
+          "text": "A simulator"
+        },
+        {
+          "id": "hello.s1.item.4",
+          "where": "Slide 1, list",
+          "text": "Help levels"
+        },
+        {
+          "id": "hello.prompt.method",
+          "where": "Box in the side panel",
+          "text": "Type the word in the first gap, then press Enter. Or press Next and the showcase types it."
+        },
+        {
+          "id": "hello.prompt.message",
+          "where": "Box in the side panel",
+          "text": "Type your message in quote marks, then press Enter. Or press Next."
+        },
+        {
+          "id": "hello.sim.oled",
+          "where": "Under the simulator's screen",
+          "text": "The simulated screen"
+        },
+        {
+          "id": "hello.test.prompt",
+          "where": "Box in the side panel",
+          "text": "Look at the real screen. It writes your message, one letter at a time."
+        },
+        {
+          "id": "hello.test.worked",
+          "where": "When the real screen has the message",
+          "text": "It worked! Your words are on the real screen."
+        },
+        {
+          "id": "hello.s7.button",
+          "where": "Last slide, button",
+          "text": "On to the light monitor"
+        },
+        {
+          "id": "hello.s1.title",
+          "where": "Hello world, slide 1: title",
+          "text": "Meet the programming window"
+        },
+        {
+          "id": "hello.s1.text",
+          "where": "Hello world, slide 1: the words in the text box",
+          "text": "This is where students write code. It's a small version of the real thing, and every part has a job."
+        },
+        {
+          "id": "hello.s2.title",
+          "where": "Hello world, slide 2: title",
+          "text": "Three levels of help"
+        },
+        {
+          "id": "hello.s2.text",
+          "where": "Hello world, slide 2: the words in the text box",
+          "text": "Every student starts where they feel comfortable. Watch the code change: a blank page, then a plan, then a scaffold with gaps."
+        },
+        {
+          "id": "hello.s3.title",
+          "where": "Hello world, slide 3: title",
+          "text": "A scaffold with gaps"
+        },
+        {
+          "id": "hello.s3.text",
+          "where": "Hello world, slide 3: the words in the text box",
+          "text": "Beginners get a program that's nearly done. The coloured gaps are the bits to fill in. A hint is ready if you get stuck."
+        },
+        {
+          "id": "hello.s4.title",
+          "where": "Hello world, slide 4: title",
+          "text": "Gap 1: the word that writes"
+        },
+        {
+          "id": "hello.s4.text",
+          "where": "Hello world, slide 4: the words in the text box",
+          "text": "What does the screen do with words? Type the missing word and press Enter. Or press Next and it's done for you."
+        },
+        {
+          "id": "hello.s5.title",
+          "where": "Hello world, slide 5: title",
+          "text": "Gap 2: your message"
+        },
+        {
+          "id": "hello.s5.text",
+          "where": "Hello world, slide 5: the words in the text box",
+          "text": "Now the message. Text goes inside quote marks. Type it in, or press Next and see what a clue looks like!"
+        },
+        {
+          "id": "hello.s6.title",
+          "where": "Hello world, slide 6: title",
+          "text": "Check it, then try the simulator"
+        },
+        {
+          "id": "hello.s6.text",
+          "where": "Hello world, slide 6: the words in the text box",
+          "text": "Check my code says the program is ready. The simulator shows what the little screen will do, before it goes near the real one."
+        },
+        {
+          "id": "hello.s7.title",
+          "where": "Hello world, slide 7: title",
+          "text": "Now on the real Pi!"
+        },
+        {
+          "id": "hello.s7.text",
+          "where": "Hello world, slide 7: the words in the text box",
+          "text": "Run on the Pi sent your message to the real screen. Look down at the screen on the Grove Base Hat: it writes your words, one letter at a time."
+        }
+      ]
+    },
+    {
+      "screen": "Step 3: The light monitor",
+      "entries": [
+        {
+          "id": "light.window",
+          "where": "Window title",
+          "text": "light_monitor.py: Light monitor"
+        },
+        {
+          "id": "light.file",
+          "where": "Code pane title",
+          "text": "light_monitor.py"
+        },
+        {
+          "id": "light.task.advanced",
+          "where": "Instructions at the advanced level",
+          "text": "Show on the little screen whether the light is ON or OFF, and how bright it is."
+        },
+        {
+          "id": "light.task.moderate",
+          "where": "Instructions at the moderate level",
+          "text": "Show on the little screen whether the light is ON or OFF, and how bright it is. Write the three missing lines."
+        },
+        {
+          "id": "light.hints.advanced",
+          "where": "Hints box at the advanced level",
+          "text": "No hints here. You start with the goal and a blank page."
+        },
+        {
+          "id": "light.hints.moderate",
+          "where": "Hints box at the moderate level",
+          "text": "The numbered comments are the plan. Write one line for each."
+        },
+        {
+          "id": "light.check.1",
+          "where": "Checklist",
+          "text": "The light sensor is made"
+        },
+        {
+          "id": "light.check.2",
+          "where": "Checklist",
+          "text": "The light is read"
+        },
+        {
+          "id": "light.check.3",
+          "where": "Checklist",
+          "text": "The program decides ON or OFF"
+        },
+        {
+          "id": "light.hint.levels",
+          "where": "A hint that opens",
+          "text": "A function is a little machine. describe(level) takes a number and gives back a word."
+        },
+        {
+          "id": "light.prompt.sensor",
+          "where": "Box in the side panel",
+          "text": "Type the whole line, then press Enter. Or press Next and the showcase types it."
+        },
+        {
+          "id": "light.prompt.read",
+          "where": "Box in the side panel",
+          "text": "Type the line that reads the light, then press Enter. Or press Next."
+        },
+        {
+          "id": "light.prompt.decide",
+          "where": "Box in the side panel",
+          "text": "Type the line that asks the question, then press Enter. Or press Next."
+        },
+        {
+          "id": "light.sim.slider",
+          "where": "Simulator, slider's name",
+          "text": "Pretend light"
+        },
+        {
+          "id": "light.sim.level",
+          "where": "Simulator, readings",
+          "text": "Level"
+        },
+        {
+          "id": "light.sim.word",
+          "where": "Simulator, readings",
+          "text": "Screen says"
+        },
+        {
+          "id": "light.live.level",
+          "where": "Real test, readings",
+          "text": "Level"
+        },
+        {
+          "id": "light.live.word",
+          "where": "Real test, readings",
+          "text": "Screen says"
+        },
+        {
+          "id": "light.test.prompt",
+          "where": "Box in the side panel",
+          "text": "Cover the sensor with your hand, then let the light back in. Watch the screen."
+        },
+        {
+          "id": "light.test.worked",
+          "where": "When the real sensor is answering",
+          "text": "It worked! The screen follows the light."
+        },
+        {
+          "id": "light.s7.button",
+          "where": "Last slide, button",
+          "text": "What's next?"
+        },
+        {
+          "id": "light.s1.title",
+          "where": "The light monitor, slide 1: title",
+          "text": "A program with a plan"
+        },
+        {
+          "id": "light.s1.text",
+          "where": "The light monitor, slide 1: the words in the text box",
+          "text": "This is the moderate level. The plan is in the comments, and the program is nearly there. Three lines are missing, and they're yours to write."
+        },
+        {
+          "id": "light.s2.title",
+          "where": "The light monitor, slide 2: title",
+          "text": "Line 1: make the sensor"
+        },
+        {
+          "id": "light.s2.text",
+          "where": "The light monitor, slide 2: the words in the text box",
+          "text": "The light sensor is in port A0. Write the line that makes it, then press Enter. Or press Next."
+        },
+        {
+          "id": "light.s3.title",
+          "where": "The light monitor, slide 3: title",
+          "text": "Line 2: read the light"
+        },
+        {
+          "id": "light.s3.text",
+          "where": "The light monitor, slide 3: the words in the text box",
+          "text": "Now ask the sensor how bright it is. The answer is a number from 0 (dark) to 999 (bright)."
+        },
+        {
+          "id": "light.s4.title",
+          "where": "The light monitor, slide 4: title",
+          "text": "Line 3: ON or OFF?"
+        },
+        {
+          "id": "light.s4.text",
+          "where": "The light monitor, slide 4: the words in the text box",
+          "text": "Choose how bright is bright. If the level is more than your number, the screen says ON. Try 500."
+        },
+        {
+          "id": "light.s5.title",
+          "where": "The light monitor, slide 5: title",
+          "text": "Check it, then try the simulator"
+        },
+        {
+          "id": "light.s5.text",
+          "where": "The light monitor, slide 5: the words in the text box",
+          "text": "Slide the light up and down. The simulated screen follows your program, and so will the real one."
+        },
+        {
+          "id": "light.s6.title",
+          "where": "The light monitor, slide 6: title",
+          "text": "Now the real sensor!"
+        },
+        {
+          "id": "light.s6.text",
+          "where": "The light monitor, slide 6: the words in the text box",
+          "text": "Cover the light sensor with your hand, then let the light back in. Look at the screen: it should say ON or OFF, and show the level."
+        },
+        {
+          "id": "light.s7.title",
+          "where": "The light monitor, slide 7: title",
+          "text": "Go further: three words"
+        },
+        {
+          "id": "light.s7.text",
+          "where": "The light monitor, slide 7: the words in the text box",
+          "text": "A function can turn the number into a word: DARK, DIM or BRIGHT. This program is finished, so just try it. Slide the light, or use your hand."
+        }
+      ]
+    },
+    {
+      "screen": "Step 4: What's next",
+      "entries": [
+        {
+          "id": "more.window",
+          "where": "Window title",
+          "text": "What's next"
+        },
+        {
+          "id": "more.heading",
+          "where": "Heading",
+          "text": "Where could this go?"
+        },
+        {
+          "id": "more.intro",
+          "where": "Under the heading",
+          "text": "Students learned to read a sensor and use the screen. Every real gadget does this: sense, decide, show."
+        },
+        {
+          "id": "more.card.1.tag",
+          "where": "Card 1 legend",
+          "text": "Sensors"
+        },
+        {
+          "id": "more.card.1.title",
+          "where": "Card 1 title",
+          "text": "More sensors"
+        },
+        {
+          "id": "more.card.1.text",
+          "where": "Card 1 text",
+          "text": "Temperature, sound, a button, a distance. Grove has hundreds, and they all plug in the same way."
+        },
+        {
+          "id": "more.card.2.tag",
+          "where": "Card 2 legend",
+          "text": "Projects"
+        },
+        {
+          "id": "more.card.2.title",
+          "where": "Card 2 title",
+          "text": "Make it a project"
+        },
+        {
+          "id": "more.card.2.text",
+          "where": "Card 2 text",
+          "text": "A night light, a plant monitor, a classroom light meter. Students choose and design it."
+        },
+        {
+          "id": "more.card.3.tag",
+          "where": "Card 3 legend",
+          "text": "Python"
+        },
+        {
+          "id": "more.card.3.title",
+          "where": "Card 3 title",
+          "text": "Real Python"
+        },
+        {
+          "id": "more.card.3.text",
+          "where": "Card 3 text",
+          "text": "Students use the real Python libraries that people use on their own Pi, and they work with no internet."
+        },
+        {
+          "id": "more.card.4.tag",
+          "where": "Card 4 legend",
+          "text": "Your class"
+        },
+        {
+          "id": "more.card.4.title",
+          "where": "Card 4 title",
+          "text": "Your own courses"
+        },
+        {
+          "id": "more.card.4.text",
+          "where": "Card 4 text",
+          "text": "Teachers can write a course as a file, and students add it to Circuit Pathways. No coding needed."
+        },
+        {
+          "id": "more.finish",
+          "where": "Button",
+          "text": "Finish"
+        }
+      ]
+    }
+  ]
+}
