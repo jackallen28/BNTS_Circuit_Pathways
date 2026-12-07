@@ -1,6 +1,7 @@
 """Showcase mode: a full-screen game against the Dobot that looks after itself.
 
-Once the mat is set up, the Dobot sits at its resting place and the screen invites someone to move a piece. The camera
+Once the mat is set up, the Dobot sits at its resting place and the screen invites someone to touch it. The screen then
+says "move a piece to start", and the camera
 only has to see *which circle on the mat got covered*. That is the player's move, wherever on the circle the piece
 landed, and the Dobot replies with the opposite mark. While it moves the screen is red, and it turns green when it is
 the player's turn again. At the end a trophy, a sad face or a draw is shown, a touch (or five seconds) has the Dobot put
@@ -26,6 +27,7 @@ SETTLE_SECONDS = 3.0                  # after it sets a piece down, the longest 
 SETTLE_MINIMUM = 0.6
 AUTO_RESET_SECONDS = 5                # the end screen counts down from this and then resets by itself
 START_WAIT = 4.0
+IDLE_SECONDS = 60.0                   # "move a piece" waits this long for a move, then the welcome screen comes back
 FRESH = 1.0                           # a camera reading older than this is not used
 
 
@@ -42,6 +44,7 @@ class Showcase:
         self.baseline = None                  # the banks as they were before a piece was picked up
         self.think_until = self.settle_until = self.settle_from = None
         self.retries = 0
+        self.waiting_since = 0.0              # when "move a piece to start" came up
         self.moves, self.current, self.working = [], None, False
         self.reset_total = self.reset_done = 0
         self.result, self.over_since = None, None
@@ -125,8 +128,8 @@ class Showcase:
     # ---- the camera: which circles are covered
     def _fresh(self):
         occupied = self.p.occupied
-        if occupied is None or monotonic() - self.p.analysed > FRESH:
-            return None
+        if occupied is None or monotonic() - self.p.analysed > FRESH or getattr(self.p, "camera_unsure", False):
+            return None                           # (the camera is also not trusted for the moment after it was moved)
         return occupied
 
     def _banks(self):
@@ -160,20 +163,36 @@ class Showcase:
         if self.p.busy:
             return
         if self._fresh() is not None or now >= self.deadline:
-            self._to_attract()
+            self._to_welcome()
 
-    def _to_attract(self):
+    def _clear_game(self):
         self.board, self.human, self.dobot = EMPTY, None, None
         self.chosen = self.target = self.result = None
         self.candidate = None
-        self.baseline = self._banks()
         self.think_until = self.settle_until = None
         self.retries = 0
-        self._enter("attract", "Move a piece when you are ready to play",
+
+    def _to_welcome(self):
+        """The screensaver: it waits for someone to touch the screen."""
+        self._clear_game()
+        self.baseline = self._banks()
+        self._enter("welcome", "Touch the screen to play", "Then move one of your pieces onto the board.")
+
+    def _to_attract(self):
+        """Someone touched the screen: now the screen asks them to move a piece."""
+        self._clear_game()
+        self.baseline = self._banks()
+        self.waiting_since = self.clock()
+        self._enter("attract", "Move a piece to start the game",
                     "Pick up one of your pieces and put it on the board.")
+
+    def _tick_welcome(self, now):
+        pass
 
     def _tick_attract(self, now):
         self._watch_player(now)
+        if self.state == "attract" and self.candidate is None and now - self.waiting_since >= IDLE_SECONDS:
+            self._to_welcome()
 
     def _tick_player(self, now):
         self._watch_player(now)
@@ -200,6 +219,7 @@ class Showcase:
                          else "Move just one piece at a time.")
         else:
             cell, = new
+            self.hint = "Got it! Hold on…"
             if self.candidate != cell:
                 self.candidate, self.candidate_since = cell, now
             elif now - self.candidate_since >= MOVE_STABLE:
@@ -342,7 +362,7 @@ class Showcase:
         self.moves, self.reset_total, self.reset_done = list(moves), len(moves), 0
         self.board = marks
         if not moves:
-            self._to_attract()
+            self._to_welcome()
             return
         self._enter("reset", "Resetting the board", "Please keep clear while the Dobot tidies up.")
         self._reset_next()
@@ -350,7 +370,7 @@ class Showcase:
     def _reset_next(self):
         if not self.moves:
             self.working = False
-            self._to_attract()
+            self._to_welcome()
             return
         p = self.p
         self.current = self.moves.pop(0)
@@ -373,8 +393,12 @@ class Showcase:
     def release(self):
         held = None if self.press_at is None else self.clock() - self.press_at
         self.press_at = None
-        if held is not None and held < TAP_SECONDS and self.state == "over" and not self.menu:
+        if held is None or held >= TAP_SECONDS or self.menu:
+            return
+        if self.state == "over":
             self.start_reset()
+        elif self.state == "welcome":
+            self._to_attract()
 
     def hold_progress(self):
         """0 to 1 over the last seven seconds of the ten, or None while the bar is not showing."""
@@ -434,6 +458,15 @@ class Showcase:
         """End the showcase and go back to the program's own window."""
         self._when_free(self.stop)
 
+    def escape(self):
+        """The Esc key: the screen stops covering the desktop at once, and the showcase ends as soon as the arm is free."""
+        if self.stopped:
+            return
+        if self.screen:
+            self.screen.release()
+        self._bring_setup_back()
+        self.leave()
+
     def resume(self):
         """Back from the setup: the arm goes to its resting place and the screen waits for a player."""
         if self.state == "away":
@@ -445,6 +478,14 @@ class Showcase:
             self.begin()
 
     # ---- what the screen shows
+    def phase(self):
+        """What the Dobot is doing right now, for the screen to say: thinking, moving or checking (else None)."""
+        if self.state == "dobot":
+            return "thinking" if self.think_until is not None or not (self.working or self.p.busy) else "moving"
+        if self.state == "settle":
+            return "checking"
+        return None
+
     def view(self):
         """Everything the screen needs to draw, as plain data."""
         warning = ""
@@ -456,5 +497,5 @@ class Showcase:
             else None, "line": winning_line(self.board), "human": self.human, "dobot": self.dobot,
             "result": self.result, "countdown": self.countdown(), "remaining": self.remaining(), "progress": (self.reset_done, self.reset_total),
             "hold": self.hold_progress(), "menu": self.menu, "level": self.level,
-            "fault": self.state == "fault",
+            "fault": self.state == "fault", "phase": self.phase(),
         }

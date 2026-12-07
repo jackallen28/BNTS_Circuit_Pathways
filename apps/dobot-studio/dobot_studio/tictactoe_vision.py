@@ -87,14 +87,24 @@ def rectify(rgb, tune=None):
     return _view(rgb, cv2.getPerspectiveTransform(corners, target), corners, layout, source)
 
 
-def lock_view(rgb, reference, tune=None):
+def lock_view(rgb, reference, tune=None, anchor=None):
     """Read a frame through the registration that was made when the empty mat was captured.
 
-    No markers are looked for, so nothing in front of them matters.
+    No markers are looked for, so nothing in front of them matters. If the camera or the mat has moved since, ``anchor``
+    is where the four markers are now (four points, in the order of the reference's corners). The registration is moved
+    with them: the same mat position then lands on the same place in the new picture, and the empty mat that was
+    captured is still the right one to compare with.
     """
+    import cv2
+    import numpy as np
+
     if rgb.shape[:2] != reference.shape:
         raise ValueError("The camera picture changed size. Capture the empty mat again.")
-    return _view(_tuned(rgb, tune), reference.matrix, reference.corners, reference.layout, rgb)
+    matrix, corners = reference.matrix, reference.corners
+    if anchor is not None:
+        follow = cv2.getPerspectiveTransform(np.asarray(anchor, np.float32), np.asarray(reference.corners, np.float32))
+        matrix, corners = reference.matrix @ follow, np.asarray(anchor, np.float32)
+    return _view(_tuned(rgb, tune), matrix, corners, reference.layout, rgb)
 
 
 def loupe(rgb, matrix, centre, size=220, window=44, turned=False):

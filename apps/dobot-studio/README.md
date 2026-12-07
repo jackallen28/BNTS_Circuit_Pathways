@@ -434,8 +434,13 @@ Setup names any circle that is out of reach, and warns if the resting place is t
 ![Tic-tac-toe setup, step 4 of 7: the mat map and the camera view show the next circle to touch, O1](docs/images/tictactoe-setup-guide.png)
 
 The **Setup** tab walks through seven steps. The map beside the steps and the camera view show which circle
-each step means. If the camera is knocked during play, a warning appears and you only need to capture the empty mat
-again. The arm's setup is not affected.
+each step means. **If the camera or the mat is knocked or moved after the empty mat was captured, the little reference dots
+follow it**, as long as all four corner markers are still in view: once the markers have stayed in their new places for two
+seconds, the view moves with them and the pieces keep being read on the right circles (the status line says *following the
+markers after a move*). While it checks, the camera is not used for the mat. Only a change that cannot be followed (a much
+bigger or smaller picture, a different mat) shows a warning, and then you capture the empty mat again. The arm's setup is not
+affected. One thing the camera cannot know: **if the mat moved relative to the Dobot** (rather than the camera moving), the
+points the arm was touched on no longer fit the mat, and following the markers does not fix that. Press **Check all points**.
 
 **The setup is saved by itself** as you go (what the arm was touched on, the nudges, the piece thickness, the pick depth,
 the speed, the camera adjustments, what the camera was taught, and the picture of the empty mat it reads against), in
@@ -656,12 +661,16 @@ an O bank (the compact, small, paper and A3 mats), both banks loaded, the camera
 - **The screensaver.** **BNTS** in big, solid letters that drop in, bounce and shine, with the school's squares sparkling around them and
   *Banyule Nillumbik Tech School* underneath, circuit traces with pulses of light, and X and O floating behind. A cross and a nought hop beside
   the button, and ripples spread out from it. A little game plays itself on the page, and it says
-  **Move a piece when you are ready to play**. The program's own window is put away, so only the showcase is on the screen.
+  **Touch the screen to play**. The program's own window is put away, so only the showcase is on the screen.
+- **Touch, then move a piece.** After the touch the screen says **MOVE A PIECE to start the game**. If nobody does for a minute,
+  the screensaver comes back. A hand-held press (longer than a moment) is not a touch to begin, so it never gets in the way of the
+  staff menu.
 - **The player moves first.** The camera only has to see *which circle got covered*. Wherever on the circle the piece lands is
   fine, and a hand passing over for a moment is ignored. The mark the player takes from its bank is theirs, and the Dobot plays
   the opposite one. Moving two pieces at once is not a move, and the screen says so.
 - **The Dobot's turn is red.** The screen goes red with warning stripes and triangles and says **DOBOT'S TURN. DO NOT GO NEAR THE
-  BOARD.** When the arm is back it goes **green** and says **YOUR TURN**. The pieces are drawn the same way throughout: a warm gold cross and a
+  BOARD.** A row along the bottom shows what it is doing, so nobody wonders if it has stopped: **Thinking**, **Moving a piece**,
+  **Checking the board**, each with a spinning ring on the step it is on. (Getting ready and resetting have their own spinner and progress bar.) When the arm is back it goes **green** and says **YOUR TURN**. The pieces are drawn the same way throughout: a warm gold cross and a
   cool teal nought.
 - **No safety checks.** The showcase does not wait for hands to be clear of the mat, does not stop to ask, and does not pause. It goes by
   the clock and looks at the circles afterwards to see where the pieces went. If the camera does not see the piece it placed, it
@@ -670,10 +679,15 @@ an O bank (the compact, small, paper and A3 mats), both banks loaded, the camera
   holding the trophy. A draw screen otherwise. It says **Touch the screen to reset the board** with a ring that counts down **5 seconds**, then the Dobot puts every
   piece back in its bank while a progress bar shows how far it has got. Then the screensaver is back for the next person.
 - **Staff menu.** Hold a finger on the screen: after **3 seconds** a loading bar appears, and when it is full at **10 seconds**
-  the menu opens. That is the only way in: no key opens it. **Setup** puts the program's window back, to nudge a circle, the piece thickness, the pick depth
+  the menu opens. **Setup** puts the program's window back, to nudge a circle, the piece thickness, the pick depth
   or the arm speed. Its **Back to the showcase** button, closing the window and minimising it all take the full screen back, so the setup is never in the way. **Reset** goes back to the start of the calibration (the saved setup is kept
   aside, as with **Reset…** on the Setup tab). The menu also changes the difficulty (Medium to begin with), tries again after a problem,
   and leaves the showcase. A menu choice waits for the arm to finish the move it is making.
+- **Esc leaves the full screen.** Press **Esc** on a keyboard at any time and the screen lets go of the desktop at once and the
+  showcase ends (if the arm is in the middle of a move, it finishes that move first). It is for staff, so players cannot stumble on it
+  with a touch screen.
+- **Easy on the Pi.** The animation runs at 20 pictures a second with fewer moving pieces, the camera is looked at a little less often,
+  and the program's own camera picture is not drawn while the showcase covers it.
 - **If something goes wrong** (the arm stopped, the camera dropped, a bank is empty) the screen says so in plain words and
   waits for staff, who hold the screen for the menu and choose **Try again**.
 

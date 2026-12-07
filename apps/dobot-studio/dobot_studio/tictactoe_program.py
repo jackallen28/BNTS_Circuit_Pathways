@@ -27,8 +27,10 @@ THINK_SECONDS = 1.4      # the Dobot is seen to think, after the camera has read
 VIEW_TIMEOUT = 0.55
 # The markers are only a rough reference. They can only raise a warning, and only when all four
 # are seen out of place for a good while, which means the camera itself was knocked.
-CAMERA_DRIFT_PX = 4.0
 CAMERA_DRIFT_FRAMES = 20
+FOLLOW_PX = 1.5            # the markers further than this (in a 640 px picture) from where the registration has them: it moved
+FOLLOW_SECONDS = 2.0       # ...and held still there this long: the camera or the mat really did move, so the registration follows
+FOLLOW_AREA = (0.5, 2.0)   # a move that makes the mat this much smaller or bigger cannot be followed
 
 
 class TurnDelay:
@@ -97,6 +99,7 @@ class TicTacToeProgram:
         self.poses = {}
         self.reference = self.rectified = self.found = self.feed = self.photo = None
         self.camera_moved, self.drift_frames = False, 0
+        self.anchor, self.pending, self.pending_since, self.camera_unsure = None, None, 0.0, False
         self.setup_done = False
         self.wizard = None
         self.latest = self.chosen = self.checking = None
@@ -386,6 +389,7 @@ class TicTacToeProgram:
             self.poses.clear()                  # a different mat. The same mat keeps its arm setup.
         self.reference = self.found
         self.camera_moved, self.drift_frames = False, 0
+        self.anchor, self.pending, self.pending_since, self.camera_unsure = None, None, 0.0, False
         self.latest = None
         self.view_clear = False
         self.seen = 0
@@ -497,6 +501,7 @@ class TicTacToeProgram:
         self.reference = view_from(source, np.array(reference["matrix"], float), np.array(reference["corners"], np.float32),
                                    layout, self.tune)
         self.camera_moved, self.drift_frames = False, 0
+        self.anchor, self.pending, self.pending_since, self.camera_unsure = None, None, 0.0, False
         self.latest, self.seen, self.view_clear = None, 0, False
         self.learned = Learned.from_data(data["learned"])
         self.pick_press = float(data.get("pick_press", 0.0))
@@ -581,23 +586,46 @@ class TicTacToeProgram:
         self.tune_dialog = TuneDialog(self)
 
     def _watch_camera(self):
-        """Warn if the camera itself was knocked. It never touches the arm setup or the registration.
+        """Keep the registration on the mat if the camera or the mat gets moved, as long as all four markers are in view.
 
-        This looks only at times when all four markers are seen, so the arm passing in front of
-        a marker cannot cause it. A marker read out of place for a moment is ignored.
+        The empty mat was captured through the markers' places at that time. If the markers are now somewhere else, and
+        stay there, the registration follows them (``anchor``), so the circles, the reference dots on the camera picture
+        and the readings all move with the mat. Only times when all four markers are seen count, so the arm passing in
+        front of a marker cannot cause it, and a marker read out of place for a moment is ignored.
+
+        What it cannot do is tell a camera that moved from a mat that moved. The arm's points are in the arm's own
+        coordinates, so if the mat moved *relative to the arm*, they no longer fit it, whatever the camera sees.
+        A change that cannot be followed (a different mat, a picture much bigger or smaller) is reported instead.
         """
+        import cv2
         import numpy as np
 
         found = self.found
         if found is None:
             return
-        same = found.layout is self.reference.layout and found.shape == self.reference.shape
-        drift = np.linalg.norm(found.corners - self.reference.corners, axis=1).max() if same else float("inf")
-        if drift <= CAMERA_DRIFT_PX * found.shape[1] / 640:      # the limit grows with the picture's size
-            self.drift_frames, self.camera_moved = 0, False
-        else:
+        reference = self.reference
+        scale = found.shape[1] / 640                    # the limits are for a 640 px picture
+        same = found.layout is reference.layout and found.shape == reference.shape
+        expected = reference.corners if self.anchor is None else self.anchor
+        drift = np.linalg.norm(found.corners - expected, axis=1).max() if same else float("inf")
+        if drift <= FOLLOW_PX * scale:
+            self.drift_frames, self.camera_unsure, self.pending, self.camera_moved = 0, False, None, False
+            return
+        area = abs(cv2.contourArea(found.corners.astype(np.float32))) / max(1.0, abs(cv2.contourArea(reference.corners.astype(np.float32))))
+        if not same or not cv2.isContourConvex(found.corners.astype(np.float32)) or not FOLLOW_AREA[0] <= area <= FOLLOW_AREA[1]:
+            self.camera_unsure, self.pending = False, None
             self.drift_frames += 1
             self.camera_moved = self.camera_moved or self.drift_frames >= CAMERA_DRIFT_FRAMES
+            return
+        self.camera_moved, self.drift_frames = False, 0
+        if self.pending is None or np.linalg.norm(found.corners - self.pending, axis=1).max() > FOLLOW_PX * scale:
+            self.pending, self.pending_since = found.corners.copy(), self.analysed       # moved again: wait for it to settle
+        self.camera_unsure = True
+        if self.analysed - self.pending_since >= FOLLOW_SECONDS:
+            self.anchor = self.pending
+            self.camera_unsure, self.pending = False, None
+            self.latest, self.seen, self.view_clear = None, 0, False
+            self.recent.clear()
 
     def _check_setup(self):
         if not self.studio.robot or not self.studio.homed:
@@ -670,6 +698,8 @@ class TicTacToeProgram:
         return Position(tuple(chosen[:9]), tuple(chosen[9:]))
 
     def _steady(self, robot_mark=None, *, min_frames=2, marks=None):
+        if self.camera_unsure:
+            raise ValueError("The camera or the mat has just moved. Wait a moment while the markers are checked.")
         if self.camera_moved:
             raise ValueError("The camera has moved. Capture the empty mat again. The arm setup is not affected.")
         if self.latest is None or monotonic() - self.analysed > VIEW_TIMEOUT:
@@ -1014,7 +1044,7 @@ class TicTacToeProgram:
 
         self.feed = image
         self.timestamp = sample.timestamp
-        if sample.timestamp - self.analysed < 0.15:
+        if sample.timestamp - self.analysed < (0.25 if self.showcase is not None else 0.15):    # the showcase needs less
             return False
         self.analysed = sample.timestamp
         rgb = np.asarray(image)
@@ -1032,7 +1062,7 @@ class TicTacToeProgram:
             # The view was locked when the empty mat was captured. The markers are not needed any more.
             self._watch_camera()
             try:
-                view = lock_view(rgb, self.reference, self.tune)
+                view = lock_view(rgb, self.reference, self.tune, self.anchor)
             except ValueError as error:
                 self.rectified, self.latest, self.seen, self.view_clear = None, None, 0, False
                 self.camera_status.set(str(error))
@@ -1055,9 +1085,12 @@ class TicTacToeProgram:
                 self.latest = position
                 if self.camera_moved:
                     self.camera_status.set("The camera has moved. Capture the empty mat again.")
+                elif self.camera_unsure:
+                    self.camera_status.set("The camera or the mat moved. Checking the four markers…")
                 else:
+                    following = " · following the markers after a move" if self.anchor is not None else ""
                     self.camera_status.set(f"{view.layout.label} mat · "
-                                           f"{sum(bool(piece) for piece in position.reserve)} in reserve")
+                                           f"{sum(bool(piece) for piece in position.reserve)} in reserve{following}")
         self._draw_camera()
         return True
 
@@ -1303,7 +1336,7 @@ class TicTacToeProgram:
                            fill="#acc9dd", font=self.studio.theme.font(10))
 
     def _draw_camera(self):
-        if self.studio.demo:
+        if self.studio.demo or self._hidden_by_showcase():
             return
         canvas = self.preview
         w, h = canvas.winfo_width(), canvas.winfo_height()
@@ -1341,6 +1374,15 @@ class TicTacToeProgram:
                 canvas.create_text(sx+7, sy-9, text=f"{name} {value}", fill=tint,
                                    anchor="sw", font=self.studio.theme.font(8, "bold"))
             self._draw_loupe(canvas, w, h)
+
+    def _hidden_by_showcase(self):
+        """While the showcase covers the screen nobody sees the camera picture, so it is not drawn."""
+        if self.showcase is None:
+            return False
+        try:
+            return self.window.state() != "normal"
+        except tk.TclError:
+            return False
 
     def _draw_loupe(self, canvas, w, h):
         """While the arm is being taught a point: a zoomed look straight down at where it should be.

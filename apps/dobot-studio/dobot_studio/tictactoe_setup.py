@@ -843,7 +843,8 @@ class SetupWizard:
         if self.reference_waiting and monotonic() >= self.reference_waiting and self.view_fresh_any():
             self.reference_waiting = None
             import numpy as np
-            self.p.reference = lock_view(np.asarray(self.p.feed), self.p.reference, self.p.tune)
+            self.p.reference = lock_view(np.asarray(self.p.feed), self.p.reference, self.p.tune, self.p.anchor)
+            self.p.anchor = None                  # the new reference is the picture as it is now
             self.p.latest, self.p.seen, self.p.view_clear = None, 0, False
 
     def view_fresh_any(self):

@@ -128,24 +128,87 @@ class CameraLockTests(unittest.TestCase):
         self.assertEqual(set(self.program.poses), {"A1", "Park"})
         self.assertFalse(self.program.camera_moved)
 
-    def test_a_camera_that_really_moved_is_reported_but_the_arm_setup_is_kept(self):
+    def dot(self, name="A1"):
+        """Where the reference dot of one circle is drawn on the camera's picture, in pixels."""
+        view = self.program.rectified
+        mat = np.float32([[tictactoe_program.circle_positions(view.layout, self.program.centres)[name]]]) * tictactoe_program.DENSITY
+        return cv2.perspectiveTransform(mat, np.linalg.inv(view.matrix))[0, 0]
+
+    def test_a_camera_that_moved_is_followed_when_all_four_markers_are_still_in_view(self):
+        before = self.dot()
         self.show(camera_view(GAME, layout=LAYOUT, solid=True, shift=35), seconds=5)
+        program = self.program
+        self.assertFalse(program.camera_moved)
+        self.assertFalse(program.camera_unsure)
+        self.assertIsNotNone(program.anchor, "the registration moved with the markers")
+        self.assertIn("following", program.camera_status.get().lower())
+        self.assertEqual(set(program.poses), {"A1", "Park"}, "the arm setup is kept")
+        self.assertIsNotNone(program.reference)
+        self.assertEqual(program.latest.board[0], X, "the pieces are still read where they were")
+        self.assertEqual(program.latest.board[4], O)
+        self.assertGreater(np.linalg.norm(self.dot() - before), 5, "the dot moved with the mat")
+
+    def test_the_reference_dots_land_on_the_circles_after_a_move_as_accurately_as_a_fresh_look_at_the_markers(self):
+        moved = camera_view(GAME, layout=LAYOUT, solid=True, shift=35)
+        self.show(moved, seconds=5)
+        fresh = tictactoe_program.rectify(moved)
+        for name in ("A1", "B2", "X2", "O3"):
+            position = np.float32([[tictactoe_program.circle_positions(fresh.layout, self.program.centres)[name]]])
+            expected = cv2.perspectiveTransform(position * tictactoe_program.DENSITY, np.linalg.inv(fresh.matrix))[0, 0]
+            self.assertLess(np.linalg.norm(self.dot(name) - expected), 1.0, name)
+
+    def test_a_tilted_camera_is_followed_too(self):
+        tilted = cv2.warpAffine(self.played, cv2.getRotationMatrix2D((320, 240), 2.5, 0.97), (640, 480),
+                                borderValue=(237, 237, 237))
+        self.show(tilted, seconds=5)
+        self.assertFalse(self.program.camera_moved)
+        self.assertIsNotNone(self.program.anchor)
+        self.assertEqual(self.program.latest.board[0], X)
+        self.assertEqual(self.program.latest.board[4], O)
+
+    def test_while_the_markers_are_being_checked_after_a_move_nothing_is_read_from_the_mat(self):
+        self.show(camera_view(GAME, layout=LAYOUT, solid=True, shift=35), seconds=0.9)
+        self.assertTrue(self.program.camera_unsure)
+        self.assertIn("markers", self.program.camera_status.get().lower())
+        with self.assertRaises(ValueError) as caught:
+            self.program._steady()
+        self.assertIn("moved", str(caught.exception).lower())
+
+    def test_putting_the_camera_back_is_followed_back(self):
+        self.show(camera_view(GAME, layout=LAYOUT, solid=True, shift=35), seconds=4)
+        self.assertIsNotNone(self.program.anchor)
+        self.show(self.played, seconds=4)
+        self.assertFalse(self.program.camera_moved)
+        self.assertFalse(self.program.camera_unsure)
+        reference = self.program.reference.corners
+        self.assertLess(np.linalg.norm(self.program.anchor - reference, axis=1).max(), 2.0)
+        self.assertEqual(self.program.latest.board[0], X)
+
+    def test_a_change_too_big_to_follow_is_reported_and_the_arm_setup_is_kept(self):
+        real = tictactoe_program.rectify
+
+        def far_away(rgb, tune=None):                 # the mat is a third of the size it was: the camera was lifted right up
+            view = real(rgb, tune)
+            centre = view.corners.mean(axis=0)
+            return replace(view, corners=(centre + (view.corners - centre) * 0.4).astype(np.float32))
+
+        self.current["frame"] = self.played
+        with mock.patch.object(tictactoe_program, "rectify", far_away):
+            self.pump(5.0)
         self.assertTrue(self.program.camera_moved)
         self.assertIn("camera", self.program.camera_status.get().lower())
-        self.assertIsNotNone(self.program.reference)
+        self.assertIsNone(self.program.anchor, "it does not follow a move it cannot trust")
         self.assertEqual(set(self.program.poses), {"A1", "Park"})
         with self.assertRaises(ValueError) as caught:
             self.program._steady()
         self.assertIn("camera", str(caught.exception).lower())
 
-    def test_putting_the_camera_back_clears_the_warning_and_a_new_capture_keeps_the_arm_setup(self):
-        self.show(camera_view(GAME, layout=LAYOUT, solid=True, shift=35), seconds=5)
-        self.assertTrue(self.program.camera_moved)
-        self.show(self.played, seconds=1.5)
-        self.assertFalse(self.program.camera_moved)
-        # Or capture the empty mat again from where the camera now is.
+    def test_a_new_capture_after_a_move_starts_from_where_the_camera_now_is(self):
+        self.show(camera_view(GAME, layout=LAYOUT, solid=True, shift=35), seconds=4)
+        self.assertIsNotNone(self.program.anchor)
         self.show(camera_view({}, layout=LAYOUT, solid=True, shift=35), seconds=1)
         self.program.capture_empty()
+        self.assertIsNone(self.program.anchor)
         self.assertFalse(self.program.camera_moved)
         self.assertEqual(set(self.program.poses), {"A1", "Park"}, "recapturing the empty mat must not undo the arm setup")
 

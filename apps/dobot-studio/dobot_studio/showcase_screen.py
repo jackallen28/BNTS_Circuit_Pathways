@@ -19,7 +19,7 @@ NIGHT_TOP, NIGHT_BOTTOM = "#09101f", "#2b1747"
 GOLD, GOLD_LIGHT, GOLD_DARK, GOLD_EDGE = "#ffc83d", "#ffe58a", "#d9951a", "#8a5a05"
 # a cross is warm and a nought is cool, on every page, so they are easy to tell apart across a room
 PIECE_COLOURS = {X: ("#ffb547", "#ffe3a3", "#a85f0a"), O: ("#35e0d0", "#d2fff9", "#0e7a73")}   # body, shine, shadow
-FRAME_MS = 33
+FRAME_MS = 50                 # 20 pictures a second: smooth enough, and easy on a Raspberry Pi
 
 # The school logo's squares: (column, row, colour). The staircase of the real logo, in its real colours.
 SCHOOL_SQUARES = (
@@ -33,7 +33,7 @@ BACKGROUNDS = {
     "gold": ("#2a1448", "#704988"), "slate": ("#1d2c4d", "#0a1222"), "teal": ("#0f6b73", "#19c1ca"),
     "fault": ("#3a0d10", "#14070a"),
 }
-SHOWS = {"start": "night", "attract": "night", "reset": "night", "player": "green", "dobot": "red", "fault": "fault",
+SHOWS = {"start": "night", "welcome": "night", "attract": "night", "reset": "night", "player": "green", "dobot": "red", "fault": "fault",
          "away": "night"}
 # a little game that plays itself on the first page: (square, mark, seconds in)
 DEMO = ((4, X, 0.7), (0, O, 1.7), (2, X, 2.7), (1, O, 3.7), (6, X, 4.7))
@@ -68,6 +68,8 @@ class ShowcaseScreen:
         self.canvas.pack(fill="both", expand=True)
         self.canvas.bind("<ButtonPress-1>", self._press)
         self.canvas.bind("<ButtonRelease-1>", self._release)
+        for target in (self.win, self.canvas):
+            target.bind("<Escape>", lambda _event: self.c.escape())      # the keyboard's way out, for staff
         self.key = None
         self.buttons = []
         self.floaters, self.paths, self.confetti, self.rain = [], [], [], []
@@ -97,6 +99,18 @@ class ShowcaseScreen:
         if self.frame_id is None:
             self.frame_id = self.win.after(FRAME_MS, self._frame)
 
+    def release(self):
+        """Stop covering the desktop at once (Escape): the window is no longer full-screen or on top."""
+        for name, value in (("-topmost", False), ("-fullscreen", False)):
+            try:
+                self.win.attributes(name, value)
+            except tk.TclError:
+                pass
+        try:
+            self.win.geometry("900x560+80+60")
+        except tk.TclError:
+            pass
+
     def hide(self):
         self.shown = False
         if self.frame_id is not None:
@@ -120,7 +134,7 @@ class ShowcaseScreen:
         except tk.TclError:
             pass
 
-    # ---- touches. The only way to the staff menu is to hold the screen.
+    # ---- touches. The way to the staff menu is to hold the screen; the Esc key leaves the showcase.
     def _press(self, event):
         if self.c.menu:
             for x0, y0, x1, y1, action in self.buttons:
@@ -290,16 +304,16 @@ class ShowcaseScreen:
             self.confetti = [{"x": self.rng.random(), "speed": self.rng.uniform(0.07, 0.22), "phase": self.rng.uniform(0, 6.3),
                               "sway": self.rng.uniform(0.01, 0.03), "size": self.rng.uniform(0.008, 0.017),
                               "colour": self.rng.choice((GOLD, TEAL, LILAC, "#ffffff", "#ff7aa8")),
-                              "start": self.rng.random()} for _ in range(70)]
+                              "start": self.rng.random()} for _ in range(36)]
         elif look == "slate":
             self.rain = [{"x": self.rng.random(), "speed": self.rng.uniform(0.25, 0.5), "start": self.rng.random(),
-                          "length": self.rng.uniform(0.02, 0.05)} for _ in range(40)]
+                          "length": self.rng.uniform(0.02, 0.05)} for _ in range(22)]
 
     def _make_paths(self, w, h):
         """Circuit traces: runs of horizontal and vertical lines with chamfered corners, each with a pulse of light on it."""
         rng, paths = random.Random(11), []
         grid = max(30, h // 22)
-        for _ in range(24):
+        for _ in range(14):
             x, y = rng.randrange(0, w // grid + 1) * grid, rng.randrange(0, h // grid + 1) * grid
             heading = rng.choice(((1, 0), (-1, 0), (0, 1), (0, -1)))
             points = [(x, y)]
@@ -328,7 +342,7 @@ class ShowcaseScreen:
         return [{"mark": self.rng.choice((X, O)), "x": self.rng.random(), "y": self.rng.random(),
                  "vx": self.rng.uniform(-0.012, 0.012), "vy": self.rng.uniform(-0.02, -0.006),
                  "size": self.rng.uniform(0.07, 0.15), "angle": self.rng.uniform(0, 6.3),
-                 "spin": self.rng.uniform(-0.3, 0.3)} for _ in range(13)]
+                 "spin": self.rng.uniform(-0.3, 0.3)} for _ in range(8)]
 
     def _point_on(self, path, distance):
         distance %= path["total"]
@@ -345,7 +359,7 @@ class ShowcaseScreen:
         for path in self.paths:
             for index, distance in enumerate(path["pulses"]):
                 path["pulses"][index] = (distance + path["speed"] * dt) % path["total"]
-                for tail, fade in ((0, 1.0), (0.012 * h, 0.6), (0.026 * h, 0.3)):
+                for tail, fade in ((0, 1.0), (0.016 * h, 0.5)):
                     x, y = self._point_on(path, path["pulses"][index] - tail)
                     r = max(3, h * 0.006) * (1.0 if tail == 0 else 0.75)
                     self.canvas.create_oval(x - r, y - r, x + r, y + r, fill=colour(NIGHT_BOTTOM, path["tone"], fade),
@@ -395,7 +409,7 @@ class ShowcaseScreen:
             rng = random.Random(5)
             self.pixels = [{"x": rng.uniform(-0.62, 0.62), "y": rng.uniform(-0.75, 0.75), "size": rng.uniform(0.07, 0.17),
                             "phase": rng.uniform(0, 6.3), "tone": rng.choice((TEAL, TEAL2, LTEAL, PURPLE, LILAC, LLILAC)),
-                            "speed": rng.uniform(0.6, 1.6)} for _ in range(26)]
+                            "speed": rng.uniform(0.6, 1.6)} for _ in range(16)]
         for pixel in self.pixels:
             twinkle = 0.5 + 0.5 * math.sin(now * pixel["speed"] * 2 + pixel["phase"])
             px = cx + pixel["x"] * total * 1.15
@@ -501,7 +515,7 @@ class ShowcaseScreen:
 
     def _sunburst(self, cx, cy, w, h, now):
         reach = math.hypot(w, h)
-        for k in range(16):
+        for k in range(12):
             a = now * 0.18 + k * math.pi / 8
             half = math.pi / 32
             self.canvas.create_polygon(cx, cy, cx + math.cos(a - half) * reach, cy + math.sin(a - half) * reach,
@@ -596,11 +610,7 @@ class ShowcaseScreen:
     def _show_start(self, view, w, h, now, dt):
         self._night_content(w, h, dt)
         self._logo(w / 2, h * 0.3, h * 0.24, now)
-        for k in range(3):
-            phase = (now * 1.6 - k * 0.25) % 1.0
-            r = h * 0.014 * (1 + 0.8 * math.sin(phase * math.pi))
-            self.canvas.create_oval(w / 2 + (k - 1) * h * 0.06 - r, h * 0.56 - r, w / 2 + (k - 1) * h * 0.06 + r, h * 0.56 + r,
-                                    fill=colour(NIGHT_BOTTOM, TEAL, 0.5 + 0.5 * math.sin(phase * math.pi)), outline="", tags="dyn")
+        self._spinner(w / 2, h * 0.56, h * 0.04, now, back=NIGHT_BOTTOM)
         self.text(w / 2, h * 0.68, view["message"].rstrip("…"), h * 0.07, "#ffffff", strong=True)
         self.text(w / 2, h * 0.78, view["hint"], h * 0.035, LILAC, bold=False)
 
@@ -632,7 +642,7 @@ class ShowcaseScreen:
             canvas.create_line(ax, ay, ax + (bx - ax) * progress, ay + (by - ay) * progress, fill=GOLD, width=step * 0.09,
                                capstyle="round", tags="dyn")
 
-    def _show_attract(self, view, w, h, now, dt):
+    def _show_welcome(self, view, w, h, now, dt):
         self._night_content(w, h, dt)
         self._logo(w / 2, h * 0.17, h * 0.2, now)
         self.text(w / 2, h * 0.43, "TIC-TAC-TOE", h * 0.085, "#ffffff", strong=True)
@@ -659,6 +669,30 @@ class ShowcaseScreen:
                                     fill=colour(NIGHT_BOTTOM, "#000000", 0.5), outline="", tags="dyn")
         self.text(w / 2, h * 0.945, view["hint"], h * 0.031, LILAC, bold=False)
 
+    def _spinner(self, cx, cy, r, now, tone=TEAL, back="#0d1730"):
+        """A ring with a bright arc chasing round it: the screen is busy, and it is working."""
+        width = max(4, r * 0.24)
+        self.canvas.create_oval(cx - r, cy - r, cx + r, cy + r, outline=colour(back, tone, 0.25), width=width, tags="dyn")
+        self.canvas.create_arc(cx - r, cy - r, cx + r, cy + r, start=-(now * 280) % 360, extent=100, style="arc", outline=tone,
+                               width=width, tags="dyn")
+
+    def _show_attract(self, view, w, h, now, dt):
+        self._night_content(w, h, dt)
+        self.text(w / 2, h * 0.12, "MOVE A PIECE", h * 0.11, "#ffffff", strong=True)
+        self.text(w / 2, h * 0.215, "to start the game", h * 0.06, LTEAL)
+        size = min(w * 0.4, h * 0.5)
+        self._board(view, w / 2, h * 0.56, size, now, chosen_ghost=False)
+        # a cross and a nought hop above the board, asking to be picked up and put down on it
+        for side, mark, phase in ((-1, X, 0.0), (1, O, math.pi)):
+            hop = abs(math.sin(now * 3 + phase))
+            self.piece(mark, w / 2 + side * (size * 0.5 + h * 0.13), h * 0.56 - hop * h * 0.05, h * 0.12, back=NIGHT_BOTTOM)
+        pulse = 0.5 + 0.5 * math.sin(now * 3)
+        words = view["hint"]
+        half = self.measure(words, h * 0.04) / 2 + h * 0.05
+        y = h * 0.9
+        self.pill(w / 2 - half, y - h * 0.045, w / 2 + half, y + h * 0.045, colour(TEAL2, "#0a6f76", 0.3 + 0.2 * pulse))
+        self.text(w / 2, y, words, h * 0.04, "#ffffff")
+
     def _show_player(self, view, w, h, now, dt):
         self._tick_badge(w * 0.5 - self.measure("YOUR TURN", h * 0.12) / 2 - h * 0.1, h * 0.1, h * 0.05, now)
         self.text(w / 2, h * 0.1, "YOUR TURN", h * 0.12, "#ffffff", strong=True, edge="#0b5f2a")
@@ -675,9 +709,32 @@ class ShowcaseScreen:
         wide = self.measure(words, h * 0.05) / 2 + h * 0.04
         self.pill(w / 2 - wide, h * 0.235 - h * 0.04, w / 2 + wide, h * 0.235 + h * 0.04, "#ffd400", edge="#7a5a00", width=3)
         self.text(w / 2, h * 0.235, words, h * 0.05, "#2a1a00", shadow=False)
-        self._board(view, w / 2, h * 0.6, min(w * 0.5, h * 0.55), now)
+        self._board(view, w / 2, h * 0.58, min(w * 0.5, h * 0.5), now)
+        self._working(view, w, h, now)
+
+    def _working(self, view, w, h, now):
+        """What the Dobot is up to, so nobody wonders whether it has stopped: three steps with a spinner on the current one."""
+        steps = (("thinking", "Thinking"), ("moving", "Moving a piece"), ("checking", "Checking the board"))
+        current = next((index for index, (name, _) in enumerate(steps) if name == view["phase"]), 0)
+        y, r, size = h * 0.915, h * 0.03, h * 0.032
         dots = "." * (int(now * 2.5) % 4)
-        self.text(w / 2, h * 0.93, f"Thinking{dots}", h * 0.035, "#ffe9e6", bold=False)
+        widths = [r * 2.6 + self.measure(label + "...", size) for _, label in steps]
+        gap = h * 0.05
+        x = w / 2 - (sum(widths) + gap * (len(steps) - 1)) / 2
+        for index, (_, label) in enumerate(steps):
+            cx = x + r
+            if index < current:
+                self.canvas.create_oval(cx - r, y - r, cx + r, y + r, fill="#ffffff", outline="", tags="dyn")
+                self.canvas.create_line(cx - r * 0.5, y, cx - r * 0.1, y + r * 0.45, cx + r * 0.55, y - r * 0.4, fill="#1fb455",
+                                        width=max(3, r * 0.25), capstyle="round", joinstyle="round", tags="dyn")
+            elif index == current:
+                self._spinner(cx, y, r, now, tone="#ffffff", back="#7d0e14")
+            else:
+                self.canvas.create_oval(cx - r, y - r, cx + r, y + r, outline=colour("#7d0e14", "#ffffff", 0.35), width=3, tags="dyn")
+            fill = "#ffffff" if index == current else colour("#7d0e14", "#ffffff", 0.55)
+            self.text(cx + r * 1.6, y, label + (dots if index == current else ""), size, fill, anchor="w", shadow=False,
+                      strong=index == current)
+            x += widths[index] + gap
 
     def _countdown(self, view, w, h, now):
         remaining = view["remaining"]
