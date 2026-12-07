@@ -6,13 +6,13 @@
 .bin-build.play .part-floor { animation-name: build-floor; }
 @keyframes build-floor { 0%, 3.63% { transform: translate(0px, 139px); opacity: 0; } 5.08% { opacity: 1; } 14.51%, 100% { transform: none; opacity: 1; } }
 .bin-build.play .part-left { animation-name: build-left; }
-@keyframes build-left { 0%, 17.53% { transform: translate(-162px, 99px); opacity: 0; } 18.98% { opacity: 1; } 28.42%, 100% { transform: none; opacity: 1; } }
+@keyframes build-left { 0%, 17.53% { transform: translate(-125px, 77px); opacity: 0; } 18.98% { opacity: 1; } 28.42%, 100% { transform: none; opacity: 1; } }
 .bin-build.play .card-left { animation-name: build-card-left; }
-@keyframes build-card-left { 0%, 17.53% { transform: translate(-162px, 99px); opacity: 0; } 18.98% { opacity: 1; } 28.42%, 100% { transform: none; opacity: 1; } }
+@keyframes build-card-left { 0%, 17.53% { transform: translate(-125px, 77px); opacity: 0; } 18.98% { opacity: 1; } 28.42%, 100% { transform: none; opacity: 1; } }
 .bin-build.play .part-right { animation-name: build-right; }
-@keyframes build-right { 0%, 17.53% { transform: translate(-162px, 99px); opacity: 0; } 18.98% { opacity: 1; } 28.42%, 100% { transform: none; opacity: 1; } }
+@keyframes build-right { 0%, 17.53% { transform: translate(-125px, 77px); opacity: 0; } 18.98% { opacity: 1; } 28.42%, 100% { transform: none; opacity: 1; } }
 .bin-build.play .card-right { animation-name: build-card-right; }
-@keyframes build-card-right { 0%, 17.53% { transform: translate(-162px, 99px); opacity: 0; } 18.98% { opacity: 1; } 28.42%, 100% { transform: none; opacity: 1; } }
+@keyframes build-card-right { 0%, 17.53% { transform: translate(-125px, 77px); opacity: 0; } 18.98% { opacity: 1; } 28.42%, 100% { transform: none; opacity: 1; } }
 .bin-build.play .part-back { animation-name: build-back; }
 @keyframes build-back { 0%, 31.44% { transform: translate(0px, -227px); opacity: 0; } 32.89% { opacity: 1; } 42.32%, 100% { transform: none; opacity: 1; } }
 .bin-build.play .card-back { animation-name: build-card-back; }

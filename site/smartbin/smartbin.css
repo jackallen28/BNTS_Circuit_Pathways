@@ -59,7 +59,7 @@ body.smartbin { margin: 0; }
 
 /* building the bin: the bin builds itself on the left; the steps, then the loops, on the right */
 .sb-build .sb-split { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); align-items: stretch; }
-.build-art { display: grid; place-items: center; padding: 10px; border: 1px solid var(--groupbox-border); border-radius: 3px; background: linear-gradient(180deg, #f7fafc, #e9f0f6); }
+.build-art { display: grid; overflow: hidden; place-items: center; padding: 10px; border: 1px solid var(--groupbox-border); border-radius: 3px; background: linear-gradient(180deg, #f7fafc, #e9f0f6); }
 .build-art .sb-bin-drawing { width: min(300px, 100%, 44vh); }
 .build-side { display: grid; align-content: start; gap: 10px; }
 .build-steps { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin: 0; padding: 6px; list-style: none; counter-reset: part; border-radius: 3px; }

@@ -60,8 +60,8 @@ SKIP = ("Ultrasonic", "Sensor attachment")
 # panel comes with its wall.
 BUILD = {
     "floor": ((0, -160, 0), 0),
-    "left": ((0, 0, -260), 1), "card-left": ((0, 0, -260), 1),
-    "right": ((0, 0, -260), 1), "card-right": ((0, 0, -260), 1),
+    "left": ((0, 0, -200), 1), "card-left": ((0, 0, -200), 1),
+    "right": ((0, 0, -200), 1), "card-right": ((0, 0, -200), 1),
     "back": ((0, 260, 0), 2), "card-back": ((0, 260, 0), 2),
     "front": ((0, 260, 0), 2), "card-front": ((0, 260, 0), 2),
     "lid": ((0, 240, 0), 3),
