@@ -32,7 +32,7 @@ PASS hand_pauses_homing_without_opening
 PASS hand_trigger_uses_same_timed_cycle
 PASS closed_near_echo_cannot_reopen
 PASS valid_hand_holds_open_missing_echo_allows_close
-PASS hand_can_interrupt_normal_closing
+PASS hand_does_not_reopen_while_closing
 PASS home_contact_has_priority_over_hand
 PASS open_while_open_restarts_timer_without_motion
 PASS led_four_solid_open_and_off_at_home
@@ -45,7 +45,6 @@ PASS direction_saves_and_is_locked_during_motion
 PASS failed_direction_write_preserves_value
 PASS rapid_open_cannot_drop_direction
 PASS pwm_failure_never_becomes_fake_home
-STATUS_JSON {"state":"Open","note":"Open; closes in five seconds","fault":"","lid":1,"lidAngle":90,"handMm":null,"fillMm":null,"percent":null,"pressed":false,"held":false,"emptyMm":203,"fullMm":9,"closedConfirmed":false,"homed":true,"reversed":false,"directionEditable":false,"canOpen":true,"closeSeconds":5,"servoCmd":130,"homeCmd":40,"closePush":3}
 PASS status_has_timer_and_single_control
 PASS physical_model_startup_and_return
 PASS extra_pressure_works_in_both_directions
@@ -53,7 +52,7 @@ PASS repeated_closes_do_not_accumulate_offset
 PASS saved_home_boot_holds_deeper_without_lifting_or_drift
 PASS pressure_is_clamped_at_both_servo_limits
 PASS released_button_during_seating_is_not_closed
-PASS open_request_waits_until_pressure_is_confirmed
+PASS open_request_during_closing_opens_from_the_reference
 PASS returning_switch_glitch_does_not_add_another_offset
 PASS servo_uses_fine_pwm_and_the_full_pulse_range
 PASS pwm_falls_back_to_a_coarser_timer_only_if_needed
@@ -64,4 +63,5 @@ PASS closing_push_defaults_saves_and_applies_on_the_next_close
 PASS closing_push_survives_reboot_and_rejects_bad_values
 PASS closing_push_is_a_normal_setting_not_a_mode
 PASS status_reports_servo_command_contact_and_push
-65 passed, 0 failed
+PASS switch_bounce_after_close_never_drifts_the_reference
+66 passed, 0 failed

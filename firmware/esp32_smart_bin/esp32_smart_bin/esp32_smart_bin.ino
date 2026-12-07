@@ -24,14 +24,14 @@ const int CMD_MIN=-4,CMD_MAX=189,PWM_MIN_US=500,PWM_MAX_US=2500;
 const int CLOSE_PUSH_DEFAULT=3,CLOSE_PUSH_MAX=15;
 // Opening: the button must let go within this much travel past HOME. Servo lag, switch hysteresis and the servo
 // dead band all delay the release, so this is generous; only a lid that never releases is a fault.
-const int OPEN_RELEASE_DEGREES=25,UNKNOWN_CMD=-1000,PWM_LATCH_MS=25;
+const int SEEK_KEEP_DEGREES=15,OPEN_RELEASE_DEGREES=25,UNKNOWN_CMD=-1000,PWM_LATCH_MS=25;
 const unsigned long OPEN_TIME_MS=5000,CLOSE_STEP_MS=10,OPEN_STEP_MS=8;
 const unsigned long WARMUP_MS=1000,SWITCH_STABLE_MS=50,HOME_CONFIRM_MS=300,COOLDOWN_MS=500;
 const unsigned long SERVO_SETTLE_MS=600,CONTACT_RELEASE_MS=50;
 const unsigned long HAND_FRESH_MS=250,FILL_FRESH_MS=2500,HAND_REARM_MS=500;
 const int HAND_LIMIT_MM=300,HAND_REARM_MM=350;
 const char *AP_NAME="Bin-Monitor",*AP_PASSWORD="BinMonitor123";
-enum class State {BOOT,HOMING,READY,OPENING,OPEN,CLOSING,SETTLING,SEATING,COOLDOWN,FAULT};
+enum class State {BOOT,HOMING,READY,OPENING,OPEN,CLOSING,COOLDOWN,FAULT};
 enum class LidAction {OPEN,DIRECTION,PUSH};
 struct LidCommand {LidAction action;bool reversed;int push;};
 struct Calibration {uint32_t version;int32_t emptyMm;int32_t fullMm;};
@@ -58,14 +58,13 @@ unsigned long closedAt=0,lastLogAt=0,switchEdgeAt=0,handClearSince=0;
 bool preferencesOk=false,controllerReady=false,switchKnown=false,lastSwitchHigh=false;
 bool handOk=false,fillOk=false,haveFill=false,holdFill=false,homeConfirmed=false,homed=false;
 bool initialFillPending=true,pingHandNext=true,servoCommanded=false,positionKnown=false;
-bool homeLearned=false,holdingClosed=false,contactFromClosing=false;
-bool openAfterHome=true,homingPositionSettling=false,settlingFromHoming=false;
+bool homeLearned=false,holdingClosed=false,seekFromSaved=false;
+bool openAfterHome=true,homingPositionSettling=false;
 bool closeEndWaiting=false;
-bool initialHomeCommand=false,seatingReached=false;
-unsigned long closeEndAt=0,seatingAt=0;
+unsigned long closeEndAt=0;
 bool handArmed=false,handClearTiming=false;
 int handMm=-1,fillMm=-1,fillPercent=0,servoAngle=90,homeServoAngle=90,targetOpen=180;
-int contactServoAngle=90,closedSeatTarget=90,closePush=CLOSE_PUSH_DEFAULT,servoPwmBits=0;
+int closePush=CLOSE_PUSH_DEFAULT,servoPwmBits=0;
 int samples[3]={},sampleCount=0;
 
 bool rawClosed(){return digitalRead(BUTTON_PIN)==HIGH;}
@@ -86,7 +85,7 @@ int commandToUs(int angle){return 544+(int)lround(angle*1856.0/180.0);}
 bool handFresh(){return handOk&&millis()-lastHandAt<=HAND_FRESH_MS;}
 bool handDetected(){return handFresh()&&handMm<=HAND_LIMIT_MM;}
 void forgetFill(){fillOk=false;sampleCount=0;}
-bool movingOrOpen(){return state==State::HOMING||state==State::OPENING||state==State::OPEN||state==State::CLOSING||state==State::SETTLING||state==State::SEATING;}
+bool movingOrOpen(){return state==State::HOMING||state==State::OPENING||state==State::OPEN||state==State::CLOSING;}
 bool displayFill(){return haveFill&&state!=State::FAULT&&(movingOrOpen()?holdFill:(homeConfirmed&&rawClosed()&&fillOk&&millis()-lastFillAt<=FILL_FRESH_MS));}
 void resetHandArm(){handArmed=false;handClearTiming=false;handClearSince=0;}
 int relativeAngle(){return constrain(openingSign()*(servoAngle-homeServoAngle),0,OPEN_ANGLE);}
@@ -118,67 +117,59 @@ bool moveServoRaw(int angle){
  }
  servoAngle=angle;servoCommanded=true;positionKnown=true;return true;
 }
-void acceptClosed(){
- // Save the switch-contact reference, not the extra closing pressure command.
- // Otherwise every boot/close would subtract another overtravel offset.
- if(contactFromClosing&&positionKnown){
-  homeServoAngle=contactServoAngle;homeLearned=true;
-  HomePosition saved={2,homeServoAngle};
-  HomePosition previous={};
-  const bool same=preferencesOk&&preferences.getBytes("homePWM",&previous,sizeof(previous))==sizeof(previous)&&validHome(previous)&&previous.command==saved.command;
-  if(!same&&preferencesOk)preferences.putBytes("homePWM",&saved,sizeof(saved));
- }
- homed=homeConfirmed=true;contactFromClosing=false;holdingClosed=lidServo.attached();
- state=State::COOLDOWN;closedAt=stateAt=millis();resetHandArm();
- note=holdingClosed?"Closed at HOME; servo holding closed":"Closed at HOME";
- fault="";
+// ---- Lid logic: the simple sequence ------------------------------------------------------------------
+// 1. Power-up: command the servo to its last known closed angle (90 on a new board) and wait for it to settle.
+// 2. Creep toward "closed" one degree at a time until the HOME button is pressed. That angle is the reference (zero).
+//    It is allowed to go below 0 (or above 180 when Reverse is ticked) if the button needs it.
+// 3. Open = reference + 90 degrees away from closed. 4. Wait 5 s. 5. Creep back until the button is pressed again;
+//    the reference is re-learned from that press, so it never drifts.
+void saveReference(){
+ HomePosition saved={2,homeServoAngle};HomePosition previous={};
+ const bool same=preferencesOk&&preferences.getBytes("homePWM",&previous,sizeof(previous))==sizeof(previous)&&validHome(previous)&&previous.command==saved.command;
+ if(!same&&preferencesOk)preferences.putBytes("homePWM",&saved,sizeof(saved));
 }
-void beginSettling(){
- settlingFromHoming=state==State::HOMING;
- contactFromClosing=(state==State::CLOSING||state==State::HOMING)&&positionKnown;
- contactServoAngle=settlingFromHoming&&initialHomeCommand?homeServoAngle:servoAngle;
- closedSeatTarget=closedHoldCommand(contactServoAngle);
- seatingReached=false;
- holdingClosed=lidServo.attached();homeConfirmed=false;
- state=State::SETTLING;stateAt=millis();resetHandArm();
- note="HOME contact: holding closed while the switch settles";
+void startSeek(State s,const char *why){
+ state=s;stateAt=lastStepAt=millis();homeConfirmed=false;holdingClosed=false;closeEndWaiting=false;
+ note=why;forgetFill();resetHandArm();
 }
 void beginHoming(){
- homeConfirmed=false;holdingClosed=false;fault="";resetHandArm();forgetFill();
- state=State::HOMING;stateAt=lastStepAt=millis();closeEndWaiting=false;
- note="Closing until the HOME button is pressed";
- homingPositionSettling=!positionKnown;
- initialHomeCommand=homingPositionSettling&&homeLearned;
- // A positional SG90 has no shaft feedback. Reuse its last verified HOME command;
- // after a full erase only, 90 is the initial search command, never assumed closed.
- // Reapply the seated command on later boots, avoiding a lift back to contact.
+ fault="";startSeek(State::HOMING,"Closing until the HOME button is pressed");
+ homingPositionSettling=!positionKnown;seekFromSaved=homingPositionSettling&&homeLearned;
+ // A positional servo cannot report where it is, and the first command after power-up moves it there. Use the angle
+ // it was last held at (just past the button), so a closed lid is not lifted; on a new board use 90.
  if(homingPositionSettling)moveServoRaw(homeLearned?closedHoldCommand(homeServoAngle):90);
 }
+void startClosing(){startSeek(State::CLOSING,"Closing until the HOME button is pressed");}
+void closedContact(){
+ // Button pressed and steady: this angle is the reference. (From a saved hold the saved reference is kept as is.)
+ // A search that began at the held position (power-up, or a switch bounce) only re-learns if it had to go a long way.
+ const bool keep=seekFromSaved&&homeLearned&&openingSign()*(closedHoldCommand(homeServoAngle)-servoAngle)<=SEEK_KEEP_DEGREES&&openingSign()*(servoAngle-closedHoldCommand(homeServoAngle))<=0;
+ if(!keep&&positionKnown){homeServoAngle=servoAngle;homeLearned=true;}
+ seekFromSaved=false;saveReference();
+ const int hold=closedHoldCommand(homeServoAngle);       // small extra push toward closed (0 to 15 degrees), never saved
+ if(hold!=servoAngle)moveServoRaw(hold);
+ homed=homeConfirmed=true;holdingClosed=lidServo.attached();
+ state=State::COOLDOWN;closedAt=stateAt=millis();resetHandArm();
+ note=holdingClosed?"Closed at HOME; servo holding closed":"Closed at HOME";fault="";
+}
 void beginOpening(){
- // Opening is always based on a switch-verified command, never an unhomed endpoint.
  if(!homed||!homeLearned||!positionKnown){openAfterHome=true;beginHoming();return;}
  if(!movingOrOpen())holdFill=displayFill();
  targetOpen=openCommand();
  if(targetOpen==homeServoAngle){fail("No opening travel remains; check direction or servo mounting");return;}
  homeConfirmed=false;holdingClosed=false;fault="";resetHandArm();forgetFill();
- state=State::OPENING;stateAt=lastStepAt=millis();note="Opening from verified HOME";
+ state=State::OPENING;stateAt=lastStepAt=millis();note="Opening 90 degrees from HOME";
 }
 void startCycle(){
  if(state==State::OPEN){stateAt=millis();note="Open; five-second timer restarted";return;}
  if(state==State::OPENING)return;
- if(state==State::BOOT||state==State::HOMING||state==State::SETTLING||state==State::SEATING||state==State::COOLDOWN){openAfterHome=true;return;}
+ if(state==State::BOOT||state==State::HOMING||state==State::COOLDOWN){openAfterHome=true;return;}
  if((state==State::READY&&homeConfirmed&&stableClosed())||(state==State::CLOSING&&homed)){beginOpening();return;}
  openAfterHome=true;beginHoming();
-}
-void startClosing(){
- state=State::CLOSING;stateAt=lastStepAt=millis();homeConfirmed=false;closeEndWaiting=false;
- note="Closing to HOME";forgetFill();
- if(rawClosed())beginSettling();
 }
 void executeLidCommand(const LidCommand &c){
  if(c.action==LidAction::OPEN){startCycle();return;}
  if(c.action==LidAction::PUSH){
-  // Only changes how far past the button the NEXT close pushes; the saved contact reference is untouched.
   PushSetting requested={1,c.push};
   if(!validPush(requested)){note="Closing push must be 0 to 15 degrees";return;}
   if(!preferencesOk||preferences.putBytes("closePush",&requested,sizeof(requested))!=sizeof(requested)){note="Closing push could not be saved";return;}
@@ -197,34 +188,34 @@ void applyLidCommand(){
  if(pushCommandQueue&&xQueueReceive(pushCommandQueue,&c,0)==pdPASS)executeLidCommand(c);
  if(lidCommandQueue&&xQueueReceive(lidCommandQueue,&c,0)==pdPASS)executeLidCommand(c);
 }
+// Shared by HOMING and CLOSING: stand still while the button is pressed, creep toward closed while it is not.
+void seekClosed(unsigned long now,bool pressed,bool steady){
+ if(homingPositionSettling){
+  if(now-stateAt<SERVO_SETTLE_MS)return;
+  homingPositionSettling=false;lastStepAt=now;
+ }
+ if(steady){closedContact();return;}
+ if(pressed)return;                                   // wait for the button to settle; never move while it is pressed
+ if(state==State::HOMING&&handDetected()){note="Waiting for the hand to move clear before homing";return;}
+ if(now-switchEdgeAt<CONTACT_RELEASE_MS||now-lastStepAt<CLOSE_STEP_MS)return;   // ignore a switch bounce shorter than 50 ms
+ lastStepAt=now;
+ if(servoAngle==closeLimit()){
+  if(!closeEndWaiting){closeEndWaiting=true;closeEndAt=now;}
+  else if(now-closeEndAt>=SERVO_SETTLE_MS)fail("HOME button not pressed at the servo travel limit");
+ }else{closeEndWaiting=false;moveServoRaw(servoAngle-openingSign());}
+}
 void updateLid(){
- stableClosed();const unsigned long now=millis(),age=now-stateAt;const bool pressed=rawClosed();
+ const bool steady=stableClosed();const unsigned long now=millis(),age=now-stateAt;const bool pressed=rawClosed();
  switch(state){
   case State::BOOT:
    if(age>=WARMUP_MS)beginHoming();
    break;
   case State::HOMING:
-   if(homingPositionSettling){
-    if(age<SERVO_SETTLE_MS)break;
-    homingPositionSettling=false;lastStepAt=now;
-   }
-   if(pressed){beginSettling();break;}
-   // Homing must finish before any opening. A valid hand pauses the search.
-   if(handDetected()){note="Waiting for the hand to move clear before homing";break;}
-   if(now-lastStepAt>=CLOSE_STEP_MS){
-    lastStepAt=now;
-    if(servoAngle==closeLimit()){
-     if(!closeEndWaiting){closeEndWaiting=true;closeEndAt=now;}
-     else if(now-closeEndAt>=SERVO_SETTLE_MS)fail("HOME button not pressed at the servo travel limit");
-    }else{closeEndWaiting=false;initialHomeCommand=false;moveServoRaw(servoAngle-openingSign());}
-   }
+  case State::CLOSING:
+   seekClosed(now,pressed,steady);
    break;
   case State::READY:
-   if(homeConfirmed&&!pressed){
-    homeConfirmed=false;state=State::SETTLING;stateAt=now;contactFromClosing=false;settlingFromHoming=true;resetHandArm();
-    contactServoAngle=homeServoAngle;closedSeatTarget=closedHoldCommand(contactServoAngle);seatingReached=false;
-    note="HOME released; checking before continuing to close";break;
-   }
+   if(homeConfirmed&&!pressed){startSeek(State::HOMING,"HOME released; closing until the button is pressed");homingPositionSettling=false;seekFromSaved=true;openAfterHome=false;break;}
    if(!homeConfirmed){openAfterHome=false;beginHoming();break;}
    // An old hand/lid echo cannot immediately reopen a newly closed lid.
    if(handFresh()&&handMm>HAND_REARM_MM){
@@ -236,7 +227,7 @@ void updateLid(){
    }
    break;
   case State::OPENING:
-   if(pressed&&relativeAngle()>=OPEN_RELEASE_DEGREES){if(now-lastStepAt>=600)fail("HOME did not release: check Reverse opening direction");break;}
+   if(pressed&&relativeAngle()>=OPEN_RELEASE_DEGREES){if(now-lastStepAt>=600)fail("HOME did not release: tick Reverse opening direction");break;}
    if(servoAngle!=targetOpen){if(now-lastStepAt>=OPEN_STEP_MS){lastStepAt=now;moveServoRaw(servoAngle+(targetOpen>servoAngle?1:-1));}break;}
    state=State::OPEN;stateAt=now;note="Open; closes in five seconds";
    break;
@@ -246,57 +237,15 @@ void updateLid(){
     else startClosing(); // Missing ultrasonic sensors do not block closure.
    }
    break;
-  case State::CLOSING:
-   if(pressed){beginSettling();break;}
-   if(handDetected()){note="Hand detected: reopening";startCycle();break;}
-   if(now-lastStepAt>=CLOSE_STEP_MS){
-    lastStepAt=now;
-    if(servoAngle==closeLimit()){
-     if(!closeEndWaiting){closeEndWaiting=true;closeEndAt=now;}
-     else if(now-closeEndAt>=SERVO_SETTLE_MS)fail("HOME button not pressed at the servo travel limit");
-    }else{closeEndWaiting=false;moveServoRaw(servoAngle-openingSign());}
-   }
-   break;
-  case State::SETTLING:
-   // Debounce the first contact, then add a fixed small closing preload.
-   if(pressed&&now-switchEdgeAt>=SWITCH_STABLE_MS){
-    state=State::SEATING;stateAt=lastStepAt=now;seatingReached=false;
-    note="Pressing the lid firmly onto the HOME button";
-   }
-   else if(!pressed&&now-switchEdgeAt>=CONTACT_RELEASE_MS){
-    state=settlingFromHoming?State::HOMING:State::CLOSING;
-    homingPositionSettling=initialHomeCommand=false;stateAt=lastStepAt=now;closeEndWaiting=false;
-    note="HOME released; continuing to close until pressed";
-   }
-   break;
-  case State::SEATING:
-   // Move only toward closed, within 0..180, and do not shift calibrated zero.
-   if(servoAngle!=closedSeatTarget){
-    if(now-lastStepAt>=CLOSE_STEP_MS){
-     lastStepAt=now;moveServoRaw(servoAngle+(closedSeatTarget>servoAngle?1:-1));
-    }
-    break;
-   }
-   if(!seatingReached){seatingReached=true;seatingAt=now;}
-   if(pressed&&now-seatingAt>=HOME_CONFIRM_MS&&now-switchEdgeAt>=HOME_CONFIRM_MS)acceptClosed();
-   else if(!pressed&&now-switchEdgeAt>=CONTACT_RELEASE_MS){
-    state=settlingFromHoming?State::HOMING:State::CLOSING;
-    homingPositionSettling=initialHomeCommand=false;stateAt=lastStepAt=now;closeEndWaiting=false;
-    note="HOME released; continuing to close until pressed";
-   }
-   break;
   case State::COOLDOWN:
-   if(!pressed){
-    homeConfirmed=false;state=State::SETTLING;stateAt=now;contactFromClosing=false;settlingFromHoming=true;
-    contactServoAngle=homeServoAngle;closedSeatTarget=closedHoldCommand(contactServoAngle);seatingReached=false;break;
-   }
+   if(!pressed){startSeek(State::HOMING,"HOME released; closing until the button is pressed");homingPositionSettling=false;seekFromSaved=true;break;}
    if(age>=COOLDOWN_MS){
     if(openAfterHome){openAfterHome=false;beginOpening();}
     else{state=State::READY;stateAt=now;}
    }
    break;
   case State::FAULT:
-   // Fault recovery goes through an active HOME verification, never a guess.
+   // Fault recovery goes through an active HOME search, never a guess.
    break;
  }
 }
@@ -449,15 +398,13 @@ const char *stateLabel(){
   case State::OPENING:return "Opening";
   case State::OPEN:return "Open";
   case State::CLOSING:return "Closing to HOME";
-  case State::SETTLING:return "Checking HOME button";
-  case State::SEATING:return "Seating lid closed";
   case State::COOLDOWN:return rawClosed()?"Closed at HOME":"Finding closed HOME";
   case State::FAULT:return "Motor stopped";
  }
  return "Ready";
 }
 void updateStatusLed(){
- const bool due=state==State::HOMING||state==State::CLOSING||state==State::SETTLING||state==State::SEATING||(state==State::OPEN&&millis()-stateAt>=OPEN_TIME_MS);
+ const bool due=state==State::HOMING||state==State::CLOSING||(state==State::OPEN&&millis()-stateAt>=OPEN_TIME_MS);
  int value=LOW;
  if(rawClosed())value=LOW;
  else if(state==State::OPENING)value=HIGH;

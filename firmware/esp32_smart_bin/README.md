@@ -53,13 +53,10 @@ Use Chrome or Edge and a USB **data** cable. Open https://espressif.github.io/es
 and connect to the ESP32-C3's USB port (hold BOOT while plugging in if it will not
 connect, then release).
 
-| You want | File in `release/` | Flash address |
-| --- | --- | --- |
-| **Update the board you already flashed (recommended).** Keeps the saved HOME, direction, push and fill calibration, so the lid does not jump at the first power-up. | `smart-bin-esp32c3-homing-fix-app-only.bin` | **0x10000** |
-| A blank board, or to wipe every saved setting. | `smart-bin-esp32c3-homing-fix-merged.bin` | **0x0** |
+**One file only: `smart-bin-esp32c3-simple-homing-FLASH-AT-0x0.bin`, flash address `0x0`.**
+It is the complete image (bootloader, partition table, boot selector and app). Tick *Erase all flash*
+first, so no old saved settings from earlier firmware can interfere.
 
-The bootloader, partition table and boot selector in this build are byte-identical
-to the previous firm-close image, which is why the app-only update is safe.
 Reset or replug afterwards, join **Bin-Monitor** (password **BinMonitor123**), and
 open **http://192.168.4.1/**. Reload the page after updating.
 
@@ -95,10 +92,20 @@ has: move the horn one spline toward the open side and re-check.
 - PWM stays attached while closed so the lid is held down.
 - Reverse changes the direction and is editable when closed or after a stopped-motor fault.
 
-A three-wire SG90 cannot report its shaft angle. After a **full-image flash** there
-is no saved HOME, so the first power-up commands 90° before searching, which can
-move an already-closed lid up and back down once. Later boots reuse the saved HOME
-and do not lift. Use the app-only update to avoid this. Displayed angles are
+### How the lid works (the whole sequence)
+
+1. **Power-up.** The servo is told its last known closed angle (90° on a new board). It waits 0.6 s to get there.
+2. **Find closed.** If the HOME button is pressed it stands still. If not, it creeps toward closed one degree
+   every 10 ms until the button is pressed, and stops the moment it is. The angle at that press is the
+   **reference (zero)**. It is allowed to go below 0° (or above 180° with Reverse) if the button needs it.
+3. **Open** = reference + 90° away from closed. **Wait 5 s. Close** = creep back until the button is pressed again;
+   the reference is re-learned from that press. A hand/Open request can restart the 5 s timer.
+4. Pins are unchanged: servo GPIO5, HOME button GPIO0 (HIGH = pressed), LED GPIO4, ultrasonics GPIO6/GPIO7 (optional).
+5. The only controls are **Open** and **Reverse** (plus the small closing-push number, factory 3°, 0 to disable).
+   If the lid moves the wrong way, tick/untick Reverse once; there is no other calibration.
+
+A three-wire SG90 cannot report its shaft angle, so the first power-up after a full flash commands 90° before searching,
+which can move an already-closed lid once. Later boots reuse the saved reference and do not lift. Displayed angles are
 commanded travel, not measured lid angle.
 
 ## Sensors, LED and website

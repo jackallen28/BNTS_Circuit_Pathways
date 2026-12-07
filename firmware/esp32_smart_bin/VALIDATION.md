@@ -8,13 +8,13 @@ copes with a *modelled* mechanism. Whether it fixes your bin is for your bin to 
 
 | File | What it is |
 | --- | --- |
-| `controller.txt` | 65 controller/API tests of the actual sketch with simulated GPIO, PWM, time, HTTP, RTOS and NVS, built with host `g++ -std=c++17 -Wall -Wextra -Werror` |
+| `controller.txt` | 66 controller/API tests of the actual sketch with simulated GPIO, PWM, time, HTTP, RTOS and NVS, built with host `g++ -std=c++17 -Wall -Wextra -Werror` |
 | `website.txt` | 25 Chromium/Playwright tests of the actual embedded page and offline assets, with a mocked device API |
 | `physical-simulation.txt` | previous firmware vs this revision on a simulated servo + switch (below) |
 | `application-image.txt`, `bootloader-image.txt` | `esptool image-info`: checksums and validation hashes valid |
 | `model.txt` | the bin model is unchanged (19,854 triangles etc.) |
 
-ESP32-C3 build: 1,379,552-byte application (70% of 1,966,080), 38,480 bytes static RAM,
+ESP32-C3 build: 1,378,912-byte application (70% of 1,966,080), 38,472 bytes static RAM,
 no warnings from the sketch. `build.sh` verified the merged image: bootloader at 0x0,
 partition table at 0x8000, boot selector at 0xe000, app at 0x10000, 4 MB, DIO, 40 MHz,
 partition MD5. The bootloader, partition table, empty NVS area and boot selector are
@@ -76,7 +76,10 @@ rejected.
   not a dead servo. USB serial shows `PWM on 14-bit` (or 12/10).
 * **Whether 3° is the right push for your lid.** It is only the factory value.
 * **The first power-up after a full-image flash** still commands 90° before searching,
-  because an SG90 cannot report where it is. Use the app-only update to avoid it.
+  because an SG90 cannot report where it is.
+* **The lid logic was simplified after the first hardware report** ("lid tries to open when closing, in both Reverse
+  settings"). The cause on the real bin was **not** reproduced: the user's reference sketch was never received, so the
+  cause is unknown. Everything in this file is host simulation; the new image has not run on the bin.
 * **Servo power.** A servo pushing on its stop at 5 V can brown out a USB-powered
   ESP32-C3; if the Wi-Fi drops when the lid closes, power the servo separately.
 * Wi-Fi/web performance on the board, the real ultrasonic sensors, the real LED, and

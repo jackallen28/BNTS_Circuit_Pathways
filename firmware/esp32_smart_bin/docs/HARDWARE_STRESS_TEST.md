@@ -4,7 +4,7 @@ Software soaking is in `validation/results/stress-simulation.txt`. This is the s
 Watch the page (Servo command / HOME contact at rows) or USB serial at 115200. Stop and note the numbers if anything looks wrong.
 
 1. **Power-cycle x 20.** Unplug at random moments, including mid-open and mid-close. Every power-up must end Closed at HOME,
-   open, wait five seconds, close. No lid jump on power-up (use the app-only update so HOME is saved).
+   open, wait five seconds, close. No lid jump on power-up (a new board commands 90° once before searching).
 2. **Open spam.** Press Open lid 20 times quickly. It must restart the five-second timer, never fault.
 3. **50 cycles.** Let it run. Each close: button pressed, lid flat. "HOME contact at" should stay within about 3 degrees.
 4. **Hand test** (only if the hand sensor is connected): wave during open and during closing; it must reopen, then close.

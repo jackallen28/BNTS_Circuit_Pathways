@@ -1,2 +1,1 @@
-89bd3daf5c9d83701380b63095ce14137df1909c43cde5fb0db61163f3feb06a  smart-bin-esp32c3-homing-fix-app-only.bin
-38600287ceb3c75174328c1285b3b6c53fa88e8530663eddd5c654f48e8bd2ff  smart-bin-esp32c3-homing-fix-merged.bin
+0d10749d0d57313f1378af58c25836eba02b5e20c63c05cce15d96ca678c9714  smart-bin-esp32c3-simple-homing-FLASH-AT-0x0.bin
