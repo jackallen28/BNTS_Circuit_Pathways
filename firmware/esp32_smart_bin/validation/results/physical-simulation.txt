@@ -1,0 +1,82 @@
+# Physical-mechanism simulation (a software model with assumed parameters; NOT a measurement of the real bin)
+# Regenerate: python3 validation/run_sim.py <sketch.ino> [--gaps 0,3,9 --push N | --monte 300]
+
+## A. Previous firm-close firmware (validation/baseline)
+sketch: validation/baseline/esp32_smart_bin_firm_close_baseline.ino
+flat stop at command 12.0, switch hysteresis 1.0 deg, 30 ms ping blocking, 3 extra cycles each
+rest = how far ABOVE fully flat the lid sits when 'closed' (0.0 = flat). lift = how far it rose at power-on before opening.
+
+gap boot                    lift  ready  rest after startup  rest per extra cycle   hold cmd       peak open fault
+  0 1 first boot, empty NVS  76.8   4.2s               -99.0  []                     []                   0.0 HOME did not release: check Reverse opening direction
+  0 2 reboot, saved home     0.0   2.9s               -99.0  []                     []                   0.0 HOME did not release: check Reverse opening direction
+  0 3 reboot, saved home     0.0   2.9s               -99.0  []                     []                   0.0 HOME did not release: check Reverse opening direction
+
+  2 1 first boot, empty NVS  76.8  11.9s                 0.0  []                     []                   2.9 HOME did not release: check Reverse opening direction
+  2 2 reboot, saved home     0.0   2.9s               -99.0  []                     []                   0.0 HOME did not release: check Reverse opening direction
+  2 3 reboot, saved home     0.0   2.9s               -99.0  []                     []                   0.0 HOME did not release: check Reverse opening direction
+
+  4 1 first boot, empty NVS  76.8   4.1s               -99.0  []                     []                   0.0 HOME did not release: check Reverse opening direction
+  4 2 reboot, saved home     0.0   2.9s               -99.0  []                     []                   0.0 HOME did not release: check Reverse opening direction
+  4 3 reboot, saved home     0.0   2.9s               -99.0  []                     []                   0.0 HOME did not release: check Reverse opening direction
+
+  6 1 first boot, empty NVS  76.8   4.0s               -99.0  []                     []                   0.0 HOME did not release: check Reverse opening direction
+  6 2 reboot, saved home     0.0   2.9s               -99.0  []                     []                   0.0 HOME did not release: check Reverse opening direction
+  6 3 reboot, saved home     0.0   2.9s               -99.0  []                     []                   0.0 HOME did not release: check Reverse opening direction
+
+  9 1 first boot, empty NVS  76.8  11.8s                 3.9  [3.9, 3.9, 3.9]        [16, 17, 16]        95.8 -
+  9 2 reboot, saved home     2.9  10.7s                 3.9  [3.9, 3.9, 3.9]        [17, 16, 17]        95.8 -
+  9 3 reboot, saved home     2.9  10.7s                 3.9  [3.9, 3.9, 3.9]        [16, 17, 16]        95.8 -
+
+ 14 1 first boot, empty NVS  76.8  11.7s                 7.7  [7.7, 7.7, 7.7]        [21, 21, 21]       101.4 -
+ 14 2 reboot, saved home     6.7  10.7s                 7.7  [7.7, 7.7, 7.7]        [21, 21, 21]       101.4 -
+ 14 3 reboot, saved home     6.7  10.7s                 7.7  [7.7, 7.7, 7.7]        [21, 21, 21]       101.4 -
+
+## B. This revision (closing push left at the factory 3)
+sketch: esp32_smart_bin/esp32_smart_bin.ino
+flat stop at command 12.0, switch hysteresis 1.0 deg, 30 ms ping blocking, 3 extra cycles each
+rest = how far ABOVE fully flat the lid sits when 'closed' (0.0 = flat). lift = how far it rose at power-on before opening.
+
+gap boot                    lift  ready  rest after startup  rest per extra cycle   hold cmd       peak open fault
+  0 1 first boot, empty NVS  77.4  12.0s                 0.0  [0.0, 0.0, 0.0]        [-2, -3, -2]        78.5 -
+  0 2 reboot, saved home     0.0  10.7s                 0.0  [0.0, 0.0, 0.0]        [-3, -2, -3]        78.5 -
+  0 3 reboot, saved home     0.0  10.7s                 0.0  [0.0, 0.0, 0.0]        [-2, -3, -2]        78.5 -
+
+  2 1 first boot, empty NVS  77.4  11.9s                 0.0  [0.0, 0.0, 0.0]        [7, 8, 7]           89.5 -
+  2 2 reboot, saved home     0.0  10.7s                 0.0  [0.0, 0.0, 0.0]        [8, 7, 8]           88.4 -
+  2 3 reboot, saved home     0.0  10.7s                 0.0  [0.0, 0.0, 0.0]        [7, 8, 7]           88.4 -
+
+  4 1 first boot, empty NVS  77.4  11.9s                 0.0  [0.0, 0.0, 0.0]        [10, 10, 10]        90.4 -
+  4 2 reboot, saved home     0.0  10.7s                 0.0  [0.0, 0.0, 0.0]        [10, 10, 10]        90.4 -
+  4 3 reboot, saved home     0.0  10.7s                 0.0  [0.0, 0.0, 0.0]        [10, 10, 10]        90.4 -
+
+  6 1 first boot, empty NVS  77.4  11.8s                 0.0  [0.0, 0.0, 0.0]        [12, 12, 12]        92.4 -
+  6 2 reboot, saved home     0.0  10.7s                 0.0  [0.0, 0.0, 0.0]        [12, 12, 12]        92.4 -
+  6 3 reboot, saved home     0.0  10.7s                 0.0  [0.0, 0.0, 0.0]        [12, 12, 12]        92.4 -
+
+  9 1 first boot, empty NVS  77.4  11.8s                 4.4  [2.4, 3.5, 3.4]        [14, 15, 15]        96.5 -
+  9 2 reboot, saved home     2.5  10.7s                 3.4  [3.4, 3.4, 3.4]        [15, 15, 15]        95.5 -
+  9 3 reboot, saved home     2.5  10.7s                 3.4  [3.4, 3.4, 3.4]        [15, 15, 15]        95.5 -
+
+ 14 1 first boot, empty NVS  77.4  11.7s                 8.4  [8.4, 8.4, 8.4]        [20, 20, 20]       100.5 -
+ 14 2 reboot, saved home     7.4  10.7s                 8.4  [8.4, 8.4, 8.4]        [20, 20, 20]       100.5 -
+ 14 3 reboot, saved home     7.4  10.7s                 8.4  [8.4, 8.4, 8.4]        [20, 20, 20]       100.5 -
+
+## C. This revision, closing push raised for a 9-degree switch gap
+push 3:
+  9 1 first boot, empty NVS  77.4  11.8s                 4.4  [2.4, 3.5]             [14, 15]            96.5 -
+  9 2 reboot, saved home     2.5  10.7s                 3.4  [3.4, 3.4]             [15, 15]            95.5 -
+push 6:
+  9 1 first boot, empty NVS  77.4  11.9s                 0.0  [0.0, 0.0]             [12, 12]            95.5 -
+  9 2 reboot, saved home     0.0  10.7s                 0.0  [0.0, 0.0]             [12, 12]            95.5 -
+push 8:
+  9 1 first boot, empty NVS  77.4  12.0s                 0.0  [0.0, 0.0]             [11, 10]            96.5 -
+  9 2 reboot, saved home     0.0  10.8s                 0.0  [0.0, 0.0]             [11, 10]            96.5 -
+
+## D. 300 random mechanisms: previous firmware
+300 random mechanisms (flat stop 2-60, switch gap 0-12 deg, hysteresis 0.3-3, servo lag 20-90 ms, dead band 0.3-1.6 deg)
+startup + 2 cycles ended in a fault: 257 of 300  (86%)
+    257 x HOME did not release: check Reverse opening direction
+
+## E. 300 random mechanisms: this revision
+300 random mechanisms (flat stop 2-60, switch gap 0-12 deg, hysteresis 0.3-3, servo lag 20-90 ms, dead band 0.3-1.6 deg)
+startup + 2 cycles ended in a fault: 0 of 300  (0%)

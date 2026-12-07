@@ -1,0 +1,4 @@
+PASS all 19854 triangles, normals, named parts and transforms preserved exactly
+PASS supplied flap hinge and moving horn assembly preserved
+PASS red body and black lid, attachment and flap materials
+PASS both embedded gzip assets decompress to the exact viewer and model

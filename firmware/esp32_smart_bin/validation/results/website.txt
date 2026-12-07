@@ -1,0 +1,26 @@
+PASS startup displays HOME search without claiming closed
+PASS Open request remains queued behind startup HOME
+PASS offline model and unknown sensor values
+PASS one Open button with no manual/automatic or calibration controls
+PASS solid red model and cutaway toggle
+PASS drag to rotate
+PASS reverse setting uses guarded POST
+PASS direction restored from device
+PASS closing push, servo command and HOME contact are shown
+PASS closing push uses a guarded POST and is restored from the device
+PASS out-of-range or fractional push is rejected in the page and reverted
+PASS Open works with no ultrasonic data and requires no homing action
+PASS five-second close countdown and open animation
+PASS countdown follows controller time
+PASS automatic closing state without a Close button
+PASS firm seating stays at logical zero and waits for confirmation
+PASS switch bounce stays at zero and never disables Open
+PASS rejected direction restores the actual setting
+PASS Open retries after a missing-HOME fault without Resume
+PASS fill calibration preserved
+PASS automatic reconnect
+PASS reduced motion
+PASS mobile layout
+PASS no exceptions or external asset requests
+PASS Open still works without WebGL
+25 passed, 0 failed

@@ -1,0 +1,6 @@
+{
+  "name": "smart-bin-firmware-validation",
+  "private": true,
+  "scripts": {"test": "node website_test.cjs"},
+  "devDependencies": {"@playwright/test": "1.56.1"}
+}

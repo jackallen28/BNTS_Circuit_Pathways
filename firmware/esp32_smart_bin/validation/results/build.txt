@@ -1,0 +1,7 @@
+arduino-cli 1.5.1, esp32:esp32@3.3.12, ESP32Servo@3.2.1, FQBN esp32:esp32:esp32c3:CDCOnBoot=cdc,FlashMode=dio,FlashFreq=40,FlashSize=4M,PartitionScheme=min_spiffs, --warnings all
+Sketch uses 1379407 bytes (70%) of program storage space. Maximum is 1966080 bytes.
+Global variables use 38480 bytes (11%) of dynamic memory, leaving 289200 bytes for local variables. Maximum is 327680 bytes.
+Warnings from esp32_smart_bin.ino: 0 (the only compiler warnings are unused variables inside the ESP32Servo library)
+
+89bd3daf5c9d83701380b63095ce14137df1909c43cde5fb0db61163f3feb06a  smart-bin-esp32c3-homing-fix-app-only.bin
+38600287ceb3c75174328c1285b3b6c53fa88e8530663eddd5c654f48e8bd2ff  smart-bin-esp32c3-homing-fix-merged.bin
