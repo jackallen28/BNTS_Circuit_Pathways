@@ -39,5 +39,13 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 180_000,
     },
+    {
+      // the Light Monitor showcase (a Pi with a Grove light sensor and OLED screen), with pretend hardware:
+      // tests/e2e/pilight.spec.js
+      command: `go run ./cmd/circuitpathways -dev -edition pilight -addr 127.0.0.1:${PORT + 3}`,
+      url: `http://127.0.0.1:${PORT + 3}/healthz`,
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
   ],
 });

@@ -132,6 +132,41 @@ grep -q -- "--app=http://localhost:$((PORT + 1))/smartbin/" <<<"$OPENED" || { ec
 if grep -q "#who=" <<<"$OPENED"; then echo "the Smart Bin beta passed a student on: it asks for no name" >&2; exit 1; fi
 echo "ok"
 
+step "3c2. the Light Monitor showcase: its own edition, full screen, and no kit plugged in (a real program, no pretend hardware)"
+mkdir -p "$WORK/pkg4" "$WORK/root4"
+cp "$WORK/pkg/circuitpathways-linux-$ARCH" "$WORK/pkg/install.sh" "$WORK/pkg4/"
+CP_PREFIX="$WORK/root4" CP_MACHINE="$M" CP_TOOLS=no CP_EDITION=pilight CP_NAME="Light Pi" bash "$WORK/pkg4/install.sh" > "$WORK/install4.log" 2>&1 || { cat "$WORK/install4.log"; exit 1; }
+grep -q "^CP_EDITION=pilight" "$WORK/root4/etc/default/circuitpathways"
+grep -q "Environment=CP_EDITION=pilight" "$WORK/root4/etc/systemd/system/circuitpathways.service"
+grep -q "^SupplementaryGroups=i2c" "$WORK/root4/etc/systemd/system/circuitpathways.service" || { echo "the Light Monitor can't use the I2C bus: no i2c group" >&2; exit 1; }
+grep -q "^Name=Light Monitor showcase" "$WORK/root4/usr/share/applications/circuitpathways.desktop"
+[[ ! -e "$WORK/root4/etc/xdg/autostart/circuitpathways.desktop" ]] || { echo "the Light Monitor would open by itself at login" >&2; exit 1; }
+[[ "$(cat "$WORK/root4/etc/circuitpathways-pi.edition")" == pilight ]]
+"$WORK/root4/usr/local/lib/circuitpathways/circuitpathways" -addr "127.0.0.1:$((PORT + 4))" -data "$WORK/root4/var/lib/circuitpathways" -tools "$WORK/no-tools" -edition pilight > "$WORK/light.log" 2>&1 &
+PIDS+=($!)
+wait_for "http://localhost:$((PORT + 4))/healthz"
+curl -fsS "http://localhost:$((PORT + 4))/api/info" | grep -q '"pilight":true'
+[[ "$(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' "http://localhost:$((PORT + 4))/")" == "302 http://localhost:$((PORT + 4))/pilight/" ]]
+curl -fsS "http://localhost:$((PORT + 4))/pilight/" | grep -q "Light Monitor showcase"
+curl -fsS "http://localhost:$((PORT + 4))/pilight/copy.json" | grep -q "home.title"
+# nothing is plugged in here (no I2C bus in the test): it says so in plain words and doesn't fall over
+STATUS=""
+for _ in $(seq 1 20); do
+  STATUS="$(curl -fsS "http://localhost:$((PORT + 4))/api/pilight/status")"
+  grep -q '"problem"' <<<"$STATUS" && break
+  sleep 0.3
+done
+grep -q '"ready":false' <<<"$STATUS" || { echo "the Light Monitor says it is ready with no kit: $STATUS" >&2; exit 1; }
+grep -q '"problem"' <<<"$STATUS" || { echo "the Light Monitor didn't say what is wrong: $STATUS" >&2; exit 1; }
+mkdir -p "$WORK/etc4"
+cp "$WORK/root4/etc/circuitpathways-pi.id" "$WORK/root4/etc/circuitpathways-pi.edition" "$WORK/etc4/"
+echo "http://localhost:$((PORT + 4))" > "$WORK/etc4/circuitpathways-pi.site"
+OPENED="$(XDG_CONFIG_HOME= HOME="$WORK/home2" CP_ETC="$WORK/etc4" PATH="$WORK/fakebin:$PATH" "$WORK/root4/usr/local/bin/circuitpathways" home)"
+grep -q -- "^--kiosk$" <<<"$OPENED" || { echo "the Light Monitor didn't open full screen: $OPENED" >&2; exit 1; }
+grep -q -- "--app=http://localhost:$((PORT + 4))/pilight/" <<<"$OPENED" || { echo "the Light Monitor opened the wrong page: $OPENED" >&2; exit 1; }
+if grep -q "#who=" <<<"$OPENED"; then echo "the Light Monitor passed a student on: it asks for no name" >&2; exit 1; fi
+echo "ok"
+
 step "3d. install and update from a GitHub release (a folder stands in for GitHub)"
 mkdir -p "$WORK/rel/circuitpathways-pi" "$WORK/root3"
 cp "$WORK/pkg/circuitpathways-linux-$ARCH" "$WORK/rel/circuitpathways-pi/"

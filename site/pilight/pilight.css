@@ -1,0 +1,276 @@
+/*
+ * The Light Monitor showcase, in the Windows Vista (Aero) look of Circuit Pathways: the logon background, glass windows
+ * with white bodies, group boxes and toolbar buttons, all from vista.css. No inline styles (strict CSP): positions
+ * and sizes set by the code are CSSOM. vista.css turns every animation off for anyone who asked for less motion.
+ * Made for a mouse on a big screen (1280x720 up to 1920x1080): big targets, big code, a visible pointer.
+ */
+
+body.pilight { margin: 0; cursor: default; }
+.pilight [hidden] { display: none !important; }
+
+/* the gap colours: each gap in the code has its own colour */
+.pilight { --gap-0: #1d6fd0; --gap-0-bg: #e6f0fc; --gap-1: #704988; --gap-1-bg: #f1eaf7; --gap-2: #c25e00; --gap-2-bg: #fdf0e2; --gap-3: #2e7d32; --gap-3-bg: #e7f5e8; }
+
+@keyframes pl-rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes pl-fade-in { from { opacity: 0; } }
+@keyframes pl-caret { 50% { opacity: 0; } }
+
+/* nothing to select by accident on a display, but boxes you type in work as usual */
+body.pilight { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+body.pilight input { -webkit-user-select: text; user-select: text; }
+body.pilight img, body.pilight svg { -webkit-user-drag: none; }
+body.pilight button, body.pilight .pl-page { touch-action: manipulation; }
+
+/* ---------- the start screen (Vista's welcome screen) ---------- */
+
+.pl-saver .brand-mark { width: 52px; height: 52px; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45)); }
+.pl-hero { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); align-items: center; gap: 40px; width: min(1180px, 94vw); margin: 0 auto; flex: 1; }
+.pl-hero-text { position: relative; z-index: 2; animation: pl-rise 0.7s ease-out both; }
+.pl-title { margin: 0 0 10px; color: #fff; font-size: clamp(34px, 4.4vw, 58px); line-height: 1.08; font-weight: 300; text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5); }
+.pl-subtitle { margin: 0 0 22px; color: #bdf3f6; font-size: clamp(22px, 2.6vw, 32px); font-weight: 400; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
+.pl-lead { margin: 0 0 16px; max-width: 42ch; color: #fff; font-size: clamp(17px, 1.6vw, 21px); line-height: 1.45; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); }
+.pl-live-line { min-height: 1.5em; margin: 0 0 16px; color: #d6fbff; font-size: 19px; font-weight: 600; text-shadow: 0 0 10px rgba(25, 193, 202, 0.9); }
+.pl-go { min-width: 200px; font-size: 20px; }
+.pl-hint-esc { margin: 12px 0 0; color: #d6e8ee; font-size: 14px; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
+.pl-hero-art { display: grid; justify-items: center; gap: 10px; animation: pl-fade-in 0.9s 0.15s ease-out both; }
+.pl-oled-cap { margin: 0; color: #e8f6f8; font-size: 15px; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5); }
+.pl-setup { max-width: 44ch; margin-top: 18px; }
+.pl-setup-note { flex-direction: column; gap: 6px; margin: 0; color: var(--text); font-size: 15px; line-height: 1.4; text-shadow: none; }
+.pl-setup-note p { margin: 0; }
+.pl-setup-why { color: var(--text-muted); font-size: 13px; }
+
+/* the OLED screen: black glass in a frame, and its dots drawn big and sharp */
+.pl-oled-frame { display: grid; place-items: center; padding: 10px; border: 3px solid #0b0b0f; border-radius: 6px; background: #14161c; box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.8), 0 10px 22px rgba(0, 0, 0, 0.35); }
+.pl-oled-canvas { display: block; width: 200px; height: auto; background: #04060a; image-rendering: pixelated; }
+.pl-oled-big .pl-oled-canvas { width: min(380px, 38vw, 44vh); }
+.pl-sim-view .pl-oled-canvas { width: min(190px, 100%); }
+
+/* ---------- the frame around every screen ---------- */
+
+.pl-page { display: flex; flex-direction: column; height: 100vh; background: var(--logon) fixed; color: var(--text); }
+.pl-top { display: flex; align-items: center; gap: 10px 18px; min-height: 44px; padding: 4px 14px; background: var(--glass); border-bottom: 1px solid var(--frame-border); box-shadow: var(--frame-highlight), 0 2px 10px rgba(0, 0, 0, 0.3); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); }
+.pl-mark { width: 30px; height: 30px; }
+.pl-brand { font-size: 15px; font-weight: 600; color: var(--text-on-glass); text-shadow: var(--text-glow); white-space: nowrap; }
+.pl-steps { display: flex; flex: 1; justify-content: center; flex-wrap: wrap; gap: 2px 4px; margin: 0; padding: 0; list-style: none; }
+.pl-step { padding: 3px 10px; border: 1px solid transparent; border-radius: 3px; font-size: 13px; color: #3c4a58; }
+.pl-sep { align-self: center; color: #7a8a99; }
+.pl-step.done { color: var(--text); }
+.pl-step.now { font-weight: 600; color: var(--instruction); border-color: #7aa3c8; background: linear-gradient(180deg, #fbfdff, #e6f1fb 49%, #d4e7f8 50%, #e5f1fc); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.8); }
+.pl-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text); white-space: nowrap; }
+.pl-chip.off { color: var(--bad); }
+.pl-chip.fake { color: var(--warn); }
+.pl-esc { color: #3c4a58; font-size: 12px; white-space: nowrap; }
+.pl-exit { min-width: 80px; min-height: 30px; font-size: 14px; }
+.pl-main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 16px 8px; overflow: auto; }
+
+/* windows: glass title bar, white body */
+.pl-window { margin: auto; width: min(1240px, 100%); animation: pl-rise 0.4s ease-out both; }
+.pl-body { padding: 18px 22px; overflow: auto; }
+.pl-heading { margin: 0 0 8px; color: var(--instruction); font-size: clamp(22px, 2.3vw, 30px); font-weight: 400; }
+.pl-body p { font-size: 16px; line-height: 1.5; margin: 0 0 10px; }
+.pl-body .pl-big { font-size: 17px; max-width: 80ch; }
+.pl-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+.pl-actions .btn { min-width: 130px; min-height: 36px; font-size: 16px; }
+
+/* the kit: the Pi and its Base Hat on the left, the two modules on the right, and the three levels under them */
+.pl-kit { display: grid; grid-template-columns: minmax(0, 1fr) 90px minmax(0, 1fr); align-items: center; gap: 12px; padding: 8px 4px 14px; }
+.pl-stack { display: grid; gap: 0; }
+.pl-modules { display: grid; gap: 18px; }
+.pl-part { margin: 0; display: grid; gap: 4px; justify-items: stretch; }
+.pl-part-box { display: grid; gap: 2px; padding: 12px 16px; border: 2px solid #123e72; border-radius: 6px; color: #fff; background: #1f5fa8; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25); }
+.pl-part-box b { font-size: 20px; }
+.pl-part-box span { font-size: 15px; }
+.pl-pi .pl-part-box { background: #b33b4d; border-color: #6e1c29; padding-top: 22px; padding-bottom: 22px; }
+.pl-hat .pl-part-box { background: #2e7d32; border-color: #1b4d1e; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.pl-sensor .pl-part-box { background: #704988; border-color: #4a2c5c; }
+.pl-screen .pl-part-box { background: #14161c; border-color: #000; }
+.pl-wires { display: grid; align-content: space-around; gap: 40px; height: 100%; color: var(--instruction); font: 700 16px/1 var(--font-code); text-align: center; }
+.pl-wires span { padding: 3px 6px; border-bottom: 3px solid var(--bnts-teal); }
+.pl-found { font-size: 14px; font-weight: 600; color: var(--warn); }
+.pl-found.ok { color: var(--good); }
+.pl-ladder { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 8px; }
+.pl-rung { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--groupbox-border); border-radius: 4px; background: #f7f9fb; font-size: 16px; line-height: 1.4; animation: pl-rise 0.45s ease-out both; }
+.pl-rung b { color: var(--instruction); font-size: 19px; }
+.pl-rung-advanced { border-left: 6px solid #c25e00; }
+.pl-rung-moderate { border-left: 6px solid #704988; }
+.pl-rung-beginner { border-left: 6px solid #2e7d32; }
+
+/* next steps */
+.pl-mores { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 10px; }
+.pl-more { margin: 0; }
+.pl-more legend { font-size: 13px; }
+.pl-more h3 { margin: 2px 0 6px; color: var(--instruction); font-size: 18px; font-weight: 600; }
+.pl-more p { font-size: 15px !important; }
+
+/* ---------- the guide: one text box at the bottom, and little flashing markers ---------- */
+
+.pl-guide { flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px; min-height: 112px; padding: 12px 22px;
+  border-top: 1px solid var(--frame-border); background: linear-gradient(180deg, #fdfeff, #eef5fb); box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.25); }
+.pl-guide:empty { display: none; }
+.pl-guide.pl-guide-new .pl-guide-words { animation: pl-rise 0.35s ease-out both; }
+.pl-guide-count { display: grid; place-items: center; align-content: center; width: 58px; height: 58px; border-radius: 50%; border: 2px solid #19c1ca; color: var(--instruction); background: #fff; }
+.pl-guide-count b { font-size: 24px; line-height: 1; }
+.pl-guide-count span { font-size: 12px; color: var(--text-muted); }
+.pl-guide-title { margin: 0 0 4px; color: var(--instruction); font-size: 21px; font-weight: 600; }
+.pl-guide-text { margin: 0; max-width: 110ch; font-size: 17px; line-height: 1.45; }
+.pl-guide-items { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 16px; }
+.pl-guide-items li { display: flex; align-items: center; gap: 8px; }
+.pl-guide-go { display: grid; justify-items: center; gap: 4px; }
+.pl-guide-go .btn { min-width: 150px; min-height: 42px; font-size: 18px; }
+.pl-guide-tap { color: var(--text-muted); font-size: 13px; }
+
+.pl-marker { position: fixed; z-index: 950; width: 18px; height: 18px; border: 2px solid #fff; border-radius: 50%; background: #19c1ca; pointer-events: none;
+  box-shadow: 0 0 0 0 rgba(25, 193, 202, 0.7), 0 1px 3px rgba(0, 0, 0, 0.4); animation: pl-marker 1.3s ease-out infinite; }
+.pl-marker.numbered { width: 26px; height: 26px; display: grid; place-items: center; color: #fff; font: 700 14px/1 var(--font-ui, sans-serif); background: #704988; }
+.pl-marker.still { position: static; flex: none; animation: none; }
+@keyframes pl-marker { 0% { box-shadow: 0 0 0 0 rgba(25, 193, 202, 0.75), 0 1px 3px rgba(0, 0, 0, 0.4); } 70% { box-shadow: 0 0 0 14px rgba(25, 193, 202, 0), 0 1px 3px rgba(0, 0, 0, 0.4); } 100% { box-shadow: 0 0 0 0 rgba(25, 193, 202, 0), 0 1px 3px rgba(0, 0, 0, 0.4); } }
+.pl-flash { outline: 2px solid #19c1ca; outline-offset: 2px; animation: pl-flash 1.3s ease-in-out infinite; }
+@keyframes pl-flash { 50% { outline-color: rgba(25, 193, 202, 0.25); } }
+
+/* ---------- the programming window ---------- */
+
+.pl-console { flex: 1; min-height: 0; width: min(1560px, 100%); margin: 0 auto; animation: pl-rise 0.4s ease-out both; }
+.pl-toolbar { gap: 4px; }
+.pl-toolbar > .tool { height: 30px; font-size: 14px; }
+.pl-levels { display: inline-flex; align-items: center; gap: 2px; }
+.pl-level-label { margin-right: 4px; color: var(--text-muted); }
+.pl-level, .pl-toolbar .tool { cursor: default; display: inline-flex; align-items: center; gap: 4px; }
+.pl-toolbar .tool.pl-press { border-color: #7aa3c8; background: linear-gradient(180deg, #d9e8f6, #c3dbf1); box-shadow: inset 1px 1px 2px rgba(0, 0, 0, 0.18), 0 0 0 3px rgba(25, 193, 202, 0.6); }
+
+.pl-panes { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(220px, 0.55fr) minmax(0, 2.45fr); gap: 6px; padding: 6px; background: var(--panel); border: 1px solid var(--toolbar-border); border-top: 0; }
+.pl-work { min-height: 0; display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 0.9fr); gap: 6px; }
+.pl-pane { min-height: 0; display: flex; flex-direction: column; overflow: auto; padding: 10px 12px; border: 1px solid var(--panel-border); border-radius: 2px; background: #fff; }
+.pl-pane-title { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 0 0 8px; color: var(--instruction); font-size: 15px; font-weight: 600; }
+.pl-pane-sub { color: var(--text-muted); font-size: 12px; font-weight: 400; }
+.pl-instructions .groupbox { margin: 10px 0 0; }
+.pl-goal p { margin: 4px 0 0; font-size: 15px; line-height: 1.45; }
+.pl-level-now { color: var(--text-muted); font-size: 13px !important; }
+.pl-level-now b { color: var(--instruction); }
+.pl-checklist { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.pl-checklist li { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--text-muted); }
+.pl-checklist li::before { content: ""; flex: none; width: 13px; height: 13px; border: 1px solid #8f8f8f; border-radius: 2px; background: linear-gradient(180deg, #f4f4f4, #fff); }
+.pl-checklist li.ok { color: var(--good); }
+.pl-checklist li.ok::before { content: "✓"; display: grid; place-items: center; color: var(--good); font-size: 12px; font-weight: 700; line-height: 1; }
+.pl-hint-list { margin: 6px 0 0; padding-left: 20px; font-size: 14px; }
+.pl-hint-list:empty { display: none; }
+.pl-hint-list li { padding: 4px 6px; border-radius: 2px; line-height: 1.4; }
+.pl-hint-list li + li { margin-top: 4px; }
+.pl-hint-list li.new { background: #fff7d6; box-shadow: inset 0 0 0 1px #e6cf73; animation: pl-rise 0.35s ease-out both; }
+.pl-locked { display: flex; gap: 8px; align-items: center; margin: 0; color: var(--text-muted); font-size: 14px; }
+
+.pl-code-pane { padding: 0; }
+.pl-code-pane .pl-pane-title { padding: 6px 12px; margin: 0; border-bottom: 1px solid #e2e7ee; background: var(--toolbar); }
+.pl-code-box { flex: 1; overflow: auto; background: var(--editor-bg); }
+.pl-code-box.pl-fade { animation: pl-fade-in 0.35s ease-out; }
+.pl-code { margin: 0; padding: 6px 0; font: clamp(14px, 0.95vw, 17px)/1.8 var(--font-code); color: #1b1b1b; }
+.pl-line { display: flex; align-items: center; min-height: 1.8em; padding-right: 12px; }
+.pl-src { white-space: pre; }
+.pl-ln { flex: none; align-self: stretch; width: 3em; margin-right: 12px; padding-right: 8px; text-align: right; color: var(--editor-gutter-text); background: var(--editor-gutter); user-select: none; }
+.tk-kw { color: #0000c8; }
+.tk-fn { color: #a0522d; }
+.tk-num { color: #098658; }
+.tk-str { color: #a31515; }
+.tk-com { color: #5f7f5f; font-style: italic; }
+
+/* the boxes you type in: big, high contrast, in code's own font. A gap has its own colour; a line is a whole row. */
+.pl-gap { --c: var(--gap-0); --bg: var(--gap-0-bg); box-sizing: content-box; min-width: 3ch; margin: 0 2px; padding: 0 6px; border: 2px solid var(--c); border-radius: 3px; color: var(--c); background: var(--bg);
+  font: 700 1em/1.5 var(--font-code); text-align: left; cursor: text; outline: none; }
+.gap-c1 { --c: var(--gap-1); --bg: var(--gap-1-bg); }
+.gap-c2 { --c: var(--gap-2); --bg: var(--gap-2-bg); }
+.gap-c3 { --c: var(--gap-3); --bg: var(--gap-3-bg); }
+.pl-gap::placeholder { color: var(--c); opacity: 0.55; }
+.pl-gap:focus { background: #fff; box-shadow: 0 0 0 3px rgba(25, 193, 202, 0.55); }
+.pl-gap.pl-line-input { border-style: dashed; }
+.pl-gap.locked:not(.done):not(.wrong) { opacity: 0.6; cursor: default; }
+.pl-gap.done { color: #fff; background: var(--c); border-style: solid; }
+.pl-gap.typing { background: #fff; box-shadow: 0 0 0 3px rgba(25, 193, 202, 0.55); }
+.pl-gap.wrong { color: #fff; background: #c62828; border-color: #8e1b1b; }
+.pl-gap.wrong::placeholder { color: #fff; }
+.pl-line.pl-new { animation: pl-new 2.4s ease-out both; }
+@keyframes pl-new { from { background: #fff3b8; } to { background: transparent; } }
+.pl-line.pl-clue-line { background: #fdecea; }
+.pl-line.pl-clue-line .pl-src { text-decoration: underline wavy #c62828; text-underline-offset: 4px; }
+
+/* the side panel */
+.pl-side { gap: 8px; background: #f7f9fb; }
+.pl-side .groupbox { margin: 0; background: #fff; }
+.pl-clue { align-items: flex-start; gap: 10px; border-color: #e9b46b; background: linear-gradient(180deg, #fffaf1, #fdebd0); font-size: 14px; line-height: 1.45; }
+.pl-clue b { font-size: 15px; }
+.pl-clue p { margin: 4px 0 0; }
+.pl-clue-hint { padding-top: 4px; border-top: 1px solid #ecd2a8; }
+.pl-clue-extra:empty { display: none; }
+.pl-showme { margin-top: 8px; min-height: 30px; font-size: 14px; }
+.pl-helper:not([hidden]) { animation: pl-rise 0.35s ease-out both; }
+.pl-prompt { margin: 0; font-size: 15px; }
+
+/* the simulator */
+.pl-sim-view { display: grid; justify-items: center; gap: 10px; padding: 8px; border: 1px solid #c5d2e0; border-radius: 2px; background: #f2f5f8; }
+.pl-sim-note { margin: 0; color: var(--text-muted); font-size: 13px; }
+.pl-slider-label { display: grid; gap: 4px; justify-items: stretch; width: 100%; font-size: 14px; }
+.pl-slider { width: 100%; height: 28px; cursor: pointer; accent-color: #19c1ca; }
+.pl-readings, .pl-live { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; width: 100%; margin: 0; font-size: 15px; }
+.pl-readings dt, .pl-live dt { color: var(--text-muted); }
+.pl-readings dd, .pl-live dd { margin: 0; font-weight: 600; font-family: var(--font-code); }
+
+/* running it on the Pi, and the test with the real kit */
+.pl-test .note { margin: 0 0 8px; font-size: 15px; }
+.pl-live-screen { display: grid; justify-items: center; gap: 4px; margin: 4px 0 8px; }
+.pl-live-screen .pl-oled-canvas { width: min(190px, 100%); }
+.pl-live-cap { color: var(--text-muted); font-size: 12px; }
+.pl-test-result .note { margin-top: 8px; }
+.pl-worked { border-color: #8fcb7d !important; background: linear-gradient(180deg, #f6fff2, #e2f6d9) !important; color: var(--good); font-weight: 600; }
+
+/* ---------- the 30 second box ---------- */
+
+.pl-idle { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; background: rgba(8, 24, 36, 0.55); }
+.pl-idle-window { width: min(520px, 90vw); }
+.pl-idle-body { display: grid; gap: 16px; justify-items: center; padding: 22px 26px; text-align: center; }
+.pl-idle-text { margin: 0; font-size: 22px; line-height: 1.4; }
+.pl-idle-n { display: inline-block; min-width: 1.2em; color: var(--instruction); font-size: 40px; }
+.pl-idle-keep { min-width: 200px; min-height: 44px; font-size: 20px; }
+
+/* "Look at the screen!": a little hand-drawn arrow in the guide's text box, pointing down at the real screen */
+.pl-guide.pl-guide-pointing { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+.pl-point { display: grid; justify-items: center; gap: 2px; margin-bottom: -6px; pointer-events: none; animation: pl-point-in 0.5s ease-out both; }
+.pl-point-arrow { width: 40px; height: 50px; overflow: visible; animation: pl-point-nudge 1.6s ease-in-out 1s infinite; }
+.pl-point-arrow path { fill: none; stroke: #04bbc1; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 90; stroke-dashoffset: 90; animation: pl-point-draw 0.6s ease-out 0.15s forwards; }
+.pl-point-arrow path + path { animation-delay: 0.7s; animation-duration: 0.3s; }
+.pl-point-words { padding: 3px 10px; border: 1px solid #7fd9de; border-radius: 4px; background: #ffffff; color: #0a6d72; font-size: 15px; font-weight: 700; white-space: nowrap; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15); }
+@keyframes pl-point-in { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@keyframes pl-point-draw { to { stroke-dashoffset: 0; } }
+@keyframes pl-point-nudge { 0%, 100% { transform: none; } 50% { transform: translateY(7px); } }
+@media (prefers-reduced-motion: reduce) {
+  .pl-point, .pl-point-arrow { animation: none; }
+  .pl-point-arrow path { animation: none; stroke-dashoffset: 0; }
+}
+
+/* ---------- smaller screens ---------- */
+
+@media (max-width: 1100px) {
+  .pl-step:not(.now) { display: none; }
+  .pl-sep { display: none; }
+  .pl-mores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pl-panes { grid-template-columns: 1fr; overflow: auto; }
+  .pl-work { grid-template-columns: 1fr; }
+  .pl-console { flex: none; }
+}
+@media (max-width: 800px) {
+  .pl-hero { grid-template-columns: 1fr; text-align: center; justify-items: center; }
+  .pl-guide { grid-template-columns: minmax(0, 1fr); }
+  .pl-guide-count { display: none; }
+  .pl-brand { display: none; }
+}
+
+/* short screens (1280x720): a little tighter */
+@media (max-height: 800px) {
+  .pl-guide { min-height: 96px; padding: 8px 18px; gap: 14px; }
+  .pl-guide-title { font-size: 19px; margin-bottom: 2px; }
+  .pl-guide-text { font-size: 16px; line-height: 1.4; }
+  .pl-guide-items { font-size: 15px; }
+  .pl-code { font-size: 14px; line-height: 1.6; }
+  .pl-line { min-height: 1.6em; }
+  .pl-pane { padding: 8px 10px; }
+  .pl-oled-canvas, .pl-sim-view .pl-oled-canvas, .pl-live-screen .pl-oled-canvas { width: 150px; }
+  .pl-oled-big .pl-oled-canvas { width: min(300px, 38vw, 44vh); }
+  .pl-body { padding: 12px 18px; }
+}
