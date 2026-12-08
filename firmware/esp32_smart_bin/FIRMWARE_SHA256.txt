@@ -1,1 +1,1 @@
-38f3a2eabcf3b330e658988a31a981ede520aef94a8916186593118864c5ec5a  esp32_smart_bin/esp32_smart_bin.ino
+68f4ce8ee43539e3014588457846de4b3c4239ec4561037990ca2e50cea186fe  esp32_smart_bin/esp32_smart_bin.ino

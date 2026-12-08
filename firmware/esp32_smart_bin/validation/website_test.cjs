@@ -17,7 +17,6 @@ const server=http.createServer((req,res)=>{
    const body=Object.fromEntries(new URLSearchParams(data));
    if(req.url==='/api/calibration'){saved=body;res.writeHead(202);return res.end('Calibration requested.');}
    requests.push({method:req.method,header:req.headers['x-bin-control'],...body});
-   if(body.action==='push'){status.closePush=Number(body.degrees);res.writeHead(202);return res.end('Closing push requested; it applies the next time the lid closes.');}
    if(body.action==='direction'){
     if(failDirection){res.writeHead(409);return res.end('Close to HOME before changing direction.');}
     status.reversed=body.reverse==='1';res.writeHead(202);return res.end('Direction change requested.');
@@ -44,7 +43,7 @@ async function run(){
   await page.waitForFunction(()=>document.getElementById('cycleTimer').textContent==='Closing to find HOME before opening');pass('startup displays HOME search without claiming closed');
   await open().click();await page.waitForFunction(()=>document.getElementById('lidResult').textContent.startsWith('Cycle requested;'));
   assert.equal(await page.locator('#state').textContent(),'Finding closed HOME');pass('Open request remains queued behind startup HOME');
-  status={...status,state:'Closed at HOME',note:'Closed at HOME; servo holding closed',lid:0,lidAngle:0,pressed:true,closedConfirmed:true,homed:true,directionEditable:true,servoCmd:37,homeCmd:40};
+  status={...status,state:'Closed at HOME',note:'Closed at HOME',lid:0,lidAngle:0,pressed:true,closedConfirmed:true,homed:true,directionEditable:true,servoCmd:37,homeCmd:40};
   await page.waitForFunction(()=>document.getElementById('lidDegrees').textContent==='0°');
   assert.equal(await page.locator('#handMm').textContent(),'No valid echo');assert.equal(await page.locator('#percent').textContent(),'—');pass('offline model and unknown sensor values');
   const controls=page.locator('fieldset').filter({has:page.locator('legend',{hasText:'Lid control'})});
@@ -58,16 +57,8 @@ async function run(){
   await page.locator('#reverseDirection').check();await page.waitForFunction(()=>document.getElementById('lidResult').textContent==='Direction change requested.');
   assert.deepEqual(requests.at(-1),{method:'POST',header:'1',action:'direction',reverse:'1'});pass('reverse setting uses guarded POST');
   await page.reload();await page.waitForFunction(()=>document.getElementById('reverseDirection').checked);pass('direction restored from device');
-  assert.equal(await page.locator('#closePush').inputValue(),'3');assert.equal(await page.locator('#closePush').isEnabled(),true);
-  assert.equal(await page.locator('#servoCmd').textContent(),'37°');assert.equal(await page.locator('#homeCmd').textContent(),'40°');pass('closing push, servo command and HOME contact are shown');
-  await page.locator('#closePush').fill('7');await page.locator('#closePush').press('Tab');
-  await page.waitForFunction(()=>document.getElementById('lidResult').textContent.startsWith('Closing push requested'));
-  assert.deepEqual(requests.at(-1),{method:'POST',header:'1',action:'push',degrees:'7'});await page.reload();await page.waitForFunction(()=>document.getElementById('closePush').value==='7');pass('closing push uses a guarded POST and is restored from the device');
-  const posts=requests.length;await page.locator('#closePush').fill('20');await page.locator('#closePush').press('Tab');
-  await page.waitForFunction(()=>document.getElementById('lidResult').textContent.startsWith('Closing push must be'));
-  assert.equal(requests.length,posts);await page.waitForFunction(()=>document.getElementById('closePush').value==='7');
-  await page.locator('#closePush').fill('2.5');await page.locator('#closePush').press('Tab');await page.waitForFunction(()=>document.getElementById('closePush').value==='7');assert.equal(requests.length,posts);pass('out-of-range or fractional push is rejected in the page and reverted');
-  status.closePush=3;await page.waitForFunction(()=>document.getElementById('closePush').value==='3');
+  assert.equal(await page.locator('#closePush').count(),0);   // no closing-push setting any more
+  assert.equal(await page.locator('#servoCmd').textContent(),'37°');assert.equal(await page.locator('#homeCmd').textContent(),'40°');pass('servo command and shut angle are shown, and there is no push setting');
 
   await open().click();await waitAngle(45);assert.deepEqual(requests.at(-1),{method:'POST',header:'1',action:'open'});
   assert.equal(await page.locator('#reverseDirection').isEnabled(),false);pass('Open works with no ultrasonic data and requires no homing action');

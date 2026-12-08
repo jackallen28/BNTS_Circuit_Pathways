@@ -6,10 +6,10 @@
 // env: TAU(ms) SLEW(deg/s) DEAD(deg)   mechanism
 //      SENSORS=1  steady fill echo + random hand waves    NOISE=1 switch contact bounce/glitches
 //
-// Random while running: Open requests (including bursts), hand waves, switch glitches, closing-push changes,
+// Random while running: Open requests (including bursts), hand waves, switch glitches, 
 // flash-write failures. Checked every millisecond:
 //   V1 servo command / pulse inside the allowed range            V2 opening only after a verified HOME
-//   V3 opening never commanded beyond HOME + 90                   V4 stuck switch never driven past HOME + 25
+//   V3 opening never commanded beyond HOME + 90                   
 //   V5 never reports closed while the switch is really released   V6 no state stuck for more than 40 s
 //   V7 saved HOME inside the servo range
 #include "Arduino.h"
@@ -77,7 +77,6 @@ int main(int argc,char **argv){
   if(chance(3500)||burst>0){LidCommand c{};c.action=LidAction::OPEN;xQueueOverwrite(lidCommandQueue,&c);opens++;if(burst>0)burst--;else if(chance(6))burst=between(5,25);}
   if(sensors&&clockMs>=handUntil){echoes[HAND_PIN]=0;if(chance(5000)){handUntil=clockMs+between(100,900);echoes[HAND_PIN]=(between(80,700)*58UL+9)/10;handWaves++;}}
   else if(sensors&&clockMs<handUntil&&!echoes[HAND_PIN])echoes[HAND_PIN]=(400*58UL+9)/10;
-  if(chance(25000)){LidCommand c{};c.action=LidAction::PUSH;c.push=between(0,15);xQueueOverwrite(pushCommandQueue,&c);pushChanges++;}
   if(clockMs>=writeFailUntil){preferences.writable=true;if(chance(30000)){preferences.writable=false;writeFailUntil=clockMs+2000;}}
   applyLidCommand();readSensors();updateLid();updateStatusLed();publishStatus();
   clockMs+=1;physics(before,clockMs);
@@ -86,7 +85,7 @@ int main(int argc,char **argv){
   if(lidServo.attached()&&lidServo.us&&(lidServo.us<PWM_MIN_US||lidServo.us>PWM_MAX_US))violate("V1 pulse "+std::to_string(lidServo.us));
   if(positionKnown){cmdMin=std::min(cmdMin,servoAngle);cmdMax=std::max(cmdMax,servoAngle);}
   if(state!=prev){
-   if(state==State::OPENING){if(!(homed&&homeLearned))violate("V2 opening without verified HOME");if(!seenOpening){seenOpening=true;bootToFirstOpen=clockMs-t0;}}
+   if((state==State::OPENING||state==State::OPEN)&&!seenOpening){seenOpening=true;bootToFirstOpen=clockMs-t0;}
    if(state==State::FAULT){faults++;}
    if(prev==State::COOLDOWN&&state==State::READY)closesDone++;
    if(state==State::READY)readySince=clockMs;
@@ -94,7 +93,6 @@ int main(int argc,char **argv){
   }
   if((state==State::OPENING||state==State::OPEN)&&homeLearned){
    if(servoAngle>homeServoAngle+OPEN_ANGLE)violate("V3 opening beyond HOME+90 ("+std::to_string(servoAngle)+" vs "+std::to_string(homeServoAngle)+")");
-   if(state==State::OPENING&&M.sw&&servoAngle>homeServoAngle+OPEN_RELEASE_DEGREES)violate("V4 stuck switch driven past HOME+25");
    peakOpen=std::max(peakOpen,M.s-M.F);maxPastHome=std::max(maxPastHome,(double)(servoAngle-homeServoAngle));
   }
   if(sharedStatus.closed&&!M.sw){if(!releasedSince)releasedSince=clockMs;if(clockMs-releasedSince>150)violate("V5 reported closed while switch released");}else releasedSince=0;

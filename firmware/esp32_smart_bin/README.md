@@ -1,51 +1,35 @@
-# Smart Bin (ESP32-C3) — homing fix
+# Smart Bin (ESP32-C3) — lid logic ported from the working Uno sketch
 
 ESP32-C3 Mini / Waveshare ESP32-C3-Zero, SG90 positional servo, HOME limit switch.
-The bin runs on its own: on **every power-up** it closes until the HOME button is
-pressed, confirms it, opens about 90° from there, waits five seconds, then closes
-back **until the button is pressed again — however far that is, even below the
-original HOME**. Then it holds the lid down. Open from the website at any time.
+The lid works exactly like `firmware/smartbin_showcase/smartbin_showcase.ino` (the Arduino Uno bin that is known to
+work): a hand, or the **Open** button, opens it; it closes 5 seconds later and **keeps turning until the HOME switch
+is pressed, however far that is (even below 0°)**; then the servo lets go.
 
-> **Hardware status: not yet tested on a real bin.** Everything below was checked
-> in software (controller tests, browser tests, a physical-mechanism simulation,
-> an ESP32-C3 build and image verification). See `VALIDATION.md` for what that does
-> and does not prove.
+> **Hardware status: not yet tested on a real bin.** Everything below was checked in software (controller tests,
+> browser tests, a physical-mechanism simulation, an ESP32-C3 build and image verification). See `VALIDATION.md`.
 
-## What was wrong, and what this revision changes
+## Pins (unchanged)
 
-Found by reading the previous firm-close firmware and running it through a
-simulation of a servo + limit switch (`validation/physical_sim.cpp`):
+| Part | ESP32-C3 pin | Notes |
+| --- | --- | --- |
+| SG90 servo signal | GPIO5 | 50 Hz, 500–2500 µs |
+| HOME limit switch | GPIO0 | HIGH when pressed (COM to 3V3, NO to GPIO0, internal pulldown) |
+| Status LED | GPIO4 | active HIGH |
+| Inside ultrasonic (fill level), optional | GPIO6 | single SIG line |
+| Hand ultrasonic, optional | GPIO7 | single SIG line |
 
-1. **A false "HOME did not release" fault when the lid starts to open.** Opening
-   allowed only 5° of travel past the button, then waited 400 ms and gave up.
-   Servo lag, switch hysteresis and the servo's dead band routinely add up to
-   more than that, so a healthy lid was reported as a wrong-direction fault. A
-   fault **detaches the servo** (the lid goes limp) and the next Open repeats the
-   same thing. In the simulation 86% of random mechanisms hit it. Now the button
-   gets **25°** and 600 ms to let go. A button that never releases is still a fault,
-   and the servo is never driven further than HOME + 25°.
-2. **The servo was running at about 1.9° per step.** ESP32Servo's default 10-bit
-   PWM on the C3 has 19.5 µs steps, so neighbouring degrees collapsed into one
-   pulse (32 distinct pulses in 60°) and the "3° push" was really 1.9° one close
-   and 3.8° the next. PWM is now 14-bit (1.2 µs, 0.12°). The firmware confirms a
-   real 50 Hz output after attaching and falls back to 12 then 10 bits if the chip
-   refuses 14, so this cannot leave the servo silent.
-3. **Closing could not go "negative".** Commands were clamped to 0–180°. If the
-   button only closes at the very end of the servo's travel there was no room to
-   go past it (or to push below it), so it faulted or stopped just above the
-   button. Commands now run **−4° to 189°** (500–2500 µs, the full pulse range).
-4. **The closing push was a fixed guess.** The firm-close revision pushed a fixed 3°
-   below the contact point. How far the lid must go below the point where the
-   button first closes depends on your switch and lid, so it is now one number on
-   the page, **Extra closing push (degrees)**, saved on the board (0–15, factory 3).
-5. **Nothing on the page said what the servo was doing.** The page and USB serial
-   now show the servo command, the learned HOME contact command and the PWM
-   resolution, so a photo of the page is enough to diagnose a problem.
+## What changed in this revision
 
-Kept as they were: wiring, polarity, the single Open button, Reverse checkbox,
-no manual/Resume modes, sensors optional, five-second timer, saved HOME is a
-contact reference only (the push is never added to it, so nothing drifts),
-fill calibration 203/9 mm, red/black model, Wi-Fi name and password.
+The earlier ESP32 firmware had a long chain of steps (find HOME, settle, seat, confirm, push, cool down) and did not
+match the Uno sketch that works. It was replaced by a port of the Uno logic. Differences from the Uno are only where the
+ESP32 needs them:
+
+* angles go a little below 0 and above 180 (−4° to 189°, 500–2500 µs) so a switch at the very end of the travel can be reached;
+* the learned shut angle is saved in flash (the Uno forgets it at power-off), so the first open after a restart goes to
+  the right place; on a new board it starts from 0 (or 180 with Reverse), as the Uno does;
+* a switch glitch right at start-up cannot teach a wrong angle (the lid must be seen letting go first);
+* at the end of the travel it waits 0.6 s for the servo to arrive before it gives up (HOME fault);
+* the **closing push** setting and the old "seating" steps are gone (the Uno has none: the servo just lets go).
 
 ## Flash it (Mac, no Arduino IDE)
 
@@ -60,67 +44,44 @@ first, so no old saved settings from earlier firmware can interfere.
 Reset or replug afterwards, join **Bin-Monitor** (password **BinMonitor123**), and
 open **http://192.168.4.1/**. Reload the page after updating.
 
-## Setting the closing push (the "really closed" amount)
+## If it does not behave
 
-After a close, look at the lid:
+The page's **Servo command** and **HOME contact at** rows show the numbers (servo command shows "—" while the servo has let go).
 
-* Sitting a little **above** the base, or lifting a few degrees when you power on →
-  raise **Extra closing push** by 1–2 on the page and press **Open lid**. The new
-  value is used the next time the lid closes (five seconds later).
-* Flat, with the button pressed → leave it.
-* Buzzing, warm servo, or the lid flexing → lower it. Use the smallest value that
-  closes flat; a servo pushing hard on a stop draws a lot of current.
-
-The page's **Servo command** and **HOME contact at** rows show the numbers. If the
-servo command sits at **−4** when closed, the lid needs more travel than the servo
-has: move the horn one spline toward the open side and re-check.
-
-## HOME and movement
-
-- Closed means the GPIO0 button is HIGH/pressed. A stored angle alone never marks
-  the lid closed.
-- Every boot verifies the button. If it is released the lid closes until it
-  presses, using the whole servo range down to −4° (or up to 189° when Reverse is
-  ticked). If the button is never reached the controller reports a fault; it never
-  guesses closed.
-- On contact the reference is captured, the lid is pushed the closing push further,
-  and the button must stay pressed for 300 ms. Only the contact reference is saved.
-- Opening goes 90° from the contact reference (limited to the servo range). The
-  button must release within 25° of travel.
-- After five seconds open it closes at nominal 1° per 10 ms until the button
-  presses. A brief bounce holds the command; a release lasting 50 ms resumes closing.
-- PWM stays attached while closed so the lid is held down.
-- Reverse changes the direction and is editable when closed or after a stopped-motor fault.
+* Lid opens the wrong way, or "Motor stopped" the first time → tick (or untick) **Reverse** and press **Open**.
+* Lid does not reach the switch, servo command sits at **−4** or **189** → the horn is too far round: move it one spline.
+* Lid shuts at a high servo angle (above about 60°) and the very first Open faults → untick/tick Reverse is not the fix; move the horn so closed is a small angle, as on the Uno bin.
 
 ### How the lid works (the whole sequence)
 
-1. **Power-up.** The servo is told its last known closed angle (90° on a new board). It waits 0.6 s to get there.
-2. **Find closed.** If the HOME button is pressed it stands still. If not, it creeps toward closed one degree
-   every 10 ms until the button is pressed, and stops the moment it is. The angle at that press is the
-   **reference (zero)**. It is allowed to go below 0° (or above 180° with Reverse) if the button needs it.
-3. **Open** = reference + 90° away from closed. **Wait 5 s. Close** = creep back until the button is pressed again;
-   the reference is re-learned from that press. A hand/Open request can restart the 5 s timer.
-4. Pins are unchanged: servo GPIO5, HOME button GPIO0 (HIGH = pressed), LED GPIO4, ultrasonics GPIO6/GPIO7 (optional).
-5. The only controls are **Open** and **Reverse** (plus the small closing-push number, factory 3°, 0 to disable).
-   If the lid moves the wrong way, tick/untick Reverse once; there is no other calibration.
+1. **Power-up with the switch pressed:** the lid is already shut. The servo is left alone (not even switched on).
+   **Power-up with the switch not pressed:** the lid is open. The servo goes to the saved shut angle + 70° and then closes it (step 4).
+2. **Open** (a hand closer than 15 cm seen twice in a row, or the Open button): the servo turns **70° away from the
+   shut angle**, 3° every 10 ms (the Uno sketch's `OPEN_DEGREES`; one number in the code).
+3. It stays open while a hand is there, and **closes 5 seconds after it is open (or after the hand goes)**.
+4. **Closing:** it turns back 3° every 10 ms and keeps going until the switch is seen **pressed twice in a row**.
+   That angle is saved as the new shut angle. A switch that was already pressed when the lid opened must let go first.
+   A hand while it is closing opens it again.
+5. Once shut it holds for 0.3 s, then **lets go** (no buzzing).
+6. If it reaches the end of the travel with no press, it stops (**Motor stopped**); **Open** tries again.
 
-A three-wire SG90 cannot report its shaft angle, so the first power-up after a full flash commands 90° before searching,
-which can move an already-closed lid once. Later boots reuse the saved reference and do not lift. Displayed angles are
-commanded travel, not measured lid angle.
+The only controls are **Open** and **Reverse** (tick it if the lid opens the wrong way; it is only changeable while shut or
+after a stopped-motor fault, and it forgets the learned angle). There is no other calibration.
+
+A three-wire SG90 cannot report its shaft angle, so the first open after a power-up commands the servo straight to its open
+angle, as on the Uno. The design assumes the shut angle is below about 60° (the Uno's own assumption); a bin whose lid
+shuts at a high servo angle may fault on its very first open.
 
 ## Sensors, LED and website
 
 No sensor echoes means unknown readings; missing sensors do not block the timer or
-closing. A fresh valid hand within 300 mm pauses startup homing, holds the lid open,
-or reopens during an ordinary timed close, and rearms only after a clear reading above
-350 mm for 500 ms. The green LED on **GPIO4** is off when HOME is pressed, solid while
-opening/open, flashing while homing/closing or closing is due. Fill calibration is
+closing. A hand closer than 150 mm (seen twice in a row) opens the lid, keeps it open, or reopens it while it is closing. The green LED on **GPIO4** is off when HOME is pressed, solid while
+opening/open, flashing while closing or closing is due. Fill calibration is
 **203 mm empty / 9 mm full**.
 
-`POST /api/lid` (header `X-Bin-Control: 1`): `action=open`, `action=direction&reverse=0|1`,
-`action=push&degrees=0..15`. `GET /api/status` adds `servoCmd`, `homeCmd`, `closePush`.
-Saved settings live in NVS namespace `bnts-bin`: `cal`, `homeDir`, `homePWM` (contact
-reference), and the new `closePush`.
+`POST /api/lid` (header `X-Bin-Control: 1`): `action=open`, `action=direction&reverse=0|1`.
+`GET /api/status` includes `servoCmd` and `homeCmd`. Saved settings live in NVS namespace `bnts-bin`: `cal`, `homeDir`,
+`homePWM` (the learned shut angle).
 
 ## Wiring
 

@@ -1,10 +1,10 @@
 sketch: esp32_smart_bin/esp32_smart_bin.ino
 40 mechanisms x 30 power cycles = 1200 boots, 9.7 h simulated
-  25878 Open requests (with bursts), 2285 hand waves, 1002 push changes, switch glitches + flash-write failures throughout
-  2960 complete closes
+  25510 Open requests (with bursts), 2388 hand waves, switch glitches + flash-write failures throughout
+  2099 complete closes
   safety violations : 0  (mechanisms affected: 0)
   motor-stopped faults: 0 in 0 mechanisms
-  servo command range used: -4 .. 150   (allowed -4 .. 189)
-  saved HOME spread within a mechanism (max-min over all boots): 13 deg
-  boots that took >8 s to reach the first opening: 0
-  worst 'lid above flat when closed': 10.4 deg
+  servo command range used: -4 .. 126   (allowed -4 .. 189)
+  saved HOME spread within a mechanism (max-min over all boots): 56 deg
+  boots that took >8 s to reach the first opening: 114
+  worst 'lid above flat when closed': 6.3 deg

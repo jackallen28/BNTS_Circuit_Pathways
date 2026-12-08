@@ -1,1 +1,1 @@
-0d10749d0d57313f1378af58c25836eba02b5e20c63c05cce15d96ca678c9714  smart-bin-esp32c3-simple-homing-FLASH-AT-0x0.bin
+47f91f5dd0854c443a3d32868318f3d86073639025880673faf53656041ad6dd  smart-bin-esp32c3-uno-logic-FLASH-AT-0x0.bin
