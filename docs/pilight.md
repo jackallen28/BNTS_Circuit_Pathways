@@ -133,3 +133,13 @@ I2C switches on. It needs the internet once for Pi Link's Python libraries. Unte
 `bash tools/build-light-monitor-app.sh` makes `dist/Install-Light-Monitor.sh`: the program and installer in a single file.
 Copy it to the Pi, double-click it and choose "Execute in Terminal Emulator" (or `bash ~/Downloads/Install-Light-Monitor.sh`).
 It asks for the Pi's password once, installs, and tells you to restart. Tested with a PC build in a folder, not on a real Pi.
+
+### Over SSH, from GitHub (version 3.2.0 and later)
+
+Once a release that includes the Light Monitor is published (bumping `VERSION` on `main` does it), a Pi installs it with one line:
+
+```
+ssh -t pi@raspberrypi.local "curl -fsSL https://raw.githubusercontent.com/jackallen28/BNTS_Circuit_Pathways/main/tools/update.sh | sudo CP_EDITION=pilight CP_TOOLS=no CP_AUTOSTART=no bash"
+```
+
+Restart the Pi once (I2C), then `sudo circuitpathways update` keeps it current. Untested on a real Pi.
