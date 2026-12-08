@@ -10,13 +10,18 @@ hand) and the **lid servo**, and a **Grove OLED screen** (0.96", I2C) on the shi
 ## What a visitor sees
 
 1. **The screensaver.** *Robotics and Automation: Smart Devices*, *Ultrasonic Smart Bin Project*, and a line inviting the visitor to test the
-   model bin or press **Begin**. The bin, drawn from its CAD model, builds itself every few seconds. The real bin runs its **demo**: a hand over
+   model bin or press **Begin**. *Touch anywhere to begin* (*Click anywhere ...* with a mouse) bounces under Begin now and then, and a
+   tap anywhere on the screen (except the laptop app's buttons) begins too. The bin, drawn from its CAD model, builds itself every few seconds. The real bin runs its **demo**: a hand over
    the sensor opens the lid, which closes 5 seconds after the hand goes (it moves smoothly: a brisk open, a gentle close). The bin does this
    on its own as soon as it has power, with no computer plugged in. The OLED screen says *Smart bin / Wave at the bin!*, and *Thank
    you!* while the lid is open. The page says so too while the lid is open.
 After **Begin** it is **slides**: one click (or tap) anywhere moves on, and the visitor never types anything. One text box at the
 bottom says what is happening, in a few plain sentences, and little flashing markers point at the parts it is about. Nothing moves on by
-itself: the visitor reads at their own pace. A click while code is still typing itself finishes the typing (it doesn't skip the slide).
+itself: the visitor reads at their own pace. When the words to read move somewhere new (from the screensaver to the text box, to a
+panel on the right such as a clue or *Here's what happens*, or to the arrow to the OLED screen, then back to the text box), they bounce
+three times to catch the eye (not with *reduce motion* turned on). On a touch screen the buttons are bigger, and the text box says *or
+tap anywhere*. With no bin, *Here's what happens* plays on the simulator's drawing (the board, the OLED screen, the sensor and the servo)
+as well as the values. A click while code is still typing itself finishes the typing (it doesn't skip the slide).
 
 2. **Build** (3 slides). The bin builds itself, as students assemble it: the base (dark purple), then the two sides (light blue) slide
    in along their own faces, from in front of the bin back into place, then the front and back panels drop down, each with the cardboard in its openings (light purple), then the lid (dark purple)

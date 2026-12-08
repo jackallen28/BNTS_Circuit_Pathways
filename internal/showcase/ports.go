@@ -49,3 +49,69 @@ func rankCOMPorts(ports []comPort) []string {
 	}
 	return out
 }
+
+// USBDevice is a USB serial device the computer can see: an Arduino, or a clone's USB chip (CH340, FTDI or CP210x).
+// Windows only (elsewhere, USBDevices is empty). It shows the teacher which port is which, and spots a board plugged
+// in without its driver (a CH340 clone on a new laptop, often): it then has no COM port at all.
+type USBDevice struct {
+	Name     string `json:"name"`           // what Windows calls it ("USB-SERIAL CH340 (COM5)")
+	Port     string `json:"port,omitempty"` // "COM5"; "" when it has none
+	Chip     string `json:"chip"`           // arduino, ch340, ftdi, cp210x or seeed
+	NoDriver bool   `json:"no_driver,omitempty"`
+}
+
+// USBDevices lists the USB serial devices plugged in now (Windows).
+func USBDevices() []USBDevice { return usbDevices() }
+
+// usbChips: the USB vendor IDs of the boards (and USB chips) a bin's Arduino could be.
+var usbChips = map[string]string{"2341": "arduino", "2A03": "arduino", "1A86": "ch340", "0403": "ftdi", "10C4": "cp210x", "2886": "seeed"}
+
+// chipOf reads a device's hardware IDs ("USB\VID_1A86&PID_7523&REV_0264", ...): which chip it is, or "".
+func chipOf(hardwareIDs []string) string {
+	for _, id := range hardwareIDs {
+		up := strings.ToUpper(id)
+		if i := strings.Index(up, "VID_"); i >= 0 && len(up) >= i+8 {
+			if chip, ok := usbChips[up[i+4:i+8]]; ok {
+				return chip
+			}
+		}
+	}
+	return ""
+}
+
+// portIn finds "COM5" in a name such as "USB-SERIAL CH340 (COM5)".
+func portIn(name string) string {
+	i := strings.LastIndex(strings.ToUpper(name), "(COM")
+	if i < 0 {
+		return ""
+	}
+	j := strings.Index(name[i:], ")")
+	if j < 0 {
+		return ""
+	}
+	p := strings.ToUpper(name[i+1 : i+j])
+	if _, err := strconv.Atoi(p[3:]); err != nil {
+		return ""
+	}
+	return p
+}
+
+// mergePorts puts the ports of the boards it can see first, then the rest (and adds a board's port the registry's
+// list missed).
+func mergePorts(ranked []string, devices []USBDevice) []string {
+	out := []string{}
+	seen := map[string]bool{}
+	for _, d := range devices {
+		if d.Port != "" && !seen[d.Port] {
+			seen[d.Port] = true
+			out = append(out, d.Port)
+		}
+	}
+	for _, p := range ranked {
+		if !seen[p] {
+			seen[p] = true
+			out = append(out, p)
+		}
+	}
+	return out
+}

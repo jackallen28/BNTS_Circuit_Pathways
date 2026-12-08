@@ -15,3 +15,5 @@ func OpenBoot(path string, baud int) (BootPort, error) {
 }
 
 func findPorts() []string { return nil }
+
+func usbDevices() []USBDevice { return nil }

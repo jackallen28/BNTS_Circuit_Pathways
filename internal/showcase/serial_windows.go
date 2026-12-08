@@ -224,5 +224,99 @@ func findPorts() []string {
 		}
 		ports = append(ports, comPort{device: syscall.UTF16ToString(name[:nameLen]), name: syscall.UTF16ToString(data)})
 	}
-	return rankCOMPorts(ports)
+	return mergePorts(rankCOMPorts(ports), usbDevices())
+}
+
+var (
+	setupapi                     = syscall.NewLazyDLL("setupapi.dll")
+	procSetupDiGetClassDevsW     = setupapi.NewProc("SetupDiGetClassDevsW")
+	procSetupDiEnumDeviceInfo    = setupapi.NewProc("SetupDiEnumDeviceInfo")
+	procSetupDiGetDeviceRegProp  = setupapi.NewProc("SetupDiGetDeviceRegistryPropertyW")
+	procSetupDiDestroyDeviceInfo = setupapi.NewProc("SetupDiDestroyDeviceInfoList")
+	cfgmgr32                     = syscall.NewLazyDLL("cfgmgr32.dll")
+	procCMGetDevNodeStatus       = cfgmgr32.NewProc("CM_Get_DevNode_Status")
+)
+
+// spDevinfoData is Windows' SP_DEVINFO_DATA.
+type spDevinfoData struct {
+	cbSize    uint32
+	classGUID [16]byte
+	devInst   uint32
+	reserved  uintptr
+}
+
+const (
+	digcfPresent     = 0x2
+	digcfAllClasses  = 0x4
+	spdrpDeviceDesc  = 0x0
+	spdrpHardwareID  = 0x1
+	spdrpFriendly    = 0xC
+	dnHasProblem     = 0x400
+	invalidHandleVal = ^uintptr(0)
+)
+
+// usbDevices asks Windows (SetupAPI) for the USB devices plugged in now, and keeps the ones that could be the bin's
+// Arduino, with their COM port, or a note that Windows has no driver for them.
+func usbDevices() (out []USBDevice) {
+	defer func() {
+		if recover() != nil { // (setupapi.dll missing, say: just no list)
+			out = nil
+		}
+	}()
+	enum, _ := syscall.UTF16PtrFromString("USB")
+	set, _, _ := procSetupDiGetClassDevsW.Call(0, uintptr(unsafe.Pointer(enum)), 0, digcfPresent|digcfAllClasses)
+	if set == invalidHandleVal || set == 0 {
+		return nil
+	}
+	defer procSetupDiDestroyDeviceInfo.Call(set)
+	for i := uintptr(0); i < 512; i++ {
+		var d spDevinfoData
+		d.cbSize = uint32(unsafe.Sizeof(d))
+		if ok, _, _ := procSetupDiEnumDeviceInfo.Call(set, i, uintptr(unsafe.Pointer(&d))); ok == 0 {
+			break
+		}
+		chip := chipOf(regStrings(set, &d, spdrpHardwareID))
+		if chip == "" {
+			continue
+		}
+		name := firstOf(regStrings(set, &d, spdrpFriendly))
+		if name == "" {
+			name = firstOf(regStrings(set, &d, spdrpDeviceDesc))
+		}
+		var status, problem uint32
+		r, _, _ := procCMGetDevNodeStatus.Call(uintptr(unsafe.Pointer(&status)), uintptr(unsafe.Pointer(&problem)), uintptr(d.devInst), 0)
+		port := portIn(name)
+		out = append(out, USBDevice{Name: name, Port: port, Chip: chip, NoDriver: port == "" && r == 0 && status&dnHasProblem != 0})
+	}
+	return out
+}
+
+// regStrings reads one of a device's text properties (a list, for hardware IDs).
+func regStrings(set uintptr, d *spDevinfoData, prop uint32) []string {
+	buf := make([]uint16, 1024)
+	var typ, need uint32
+	ok, _, _ := procSetupDiGetDeviceRegProp.Call(set, uintptr(unsafe.Pointer(d)), uintptr(prop), uintptr(unsafe.Pointer(&typ)),
+		uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)*2), uintptr(unsafe.Pointer(&need)))
+	if ok == 0 {
+		return nil
+	}
+	var out []string
+	start := 0
+	for i, c := range buf {
+		if c == 0 {
+			if i == start {
+				break
+			}
+			out = append(out, syscall.UTF16ToString(buf[start:i]))
+			start = i + 1
+		}
+	}
+	return out
+}
+
+func firstOf(s []string) string {
+	if len(s) == 0 {
+		return ""
+	}
+	return s[0]
 }

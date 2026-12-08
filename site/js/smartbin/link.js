@@ -88,12 +88,14 @@ async function post(path, payload = {}) {
 export const flashBin = (port = "") => post("/api/showcase/flash", port ? { port } : {});
 
 /** The Windows app: the ports an Arduino could be on, the likeliest first ([] if none, or it can't tell). */
+/** The laptop app: the COM ports, and the USB boards Windows can see ({name, port, chip, no_driver}). */
 export async function binPorts() {
   try {
     const res = await fetch("/api/showcase/ports", { credentials: "omit" });
-    return res.ok ? ((await res.json()).ports || []) : [];
+    const j = res.ok ? await res.json() : {};
+    return { ports: j.ports || [], devices: j.devices || [] };
   } catch {
-    return [];
+    return { ports: [], devices: [] };
   }
 }
 

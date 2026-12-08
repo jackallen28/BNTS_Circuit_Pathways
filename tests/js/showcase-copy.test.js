@@ -38,6 +38,7 @@ test("the ids the slides build from parts are all there", () => {
     for (let n = 1; n <= 3; n++) need.push(`${p}.check.${n}`);
   }
   for (const k of ["build", "hello", "bin", "more"]) need.push(`bar.step.${k}`);
+  for (const chip of ["arduino", "ch340", "ftdi", "cp210x", "seeed"]) need.push(`connect.driver.${chip}`); // (the Go list: usbChips)
   need.push("saver.setup.oldProgram", "saver.setup.noProgram", "hello.arrow", "hello.test.missing");
   for (const k of ["open", "closed"]) need.push(`build.${k}.name`, `build.${k}.in`, `build.${k}.in.sub`);
   for (const k of ["mb", "ar", "esp", "pi"]) need.push(`more.${k}.board`, `more.${k}.title`, `more.${k}.text`);

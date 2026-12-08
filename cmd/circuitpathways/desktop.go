@@ -107,6 +107,9 @@ func desktopCommand(args []string) error {
 		// the pretend bin: a pretend Arduino on COM3, and putting the program on it only pretends (to try the screens)
 		o.desktop.Flash = d.pretendFlash
 		o.desktop.Ports = func() []string { return []string{"COM3"} }
+		o.desktop.Devices = func() []showcase.USBDevice {
+			return []showcase.USBDevice{{Name: "Arduino Uno (COM3)", Port: "COM3", Chip: "arduino"}, {Name: "USB2.0-Serial", Chip: "ch340", NoDriver: true}}
+		}
 	}
 	a, err := prepare(ctx, log, &o)
 	if err != nil {

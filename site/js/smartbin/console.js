@@ -15,7 +15,7 @@
 // Every word is in copy.json; the programs are here.
 
 import { h, icon, fill } from "/arduinopath/js/dom.js";
-import { frame, codeView, slides, sleep } from "./ui.js";
+import { frame, codeView, slides, sleep, attention } from "./ui.js";
 import { setMode, onBin, binReady } from "./link.js";
 import { t } from "./copy.js";
 
@@ -36,7 +36,7 @@ const HELLO_SHOWN = "Hello\nworld!"; // what the screen shows: size 2 letters ar
 
 const BIN_CODE = {
   advanced: "// Goal: when a hand is closer than 15 cm, open the lid,\n// wait 5 seconds, then close it.\n\nvoid setup() {\n\n}\n\nvoid loop() {\n\n}\n",
-  moderate: "// 1. use the Servo library\n@include\nconst int RANGER_PIN = 7;   // sensor: port D7\nconst int SERVO_PIN = 5;    // lid servo: port D5\n// 2. make a servo called lid\n@object\nlong readCm(int pin) { ... }   // given: measures cm\n\nvoid setup() {\n  // 3. attach the servo, then close the lid (90)\n@setup\n}\n\nvoid loop() {\n  // 4. measure the distance\n  // 5. under 15 cm? open (0), wait 3 s, close (90)\n@loop\n}\n",
+  moderate: "// 1. use the Servo library\n@include\nconst int RANGER_PIN = 7;   // sensor: port D7\nconst int SERVO_PIN = 5;    // lid servo: port D5\n// 2. make a servo called lid\n@object\nlong readCm(int pin) { ... }   // given: measures cm\n\nvoid setup() {\n  // 3. attach the servo, then close the lid (90)\n@setup\n}\n\nvoid loop() {\n  // 4. measure the distance\n  // 5. under 15 cm? open (0), wait 5 s, close (90)\n@loop\n}\n",
 };
 
 // ------------------------------------------------------------------ the window
@@ -98,6 +98,7 @@ function helper(ui, legend, ...body) {
   fill(ui.helper, h("legend", { text: legend }), ...body);
   ui.helper.hidden = false;
   ui.sim.hidden = true;
+  attention(ui.helper);
   return ui.helper;
 }
 
@@ -229,12 +230,32 @@ function testPanel(ui, id, worked) {
     : [["dist", t("bin.live.distance"), "–"], ["lid", t("bin.live.lid"), t("live.closed")]];
   const vals = Object.fromEntries(cells.map(([k, , v]) => [k, h("span", { class: "sb-live-val", id: `live-${k}`, text: v })]));
   const result = h("div", { class: "sb-test-result", role: "status" });
+  // with no bin, the simulator's drawing plays it too (the board and its parts), so there's still something to watch
+  let picture = null, screen = null, ranger = null, servo = null;
+  if (!real) {
+    if (id === "hello") {
+      screen = oledScreen("test-oled");
+      picture = simShell(h("figure", { class: "grove-mod sim-oled-mod" },
+        h("div", { class: "grove-board oled-board" }, screen.el), h("figcaption", { text: t("hello.sim.oled") })));
+    } else {
+      ranger = grove("hc-sr04", t("bin.sim.ranger"), "sim-ranger-mod");
+      servo = grove("servo", t("bin.sim.servo"), "sim-servo-mod");
+      picture = simShell(ranger, servo);
+    }
+    picture.classList.add("sb-test-picture");
+  }
   const box = helper(ui, t(real ? "test.title" : "test.titleSim"),
     h("div", { class: "note info sb-test-prompt" }, icon("about"), h("span", { text: t(real ? `${id}.test.prompt` : `${id}.test.promptSim`) })),
+    picture,
     h("dl", { class: "sb-live" }, cells.flatMap(([k, name]) => [h("dt", { text: name }), h("dd", {}, vals[k])])),
     result);
   box.classList.add("sb-test");
-  const set = (k, text, lit) => { if (vals[k]) { vals[k].textContent = text; vals[k].classList.toggle("lit", lit); } };
+  const set = (k, text, lit) => {
+    if (vals[k]) { vals[k].textContent = text.replace("\n", " "); vals[k].classList.toggle("lit", lit); }
+    if (k === "screen" && screen) screen.words.textContent = text;
+    if (k === "dist" && ranger) ranger.classList.toggle("on", lit);
+    if (k === "lid" && servo) servo.classList.toggle("on", lit);
+  };
   let done = false;
   const stop = onBin((e) => {
     if (!box.isConnected) return stop();
@@ -256,7 +277,7 @@ function testPanel(ui, id, worked) {
       const here = () => box.isConnected && !done;
       if (id === "hello") {
         await sleep(400);
-        for (let n = 1; n <= HELLO_SHOWN.length && here(); n++) { set("screen", HELLO_SHOWN.slice(0, n).replace("\n", " "), true); await sleep(140); }
+        for (let n = 1; n <= HELLO_SHOWN.length && here(); n++) { set("screen", HELLO_SHOWN.slice(0, n), true); await sleep(140); }
       } else {
         await sleep(600);
         if (here()) { set("dist", "52 cm", false); await sleep(900); }
@@ -294,6 +315,7 @@ function pointAtBin(page) {
   const guide = page.querySelector("#guide");
   guide.insertBefore(el, guide.querySelector(".sb-guide-go"));
   guide.classList.add("sb-guide-pointing");
+  attention(el);
   return el;
 }
 

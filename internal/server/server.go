@@ -72,6 +72,8 @@ type Desktop struct {
 	Flash func(port string) error
 	// Ports lists the serial ports an Arduino could be on, the likeliest first (nil: showcase.FindPorts).
 	Ports func() []string
+	// Devices lists the USB boards it can see, when Ports is set too (with Ports nil: showcase.USBDevices).
+	Devices func() []showcase.USBDevice
 }
 
 // Server is the http.Handler.

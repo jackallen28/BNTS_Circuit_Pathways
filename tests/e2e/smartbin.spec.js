@@ -209,6 +209,11 @@ test("with no bin at all, the tours carry on as normal: the same steps and value
   await expect(page.locator("#console-status")).toContainText("Uploaded! Here's what it does.");
   await expect(page.locator(".sb-test legend")).toHaveText("Here's what happens");
   await expect(page.locator("#live-screen")).toHaveText("Hello world!", { timeout: 6_000 });
+  // the board and its screen are drawn too, and the screen in the drawing says it
+  await expect(page.locator(".sb-test .sb-test-picture img.sim-uno")).toBeVisible();
+  await expect(page.locator("#test-oled")).toHaveText("Hello\nworld!");
+  await expect(page.locator(".sb-test")).toHaveClass(/sb-bounce/); // the words to read are over here now
+  await page.screenshot({ path: "test-results/screenshots/showcase-nobin-hello.png" });
   await expect(page.locator(".sb-test-result")).toContainText("Hello world! on the screen");
   await expect(page.locator("#point-at-bin")).toHaveCount(0); // no real screen to look at
   await expect(page.locator(".sb-test .note.safety")).toHaveCount(0);
@@ -216,6 +221,8 @@ test("with no bin at all, the tours carry on as normal: the same steps and value
   await goTo("Your turn: wave at the bin");
   await expect(page.locator("#live-dist")).toHaveText("8 cm", { timeout: 6_000 });
   await expect(page.locator("#live-lid")).toHaveText("open");
+  await expect(page.locator(".sb-test .sim-servo-mod")).toHaveClass(/on/); // the drawing's servo lights up
+  await page.screenshot({ path: "test-results/screenshots/showcase-nobin-bin.png" });
   await expect(page.locator("#live-lid")).toHaveText("closed", { timeout: 9_000 });
   await expect(page.locator(".sb-test-result")).toContainText("closes by itself");
   await expect(page.locator(".sb-test .note.safety")).toHaveCount(0);
