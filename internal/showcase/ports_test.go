@@ -159,3 +159,28 @@ func TestPauseForFlashing(t *testing.T) {
 		t.Error("NoFirmware should be cleared")
 	}
 }
+
+// Windows: which USB chip a device is, its COM port, and the boards' ports first.
+func TestUSBDevices(t *testing.T) {
+	for ids, want := range map[string]string{
+		`USB\VID_2341&PID_0043&REV_0001`:                       "arduino",
+		`USB\VID_1a86&PID_7523&REV_0264|USB\VID_1A86&PID_7523`: "ch340",
+		`USB\VID_0403&PID_6001`:                                "ftdi",
+		`USB\VID_10C4&PID_EA60`:                                "cp210x",
+		`USB\VID_046D&PID_C52B`:                                "",
+		`USB\ROOT_HUB30`:                                       "",
+	} {
+		if got := chipOf(strings.Split(ids, "|")); got != want {
+			t.Errorf("%s: got %q, want %q", ids, got, want)
+		}
+	}
+	for name, want := range map[string]string{"USB-SERIAL CH340 (COM5)": "COM5", "Arduino Uno (COM12)": "COM12", "USB2.0-Serial": "", "Odd (COMx)": ""} {
+		if got := portIn(name); got != want {
+			t.Errorf("%s: got %q, want %q", name, got, want)
+		}
+	}
+	got := mergePorts([]string{"COM1", "COM5"}, []USBDevice{{Port: "COM5"}, {Port: "COM7"}, {Name: "USB2.0-Serial", NoDriver: true}})
+	if !reflect.DeepEqual(got, []string{"COM5", "COM7", "COM1"}) {
+		t.Errorf("got %v", got)
+	}
+}

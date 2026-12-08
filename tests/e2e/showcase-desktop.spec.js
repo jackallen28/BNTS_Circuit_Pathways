@@ -42,7 +42,9 @@ test("the laptop app: Connect the Arduino lists the Arduinos and puts the progra
   await expect(dlg).toBeVisible();
   await expect(dlg.locator(".title")).toHaveText("Connect the Arduino");
   await expect(page.locator("#connect-state")).toHaveText("Connected on fake, with the showcase program. You're all set!");
-  await expect(dlg.locator(".sb-connect-port")).toHaveText(["COM3"]);
+  await expect(dlg.locator(".sb-connect-port")).toHaveText([/^COM3.*Arduino Uno$/]); // the port, and what Windows calls the board
+  // a board Windows has no driver for: it has no port, so it says what to install
+  await expect(dlg.locator(".sb-connect-driver")).toHaveText(/USB2\.0-Serial is plugged in, but Windows doesn't have its driver yet.*the CH340 driver/);
   await expect(dlg.locator('input[value="COM3"]')).toBeChecked();
   await page.locator("#connect-flash").tap();
   await expect(page.locator("#connect-state")).toContainText("Putting the program on the Arduino (COM3)");
@@ -59,8 +61,13 @@ test("the laptop app on a touch screen: one tap anywhere moves on, and a tap whi
   test.setTimeout(90_000);
   const problems = watch(page);
   await page.goto("/smartbin/");
-  await page.locator("#begin").tap();
+  // a touch anywhere begins (not just Begin), and the screen says so
+  await expect(page.locator("#touch-begin")).toHaveText("Touch anywhere to begin");
+  await page.touchscreen.tap(900, 600);
   const title = page.locator("#guide-title");
+  await expect(page.locator(".sb-guide-tap")).toHaveText("or tap anywhere");
+  // the words to read have moved (from the screensaver to the box at the bottom): they bounce to catch the eye
+  await expect(page.locator(".sb-guide-words")).toHaveClass(/sb-bounce/);
   await expect(page.locator(".sb-step.now")).toHaveText("1. Build");
   const tapThrough = async (from) => {
     await expect(title).toHaveText(from);

@@ -47,6 +47,7 @@ if a.monte:
         first["n"] += 1
         if r["faulted"]:
             first["fault"] += 1
+            if os.environ.get("SHOWBAD"): print("  bad: flat=%.1f gap=%.1f hyst=%.2f TAU=%s SLEW=%s DEAD=%s"%(flat,gap,hyst,env.get("TAU"),env.get("SLEW"),env.get("DEAD")), r["home"])
             bad[r["fault"]] = bad.get(r["fault"], 0) + 1
     print(f"{a.monte} random mechanisms (flat stop 2-60, switch gap 0-12 deg, hysteresis 0.3-3, servo lag 20-90 ms, dead band 0.3-1.6 deg)")
     print(f"startup + 2 cycles ended in a fault: {first['fault']} of {first['n']}  ({100*first['fault']/first['n']:.0f}%)")

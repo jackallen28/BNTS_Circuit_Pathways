@@ -15,8 +15,8 @@
 // Every word is in copy.json; the programs are here.
 
 import { h, icon, fill } from "/arduinopath/js/dom.js";
-import { frame, codeView, slides, sleep } from "./ui.js";
-import { setMode, onBin, binReady, binStatus } from "./link.js";
+import { frame, codeView, slides, sleep, attention } from "./ui.js";
+import { setMode, onBin, binReady } from "./link.js";
 import { t } from "./copy.js";
 
 const LEVELS = ["advanced", "moderate", "beginner"];
@@ -35,8 +35,8 @@ export const HELLO_ANSWERS = ["2", "println", "\"world!\""];
 const HELLO_SHOWN = "Hello\nworld!"; // what the screen shows: size 2 letters are 12 dots wide, so it takes two lines
 
 const BIN_CODE = {
-  advanced: "// Goal: when a hand is closer than 15 cm, open the lid,\n// wait 3 seconds, then close it.\n\nvoid setup() {\n\n}\n\nvoid loop() {\n\n}\n",
-  moderate: "// 1. use the Servo library\n@include\nconst int RANGER_PIN = 7;   // sensor: port D7\nconst int SERVO_PIN = 5;    // lid servo: port D5\n// 2. make a servo called lid\n@object\nlong readCm(int pin) { ... }   // given: measures cm\n\nvoid setup() {\n  // 3. attach the servo, then close the lid (90)\n@setup\n}\n\nvoid loop() {\n  // 4. measure the distance\n  // 5. under 15 cm? open (0), wait 3 s, close (90)\n@loop\n}\n",
+  advanced: "// Goal: when a hand is closer than 15 cm, open the lid,\n// wait 5 seconds, then close it.\n\nvoid setup() {\n\n}\n\nvoid loop() {\n\n}\n",
+  moderate: "// 1. use the Servo library\n@include\nconst int RANGER_PIN = 7;   // sensor: port D7\nconst int SERVO_PIN = 5;    // lid servo: port D5\n// 2. make a servo called lid\n@object\nlong readCm(int pin) { ... }   // given: measures cm\n\nvoid setup() {\n  // 3. attach the servo, then close the lid (90)\n@setup\n}\n\nvoid loop() {\n  // 4. measure the distance\n  // 5. under 15 cm? open (0), wait 5 s, close (90)\n@loop\n}\n",
 };
 
 // ------------------------------------------------------------------ the window
@@ -98,6 +98,7 @@ function helper(ui, legend, ...body) {
   fill(ui.helper, h("legend", { text: legend }), ...body);
   ui.helper.hidden = false;
   ui.sim.hidden = true;
+  attention(ui.helper);
   return ui.helper;
 }
 
@@ -182,7 +183,7 @@ function binSim(ui) {
   const dist = h("span", { class: "sim-val", id: "sim-distance", text: "52 cm" });
   const lid = h("span", { class: "sim-val", id: "sim-lid", text: t("bin.sim.closed") });
   fill(ui.sim, simLegend(), simShell(ranger, servo), readings([[t("bin.sim.distance"), dist], [t("bin.sim.lid"), lid]]));
-  // a hand: the sensor sees it, the lid opens; the hand goes, and 3 seconds later the lid closes
+  // a hand: the sensor sees it, the lid opens; the hand goes, and 5 seconds later the lid closes
   return {
     play: () => loop(ui.sim, async () => {
       ranger.classList.add("on");
@@ -193,7 +194,7 @@ function binSim(ui) {
       await sleep(1300);
       ranger.classList.remove("on");
       dist.textContent = "52 cm";
-      await sleep(3000);
+      await sleep(5000);
       lid.textContent = t("bin.sim.closed");
       servo.classList.remove("on");
       await sleep(1400);
@@ -206,24 +207,55 @@ function binSim(ui) {
 async function upload(ui, mode, ctx) {
   await press(ui.upload, ctx);
   ui.status.textContent = t("console.uploading");
+  if (!binReady()) {
+    // no bin (or it isn't ready): the tour carries on just the same, with the simulator's run in the test panel.
+    // The top bar's chip says the bin isn't connected; nobody is asked to check anything.
+    await ctx.pause(600);
+    ui.status.textContent = t("console.uploadedSim");
+    return { ok: false, offline: true };
+  }
   const res = await setMode(mode);
-  ui.status.textContent = res.ok ? t("console.uploaded") : res.message;
+  ui.status.textContent = res.ok ? t("console.uploaded") : t("console.uploadedSim");
   return res;
 }
 
-/** The test with the real bin: what to do, and live readings. It says so when it works. */
+/**
+ * The test with the real bin: what to do, and live readings. It says so when it works. With no bin, the same panel
+ * plays what the real one would do (the same steps and values), and asks nobody to check anything.
+ */
 function testPanel(ui, id, worked) {
+  const real = binReady();
   const cells = id === "hello"
     ? [["screen", t("hello.live.screen"), t("hello.live.blank")]]
     : [["dist", t("bin.live.distance"), "–"], ["lid", t("bin.live.lid"), t("live.closed")]];
   const vals = Object.fromEntries(cells.map(([k, , v]) => [k, h("span", { class: "sb-live-val", id: `live-${k}`, text: v })]));
   const result = h("div", { class: "sb-test-result", role: "status" });
-  const box = helper(ui, t("test.title"),
-    h("div", { class: "note info sb-test-prompt" }, icon("about"), h("span", { text: t(`${id}.test.prompt`) })),
+  // with no bin, the simulator's drawing plays it too (the board and its parts), so there's still something to watch
+  let picture = null, screen = null, ranger = null, servo = null;
+  if (!real) {
+    if (id === "hello") {
+      screen = oledScreen("test-oled");
+      picture = simShell(h("figure", { class: "grove-mod sim-oled-mod" },
+        h("div", { class: "grove-board oled-board" }, screen.el), h("figcaption", { text: t("hello.sim.oled") })));
+    } else {
+      ranger = grove("hc-sr04", t("bin.sim.ranger"), "sim-ranger-mod");
+      servo = grove("servo", t("bin.sim.servo"), "sim-servo-mod");
+      picture = simShell(ranger, servo);
+    }
+    picture.classList.add("sb-test-picture");
+  }
+  const box = helper(ui, t(real ? "test.title" : "test.titleSim"),
+    h("div", { class: "note info sb-test-prompt" }, icon("about"), h("span", { text: t(real ? `${id}.test.prompt` : `${id}.test.promptSim`) })),
+    picture,
     h("dl", { class: "sb-live" }, cells.flatMap(([k, name]) => [h("dt", { text: name }), h("dd", {}, vals[k])])),
     result);
   box.classList.add("sb-test");
-  const set = (k, text, lit) => { if (vals[k]) { vals[k].textContent = text; vals[k].classList.toggle("lit", lit); } };
+  const set = (k, text, lit) => {
+    if (vals[k]) { vals[k].textContent = text.replace("\n", " "); vals[k].classList.toggle("lit", lit); }
+    if (k === "screen" && screen) screen.words.textContent = text;
+    if (k === "dist" && ranger) ranger.classList.toggle("on", lit);
+    if (k === "lid" && servo) servo.classList.toggle("on", lit);
+  };
   let done = false;
   const stop = onBin((e) => {
     if (!box.isConnected) return stop();
@@ -239,8 +271,23 @@ function testPanel(ui, id, worked) {
       fill(result, h("div", { class: "note sb-worked" }, icon("check"), h("span", { text: t(`${id}.test.worked`) })));
     }
   });
-  if (!binReady()) {
-    fill(result, h("div", { class: "note safety" }, icon("warn"), h("span", { text: `${t("test.notConnected")} ${binStatus().problem ?? ""}`.trim() })));
+  if (!real) {
+    const say = (text) => fill(result, h("div", { class: "note sb-worked" }, icon("check"), h("span", { text })));
+    (async () => {
+      const here = () => box.isConnected && !done;
+      if (id === "hello") {
+        await sleep(400);
+        for (let n = 1; n <= HELLO_SHOWN.length && here(); n++) { set("screen", HELLO_SHOWN.slice(0, n), true); await sleep(140); }
+      } else {
+        await sleep(600);
+        if (here()) { set("dist", "52 cm", false); await sleep(900); }
+        if (here()) { set("dist", "8 cm", true); await sleep(250); }
+        if (here()) { set("lid", t("live.open"), true); await sleep(1300); }
+        if (here()) { set("dist", "52 cm", false); await sleep(5000); }
+        if (here()) set("lid", t("live.closed"), false);
+      }
+      if (here()) { done = true; say(t(`${id}.test.workedSim`)); }
+    })();
   }
   return box;
 }
@@ -268,6 +315,7 @@ function pointAtBin(page) {
   const guide = page.querySelector("#guide");
   guide.insertBefore(el, guide.querySelector(".sb-guide-go"));
   guide.classList.add("sb-guide-pointing");
+  attention(el);
   return el;
 }
 
@@ -332,7 +380,7 @@ export function helloTour(root, { next, onExit }) {
       show: async (ctx) => {
         await upload(ui, "hello", ctx);
         testPanel(ui, "hello", "OLED Hello world!");
-        pointAtBin(page);
+        if (binReady()) pointAtBin(page); // (only when there's a real screen to look at)
       },
       marks: () => [ui.helper.querySelector(".sb-test-prompt")],
     }),
@@ -387,7 +435,7 @@ export function binTour(root, { next, onExit }) {
           "  long cm = readCm(RANGER_PIN);",
           "  if (cm > 0 && cm < 15) {",
           "    lid.write(0);      // open",
-          "    delay(3000);       // wait 3 seconds",
+          "    delay(5000);       // wait 5 seconds",
           "    lid.write(90);     // close",
           "  }",
         ], ctx);

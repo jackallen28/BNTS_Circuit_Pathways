@@ -13,6 +13,12 @@ the real bin plugged in by USB. Nothing is installed and nothing needs admin. It
 4. If the Arduino doesn't have the showcase program yet, the first screen says so. **Connect the Arduino** (top right) shows what the
    showcase can see, lists the Arduinos plugged in, and **Put the program on** uploads the showcase program to the one chosen (about 15
    seconds; no Arduino IDE, no internet: the program is built into the EXE).
+   Each port shows what Windows calls the board (*COM5 · USB-SERIAL CH340*). **If the Arduino isn't in the list:**
+   - try another USB cable: some only charge, and carry no data;
+   - close the Arduino IDE (only one program can use the port);
+   - if Windows can see the board but has no driver for it (a clone with a CH340 chip, often, on a new laptop), the list says so and
+     names the driver to install (CH340 from WCH, FTDI, CP210x, or the Arduino IDE for a real Arduino). That needs the internet once.
+     A genuine Uno needs no driver on Windows 10 or 11.
 5. To close it: **Close the showcase** (top right of the first screen), then tap it again. Or Alt+F4. Closing it puts the bin back on its demo.
 
 `Read me.txt` in the zip says all this in more detail, with what to do if something goes wrong.
@@ -33,7 +39,9 @@ or with avrdude (Mac and Windows commands). It is the same program, so the showc
 - Its folder is `%LOCALAPPDATA%\Circuit Pathways\Smart Bin showcase`: the Arduino tools (`tools\`), the browser profile and
   `showcase.log`.
 - **The bin:** `internal/showcase/serial_windows.go` opens the COM port at 115200 baud, 8N1, DTR on (so opening it restarts the Uno, as on
-  a Pi), and lists ports from `HKLM\HARDWARE\DEVICEMAP\SERIALCOMM` (USB Arduinos first, Bluetooth ports left out). If one port doesn't
+  a Pi), and lists ports from `HKLM\HARDWARE\DEVICEMAP\SERIALCOMM` (USB Arduinos first, Bluetooth ports left out), plus the USB
+  devices SetupAPI says are plugged in with an Arduino, CH340, FTDI, CP210x or Seeed vendor ID: their ports go first, with their names, and
+  one with a driver problem (no COM port) is reported as `no_driver` in `GET /api/showcase/ports` (`devices`). If one port doesn't
   answer with the showcase program, it tries the next. `-bin COM5` picks one.
 - **Putting the program on:** *Connect the Arduino* lists `GET /api/showcase/ports` and posts `/api/showcase/flash` (`{"port":"COM5"}`, a
   port from that list). The program lets go of the port and puts the ready-built `firmware/smartbin_showcase/smartbin_showcase.hex` (built
@@ -64,5 +72,5 @@ Tested: the Go code for Windows compiles for x64 and Arm; the port ranking, tryi
 the single copy and Close (Go tests, on Linux and in CI on Windows); the screens' touch handling and the two-tap Close (Playwright, with
 touch); the EXE starting, opening Edge and closing on a Windows runner (CI).
 
-**Not yet tried:** the COM-port code with a real Arduino on a real Windows laptop (genuine Uno and a CH340 clone), putting the program on a
+**Not yet tried:** the SetupAPI device list (it compiles for Windows, and its parsing is tested on Linux), the COM-port code with a real Arduino on a real Windows laptop (genuine Uno and a CH340 clone), putting the program on a
 bin from the EXE (the built-in uploader is tested only against a pretend bootloader, in Go tests), Edge's kiosk on a real touch laptop, and the Arm build on an Arm laptop. Try these before a showcase day.

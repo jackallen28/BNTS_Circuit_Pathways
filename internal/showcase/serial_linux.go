@@ -103,3 +103,5 @@ func ioctl(fd uintptr, req uint, t *syscall.Termios) error {
 	}
 	return nil
 }
+
+func usbDevices() []USBDevice { return nil }

@@ -10,6 +10,33 @@ export const STEPS = ["build", "hello", "bin", "more"];
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** A touch screen (the laptop app on a Surface, say): "tap" rather than "click", and bigger things to tap. */
+export const touchy = () => window.matchMedia?.("(any-pointer: coarse)").matches ?? false;
+
+let readingAt = "";
+
+/**
+ * Where to read next has moved (the guide's box at the bottom, a panel on the right, the arrow to the screen): the
+ * words there bounce a few times, so the eye follows. where: "guide" for the guide's box (it bounces only when the
+ * reading was somewhere else), anything else for a new place.
+ */
+export function attention(el, where = "elsewhere") {
+  if (!el || (where === "guide" && readingAt === "guide")) return;
+  readingAt = where;
+  el.classList.remove("sb-bounce");
+  void el.offsetWidth;
+  el.classList.add("sb-bounce");
+  const done = (e) => {
+    if (e.target !== el || e.animationName !== "sb-bounce") return;
+    el.classList.remove("sb-bounce");
+    el.removeEventListener("animationend", done);
+  };
+  el.addEventListener("animationend", done);
+}
+
+/** The reading starts again somewhere else (the screensaver): the guide's box bounces when it next shows. */
+export function readingElsewhere() { readingAt = ""; }
+
 /** The bin's status: does this computer have the bin's Arduino? */
 function binChip() {
   const chip = h("span", { class: "sb-chip", id: "bin-chip", role: "status" });
@@ -138,10 +165,11 @@ export function slides(page, list, { onDone, last = t("guide.next") }) {
         s.items ? h("ol", { class: "sb-guide-items" }, s.items.map((x, n) => h("li", {}, h("span", { class: "sb-marker numbered still", "aria-hidden": "true", text: String(n + 1) }), h("span", { text: x })))) : null),
       h("div", { class: "sb-guide-go" },
         h("button", { class: "btn default", type: "button", id: "guide-next" }, isLast ? last : t("guide.next"), " ›"),
-        h("span", { class: "sb-guide-tap", text: t("guide.tap") })));
+        h("span", { class: "sb-guide-tap", text: t(touchy() ? "guide.tapTouch" : "guide.tap") })));
     guide.classList.remove("sb-guide-new", "sb-guide-pointing");
     void guide.offsetWidth;
     guide.classList.add("sb-guide-new");
+    attention(guide.querySelector(".sb-guide-words"), "guide");
     busy = true;
     hurry = false;
     try {

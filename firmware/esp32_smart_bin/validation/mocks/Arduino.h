@@ -113,6 +113,8 @@ struct Preferences {
  bool begin(const char*,bool){return true;}
  size_t getBytesLength(const char *key){return values[key].size();}
  size_t getBytes(const char *key,void *out,size_t n){const auto &v=values[key];if(v.size()!=n)return 0;memcpy(out,v.data(),n);return n;}
+
+ bool remove(const char *key){if(!writable)return false;return values.erase(key)>0;}
  size_t putBytes(const char *key,const void *in,size_t n){if(!writable)return 0;values[key].assign((const uint8_t*)in,(const uint8_t*)in+n);return n;}
 };
 struct QueueMock {std::vector<uint8_t> item;size_t size;};

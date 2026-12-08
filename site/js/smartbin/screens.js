@@ -2,7 +2,7 @@
 // and systems thinking, and where the smart bin goes next. Every word is in copy.json.
 
 import { h, icon, clear } from "/arduinopath/js/dom.js";
-import { frame, vistaWindow, binDrawing, playBuild, sleep, slides } from "./ui.js";
+import { frame, vistaWindow, binDrawing, playBuild, sleep, slides, touchy, readingElsewhere } from "./ui.js";
 import { onBin, binStatus, appInfo, flashBin, quitApp, binPorts } from "./link.js";
 import { openDialog } from "/arduinopath/js/widgets/window.js";
 import { t } from "./copy.js";
@@ -23,6 +23,7 @@ export async function screensaver(root, { begin }) {
         h("p", { class: "sb-lead", text: t("saver.lead") }),
         lidNote,
         h("button", { class: "pill big default sb-go", type: "button", id: "begin", onclick: begin }, t("saver.begin")),
+        h("p", { class: "sb-touch", id: "touch-begin", text: t(touchy() ? "saver.touch" : "saver.click") }),
         setup),
       h("div", { class: "sb-hero-art" }, drawing)),
     h("img", { class: "bnts-pixels", src: "/arduinopath/img/bnts-pixels.svg", alt: "" }),
@@ -38,9 +39,15 @@ export async function screensaver(root, { begin }) {
     if (!lidNote.isConnected) return stop();
     if (e.line === "LID OPEN") lidNote.textContent = t("saver.lidOpen");
     if (e.line === "LID CLOSED") lidNote.textContent = "";
-    if (e.line === "SWITCH PRESSED") lidNote.textContent = t("saver.switchOn"); // (so the wiring can be checked)
-    if (e.line === "SWITCH RELEASED" && lidNote.textContent === t("saver.switchOn")) lidNote.textContent = "";
     if (e.type === "status") showSetup(st);
+  });
+  // a touch (or click) anywhere begins, except on the laptop app's buttons and notes
+  readingElsewhere();
+  let begun = false;
+  root.querySelector("#saver").addEventListener("click", (e) => {
+    if (begun || e.button !== 0 || e.target.closest("button, a, input, label, .sb-corner, .sb-setup")) return;
+    begun = true;
+    begin();
   });
   root.querySelector("#begin")?.focus();
 }
@@ -73,8 +80,7 @@ function binSetup(box, st, info, flashed) {
   } else if (st.no_firmware) {
     note("safety", h("p", { text: t(st.old_firmware ? "saver.setup.oldProgram" : "saver.setup.noProgram") }), info.can_flash ? button(t("saver.setup.button")) : null);
   } else if (!st.connected && !flashed) {
-    note("safety", h("p", { text: t("saver.setup.unplugged") }),
-      info.can_flash ? h("button", { class: "btn", type: "button", id: "setup-connect", onclick: () => connectDialog() }, t("connect.button")) : null);
+    box.replaceChildren(); // no bin: the showcase carries on without it (the corner's Connect the Arduino is there for the teacher)
   }
   return flashed;
 }
@@ -126,12 +132,19 @@ export function connectDialog() {
     flashBtn.disabled = lookBtn.disabled = Boolean(st.flash_step);
   }
   async function look() {
-    const ports = await binPorts();
+    const { ports, devices } = await binPorts();
     const st = binStatus();
     if (!ports.includes(chosen)) chosen = (st.connected && ports.includes(st.port)) ? st.port : (ports[0] || "");
-    list.replaceChildren(...(ports.length ? ports.map((p) => h("label", { class: "sb-connect-port" },
+    // what Windows calls the board on each port ("Arduino Uno", "USB-SERIAL CH340"), so the right one is easy to pick
+    const named = (p) => devices.find((d) => d.port === p)?.name.replace(/\s*\(COM\d+\)\s*$/i, "");
+    const rows = ports.map((p) => h("label", { class: "sb-connect-port" },
       h("input", { type: "radio", name: "connect-port", value: p, checked: p === chosen, onchange: () => { chosen = p; } }),
-      h("span", { text: p === st.port && st.connected ? fill(t("connect.portBin"), p) : p }))) : [h("p", { class: "sb-connect-none", text: t("connect.none") })]));
+      h("span", { text: p === st.port && st.connected ? fill(t("connect.portBin"), p) : p }),
+      named(p) ? h("span", { class: "sb-connect-name", text: named(p) }) : null));
+    // a board plugged in that Windows has no driver for: it has no port, so say what it needs
+    const missing = devices.filter((d) => d.no_driver).map((d) => h("p", { class: "note safety sb-connect-driver" }, icon("warn"),
+      h("span", { text: t("connect.noDriver").replace("{name}", d.name || "A USB board").replace("{driver}", t(`connect.driver.${d.chip}`)) })));
+    list.replaceChildren(...rows, ...missing, ...(ports.length || missing.length ? [] : [h("p", { class: "sb-connect-none", text: t("connect.none") })]));
     flashBtn.disabled = !ports.length || Boolean(st.flash_step);
     showState(st);
   }

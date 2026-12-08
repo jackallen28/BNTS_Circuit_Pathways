@@ -27,7 +27,7 @@ func (s *Server) showcaseRoutes(mux *http.ServeMux) {
 		mux.HandleFunc("POST /api/showcase/quit", s.handleShowcaseQuit)
 		mux.HandleFunc("POST /api/showcase/flash", s.handleShowcaseFlash)
 		mux.HandleFunc("GET /api/showcase/ports", func(w http.ResponseWriter, r *http.Request) {
-			writeJSON(w, http.StatusOK, map[string]any{"ports": s.desktopPorts(), "bin": s.Bin.Status()})
+			writeJSON(w, http.StatusOK, map[string]any{"ports": s.desktopPorts(), "devices": s.desktopDevices(), "bin": s.Bin.Status()})
 		})
 	}
 }
@@ -44,6 +44,23 @@ func (s *Server) desktopPorts() []string {
 		ports = []string{}
 	}
 	return ports
+}
+
+// desktopDevices: the USB boards this laptop can see (names, ports, and any without a driver). With a pretend bin
+// (Desktop.Ports set), whatever Desktop.Devices says.
+func (s *Server) desktopDevices() []showcase.USBDevice {
+	var d []showcase.USBDevice
+	if s.Desktop.Ports != nil {
+		if s.Desktop.Devices != nil {
+			d = s.Desktop.Devices()
+		}
+	} else {
+		d = showcase.USBDevices()
+	}
+	if d == nil {
+		d = []showcase.USBDevice{}
+	}
+	return d
 }
 
 // handleShowcaseQuit: the app on a laptop closes (its browser window and the program).

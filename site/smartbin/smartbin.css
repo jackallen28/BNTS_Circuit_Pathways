@@ -22,7 +22,7 @@ body.smartbin { margin: 0; }
 .sb-subtitle { margin: 0 0 22px; color: #bdf3f6; font-size: clamp(22px, 2.6vw, 32px); font-weight: 400; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); }
 .sb-lead { margin: 0 0 16px; max-width: 40ch; color: #fff; font-size: clamp(17px, 1.6vw, 21px); line-height: 1.45; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.45); }
 .ss-live { min-height: 1.5em; margin: 0 0 16px; color: #d6fbff; font-size: 19px; font-weight: 600; text-shadow: 0 0 10px rgba(25, 193, 202, 0.9); }
-.sb-go { min-width: 200px; font-size: 20px; }
+.sb-saver .pill.big.sb-go { min-width: 200px; min-height: 48px; font-size: 20px; }
 .sb-hero-art { display: grid; place-items: center; animation: sb-fade-in 0.9s 0.15s ease-out both; }
 .sb-hero-art .sb-bin-drawing { width: min(420px, 40vw, 46vh); } /* tall enough for the open flap, and fits the screen */
 
@@ -302,4 +302,46 @@ body.smartbin button, body.smartbin .sb-page { touch-action: manipulation; }
 @media (prefers-reduced-motion: reduce) {
   .sb-point, .sb-point-arrow { animation: none; }
   .sb-point-arrow path { animation: none; stroke-dashoffset: 0; }
+}
+
+/* where to read next: when the words move somewhere new (the guide's box at the bottom, a panel on the right, the arrow
+   to the screen), they bounce a few times to catch the eye */
+@keyframes sb-bounce {
+  0%, 24%, 46%, 64%, 100% { transform: translateY(0); }
+  12% { transform: translateY(-12px); }
+  35% { transform: translateY(-8px); }
+  55% { transform: translateY(-4px); }
+}
+.sb-bounce { animation: sb-bounce 1.3s ease-out 1; }
+.sb-guide.sb-guide-new .sb-guide-words.sb-bounce { animation: sb-rise 0.35s ease-out both, sb-bounce 1.3s ease-out 0.35s 1; }
+
+/* the screensaver: "Touch anywhere to begin", bouncing now and then */
+@keyframes sb-bounce-now-and-then {
+  0%, 9%, 17%, 24%, 100% { transform: translateY(0); }
+  4% { transform: translateY(-12px); }
+  13% { transform: translateY(-7px); }
+  20% { transform: translateY(-3px); }
+}
+.sb-touch { margin: 14px 0 0; color: #bff3f5; font-size: 22px; font-weight: 600; letter-spacing: 0.01em; animation: sb-bounce-now-and-then 4s ease-out 1s infinite; }
+.sb-saver { cursor: pointer; }
+.sb-saver .sb-corner, .sb-saver .sb-setup { cursor: auto; }
+
+/* fingers: bigger things to tap */
+@media (any-pointer: coarse) {
+  .sb-guide-go .btn { min-width: 160px; min-height: 56px; font-size: 21px; }
+  .sb-guide-tap { font-size: 15px; }
+  .sb-saver .pill.big.sb-go { min-height: 60px; min-width: 240px; font-size: 24px; }
+  .sb-exit, .sb-corner .btn, .sb-connect-dialog .btn { min-height: 44px; padding-left: 16px; padding-right: 16px; font-size: 16px; }
+  .sb-connect-port { min-height: 48px; font-size: 17px; }
+  .sb-connect-port input { width: 24px; height: 24px; }
+}
+body.smartbin, body.smartbin .sb-saver { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.sb-connect-name { color: var(--text-muted, #555); font-size: 0.9em; }
+.sb-connect-name::before { content: "· "; }
+.sb-connect-driver { margin: 4px 0 0; font-size: 14px; line-height: 1.4; }
+/* the test panel with no bin: the simulator's drawing plays it */
+.sb-test-picture { margin: 8px 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-bounce, .sb-touch, .sb-guide.sb-guide-new .sb-guide-words.sb-bounce { animation: none; }
 }
