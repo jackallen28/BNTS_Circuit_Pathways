@@ -1,8 +1,8 @@
 PASS esp32_smart_bin.ino.bootloader.bin: 18688 bytes at 0x0
 PASS esp32_smart_bin.ino.partitions.bin: 3072 bytes at 0x8000
 PASS boot_app0.bin: 8192 bytes at 0xe000
-PASS esp32_smart_bin.ino.bin: 1378912 bytes at 0x10000
+PASS esp32_smart_bin.ino.bin: 1376416 bytes at 0x10000
 PASS ESP32-C3 headers, DIO, 40 MHz, 4 MB
 PASS partition MD5, non-overlap, flash bounds and application fit
 PASS boot_app0 OTA selector is included at 0xe000
-SHA-256 0d10749d0d57313f1378af58c25836eba02b5e20c63c05cce15d96ca678c9714
+SHA-256 47f91f5dd0854c443a3d32868318f3d86073639025880673faf53656041ad6dd

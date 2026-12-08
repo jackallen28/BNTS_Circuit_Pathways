@@ -54,7 +54,7 @@ static void iteration(){
  clockMs+=1;physics(before,clockMs);trace();
 }
 static std::string join(const std::vector<std::string> &v){std::string r;for(size_t i=0;i<v.size();i++)r+=(i?",":"")+v[i];return r;}
-static bool isOpening(){return state==State::OPENING;}
+static bool isOpening(){return state==State::OPENING||state==State::OPEN;}
 static bool traceOn=false;
 static void trace(){if(!traceOn)return;static unsigned long last=0;if(clockMs-last<20)return;last=clockMs;
  std::cerr<<std::setw(6)<<clockMs-10000<<" "<<std::setw(10)<<stateLabel()<<" cmd="<<std::setw(4)<<servoAngle<<" pwm="<<std::fixed<<std::setprecision(1)<<std::setw(5)<<lidServo.effectiveDegrees()
@@ -74,9 +74,10 @@ int main(int argc,char **argv){
  M.sw=M.s<=M.F+M.g;pins[BUTTON_PIN]=M.sw?HIGH:LOW;
  setup();
  const unsigned long t0=clockMs;
- double maxLiftBeforeOpen=0,maxS=M.s,liftAtConfirm=-1;bool opened=false,faulted=false;unsigned long tOpen=0,tReady=0;
+ double maxLiftBeforeOpen=0,maxS=M.s,liftAtConfirm=-1;bool opened=false,faulted=false,openSent=false;unsigned long tOpen=0,tReady=0;
  // ---- startup: boot, home, open, wait, close, ready
  for(unsigned long guard=0;guard<40000&&!(opened&&state==State::READY);guard++){
+  if(!openSent&&state==State::READY){LidCommand oc{};oc.action=LidAction::OPEN;xQueueOverwrite(lidCommandQueue,&oc);openSent=true;}   // somebody presses Open once it is shut
   iteration();
   if(!opened)maxLiftBeforeOpen=std::max(maxLiftBeforeOpen,M.s-M.F);
   if(homeConfirmed&&liftAtConfirm<0)liftAtConfirm=M.s-M.F;

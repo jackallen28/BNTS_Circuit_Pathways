@@ -2,7 +2,7 @@
 """Soak the firmware: many mechanisms x many power cycles, with random abuse (see stress_sim.cpp).
 
 usage: stress.py SKETCH_INO [--mechanisms 40] [--boots 30] [--seed 1] [--tuned]
---tuned : set each mechanism's saved closing push to just cover its switch gap (what you'd end up with after tuning)
+--tuned : (unused now: there is no closing push any more)
 """
 import argparse, json, os, random, subprocess, sys, tempfile, struct
 
@@ -54,7 +54,7 @@ for m in range(a.mechanisms):
     tot["mech_with_fault"] += bool(mf); tot["mech_with_viol"] += bool(mv)
 print(f"sketch: {a.sketch}{'  (push tuned per mechanism)' if a.tuned else ''}")
 print(f"{a.mechanisms} mechanisms x {a.boots} power cycles = {tot['boots']} boots, {tot['sim_s']/3600:.1f} h simulated")
-print(f"  {tot['opens']} Open requests (with bursts), {tot['hand']} hand waves, {tot['push']} push changes, switch glitches + flash-write failures throughout")
+print(f"  {tot['opens']} Open requests (with bursts), {tot['hand']} hand waves, switch glitches + flash-write failures throughout")
 print(f"  {tot['closes']} complete closes")
 print(f"  safety violations : {tot['viol']}  (mechanisms affected: {tot['mech_with_viol']})")
 for k, v in viol_kinds.items(): print(f"      {v:4d} x {k}")
