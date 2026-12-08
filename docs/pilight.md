@@ -127,3 +127,9 @@ sudo bash install-light-monitor.sh
 
 It runs `install.sh` with `CP_EDITION=pilight` (and no tools, no autostart unless you set them). Restart the Pi once so
 I2C switches on. It needs the internet once for Pi Link's Python libraries. Untested on a real Pi 5 with the real kit.
+
+### One file (double-click)
+
+`bash tools/build-light-monitor-app.sh` makes `dist/Install-Light-Monitor.sh`: the program and installer in a single file.
+Copy it to the Pi, double-click it and choose "Execute in Terminal Emulator" (or `bash ~/Downloads/Install-Light-Monitor.sh`).
+It asks for the Pi's password once, installs, and tells you to restart. Tested with a PC build in a folder, not on a real Pi.
