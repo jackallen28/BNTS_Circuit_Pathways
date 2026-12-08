@@ -21,6 +21,7 @@ for arch in $ARCHES; do
 done
 cp tools/install.sh "$OUT/install.sh"
 cp tools/update.sh "$OUT/update.sh"
+cp tools/install-light-monitor.sh "$OUT/install-light-monitor.sh"
 cp content/courses/*.json "$OUT/courses/"   # the same courses that are built in, as examples for teachers to copy
 cat > "$OUT/README.txt" <<README_END
 Circuit Pathways $VERSION${COMMIT:+ (build $COMMIT)}: for a student's own Raspberry Pi
@@ -42,6 +43,10 @@ Circuit Pathways $VERSION${COMMIT:+ (build $COMMIT)}: for a student's own Raspbe
    (A school that looks after many Pis can copy course files into /var/lib/circuitpathways/system-courses
    instead: every student sees them in Add course. The examples here keep the ids of the built-in courses:
    give a copy its own id first.)
+
+   The Light Monitor showcase (a Grove light sensor and OLED screen on the Base Hat; docs/pilight.md)? Run this instead:
+
+       sudo bash install-light-monitor.sh
 
    Installing with apt instead? Use the circuitpathways_VERSION_arm64.deb from the same release.
 

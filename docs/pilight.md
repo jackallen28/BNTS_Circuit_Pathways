@@ -114,3 +114,16 @@ Be honest about what has **not** been tried on real hardware:
 - **The look of the Python on the real screen.** On a real Pi, `luma.oled`'s `draw.text` uses its small default font; the showcase's own
   screen uses bigger letters for its message. The words are the same.
 - Virtual machines are unreliable for I2C: test on a real Pi.
+
+## Installing from the download (no internet-free option yet)
+
+The Pi download (`circuitpathways-pi-VERSION.tar.gz`, from `bash tools/build-pi.sh`) holds a second installer for this
+edition. Copy the file to the Pi's Downloads folder, then in a Terminal:
+
+```
+cd ~/Downloads && tar xzf circuitpathways-pi-*.tar.gz && cd circuitpathways-pi
+sudo bash install-light-monitor.sh
+```
+
+It runs `install.sh` with `CP_EDITION=pilight` (and no tools, no autostart unless you set them). Restart the Pi once so
+I2C switches on. It needs the internet once for Pi Link's Python libraries. Untested on a real Pi 5 with the real kit.
