@@ -8,6 +8,7 @@ import { frame } from "./chrome.js";
 import { exportWork, wipeWork } from "./progress.js";
 import { resetPi } from "./api.js";
 import { readDevice, writeDevice } from "/shared/device.js";
+import { here, arduinoOnly } from "/shared/edition.js";
 
 /** Keys the apps keep in this browser's localStorage (everything about a student). */
 const PREFIXES = ["circuitpathways.", "pipath.", "arduinopath."];
@@ -57,7 +58,7 @@ export function resetScreen(root, { dev, openMenu, go }) {
       h("button", { class: ["btn", danger && "danger"], type: "button", id, onclick }, button));
 
   async function startAgain() {
-    if (!(await confirmTyped({ title: "Start my work again", instruction: "Delete all your work?", text: "Your projects, code, progress and settings are deleted from this Pi. Your name, class, microcontroller and courses stay. This can't be undone.", word: "RESET", button: "Delete my work" }))) return;
+    if (!(await confirmTyped({ title: "Start my work again", instruction: "Delete all your work?", text: `Your projects, code, progress and settings are deleted from ${here}. Your name, class, microcontroller and courses stay. This can't be undone.`, word: "RESET", button: "Delete my work" }))) return;
     await wipeWork();
     forgetBrowserKeys({ keepDevice: true });
     await messageBox({ title: "Circuit Pathways", instruction: "Your work is gone.", text: "You're ready to start again." });
@@ -65,7 +66,7 @@ export function resetScreen(root, { dev, openMenu, go }) {
   }
 
   async function removeCourses() {
-    if (!(await confirmTyped({ title: "Remove my courses", instruction: "Take all courses away?", text: "Your list of courses is cleared, and any course files that were added to this Pi are deleted. The courses that come with Circuit Pathways are still there to add again.", word: "REMOVE", button: "Remove courses" }))) return;
+    if (!(await confirmTyped({ title: "Remove my courses", instruction: "Take all courses away?", text: `Your list of courses is cleared, and any course files that were added to ${here} are deleted. The courses that come with Circuit Pathways are still there to add again.`, word: "REMOVE", button: "Remove courses" }))) return;
     try { await resetPi({ added_courses: true }); } catch (err) { return messageBox({ title: "Circuit Pathways", kind: "error", instruction: "That didn't work.", text: err.message }); }
     const d = readDevice();
     if (d) writeDevice({ ...d, courses: [], guide: {} });
@@ -73,7 +74,7 @@ export function resetScreen(root, { dev, openMenu, go }) {
   }
 
   async function nextStudent() {
-    if (!(await confirmTyped({ title: "Get ready for the next student", instruction: "Wipe this Pi for someone new?", text: "This deletes the name, class, microcontroller, every project and every course added to this Pi. The next student starts from the welcome screen. This can't be undone.", word: "WIPE", button: "Wipe this Pi" }))) return;
+    if (!(await confirmTyped({ title: "Get ready for the next student", instruction: arduinoOnly ? "Clear Circuit Pathways for someone new?" : "Wipe this Pi for someone new?", text: `This deletes the name, class, microcontroller, every project and every course added to ${here}. The next student starts from the welcome screen. This can't be undone.`, word: "WIPE", button: arduinoOnly ? "Clear it all" : "Wipe this Pi" }))) return;
     try { await resetPi({ added_courses: true }); } catch { /* the Pi's own courses folder is the only thing that can fail: carry on */ }
     await wipeWork();
     forgetBrowserKeys({ keepDevice: false });
@@ -85,10 +86,10 @@ export function resetScreen(root, { dev, openMenu, go }) {
     menu: openMenu, title: "Reset", crumbs: [{ label: "Home", href: "#/" }, { label: "Reset" }],
     body: h("div", { class: "reset" },
       h("h1", { text: "Reset" }),
-      h("p", { class: "home-lead", text: "Everything you do is saved on this Pi. Use these to start again, or to get the Pi ready for someone else." }),
+      h("p", { class: "home-lead", text: `Everything you do is saved on ${here}. Use these to start again, or to get ${here} ready for someone else.` }),
       card("reset-save", "save", "Save my work first", "Make a copy of all your work as a file you can keep on a USB stick. Do this before you reset anything.", "Save my work to a file", () => saveWork(dev)),
       card("reset-work", "back", "Start my work again", "Deletes your projects, code and progress. You stay signed in as you.", "Start my work again...", startAgain, true),
-      card("reset-courses", "parts", "Remove my courses", "Clears your course list and deletes course files that were added to this Pi.", "Remove my courses...", removeCourses, true),
-      card("reset-all", "warn", "Next student", "Wipes everything: name, class, microcontroller, work and added courses. For when someone else will use this Pi.", "Wipe this Pi...", nextStudent, true)),
+      card("reset-courses", "parts", "Remove my courses", `Clears your course list and deletes course files that were added to ${here}.`, "Remove my courses...", removeCourses, true),
+      card("reset-all", "warn", "Next student", `Wipes everything: name, class, microcontroller, work and added courses. For when someone else will use ${here}.`, arduinoOnly ? "Clear it all..." : "Wipe this Pi...", nextStudent, true)),
   });
 }

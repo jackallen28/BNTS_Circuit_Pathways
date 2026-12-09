@@ -10,6 +10,7 @@
 //	circuitpathways pi-key | pi-installer | pi-app   used by the Pi installer
 //	circuitpathways -setup [-warm] -tools DIR     install the board tools for uploading (needs the internet once)
 //	circuitpathways desktop [-windowed]           the Smart Bin showcase as an app on a laptop (the Windows EXE does this)
+//	circuitpathways arduino-app                   Circuit Pathways for Arduino only, in a window (a Pi or Linux computer)
 package main
 
 import (
@@ -69,7 +70,7 @@ func main() {
 	dataDir := flag.String("data", env("CIRCUITPATHWAYS_DATA", defaultData), "where the Pi's key and the courses students added are kept")
 	toolsDir := flag.String("tools", env("TOOLS_DIR", "/opt/circuitpathways"), "folder with the Arduino tools installed by -setup")
 	systemCourses := flag.String("system-courses", env("CP_SYSTEM_COURSES", ""), "courses for every student on this Pi, copied in by whoever looks after it (default: DATA/system-courses)")
-	edition := flag.String("edition", env("CP_EDITION", ""), `"smartbin" runs the Smart Bin showcase (a guided tour of Circuit Pathways with a real smart bin), "pilight" the Light Monitor showcase (a Pi with a Grove light sensor and OLED screen); default is the full Circuit Pathways`)
+	edition := flag.String("edition", env("CP_EDITION", ""), `"smartbin" runs the Smart Bin showcase (a guided tour of Circuit Pathways with a real smart bin), "pilight" the Light Monitor showcase (a Pi with a Grove light sensor and OLED screen), "arduino" Circuit Pathways for Arduino only; default is the full Circuit Pathways`)
 	oled := flag.String("oled", env("CP_OLED", ""), "Light Monitor showcase: the OLED screen's chip: sh1107 (the 1.12 inch screen, the default) or ssd1306 (the 0.96 inch one)")
 	lightPort := flag.String("light-port", env("CP_LIGHT_PORT", "A0"), "Light Monitor showcase: the Base Hat's analog port the light sensor is in: A0, A2, A4 or A6")
 	binPort := flag.String("bin", env("CP_BIN_PORT", ""), "Smart Bin showcase: the bin's USB serial port (default: look for one), or \"fake\" for a pretend bin")
@@ -175,8 +176,8 @@ func prepare(ctx context.Context, log *slog.Logger, o *options) (*app, error) {
 	}
 	mgr := courses.New(circuitpathways.Courses(), filepath.Join(o.data, "courses"), func(raw json.RawMessage) error { return cat.ValidateProject(raw) })
 	mgr.Shared = o.shared
-	if o.edition != "" && o.edition != courses.EditionSmartBin && o.edition != courses.EditionPiLight {
-		return nil, fmt.Errorf("the edition %q isn't one I know: use smartbin or pilight, or leave it out", o.edition)
+	if o.edition != "" && o.edition != courses.EditionSmartBin && o.edition != courses.EditionPiLight && o.edition != courses.EditionArduino {
+		return nil, fmt.Errorf("the edition %q isn't one I know: use smartbin, pilight or arduino, or leave it out", o.edition)
 	}
 	mgr.Edition = o.edition
 	if o.systemCourses == "" {

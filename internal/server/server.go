@@ -150,6 +150,13 @@ func New(cfg Config) *Server {
 		// the Light Monitor showcase has its own start screen too
 		mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/pilight/", http.StatusFound) })
 	}
+	if s.Edition == courses.EditionArduino {
+		// Arduino only: the other apps aren't part of it
+		home := func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/", http.StatusFound) }
+		for _, app := range []string{"pipath", "smartbin", "pilight"} {
+			mux.HandleFunc("GET /"+app+"/", home)
+		}
+	}
 	mux.Handle("/", s.site)
 	s.handler = s.guard(mux)
 	return s
@@ -277,6 +284,9 @@ func (s *Server) handleInfo(w http.ResponseWriter, r *http.Request) {
 	}
 	if s.Edition == courses.EditionPiLight {
 		info["pilight"] = true
+	}
+	if s.Edition == courses.EditionArduino {
+		info["arduino_only"] = true
 	}
 	if s.Desktop != nil {
 		info["desktop"] = true

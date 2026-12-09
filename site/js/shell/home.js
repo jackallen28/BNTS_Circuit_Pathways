@@ -7,6 +7,7 @@ import { frame, showAbout, openApp } from "./chrome.js";
 import { listCourses, getCourse } from "./api.js";
 import { workDone, courseProgress } from "./progress.js";
 import { courseCard, levelBadge } from "./courses.js";
+import { here, arduinoOnly } from "/shared/edition.js";
 
 const MAKECODE = "https://makecode.microbit.org/";
 
@@ -92,9 +93,9 @@ export function menuDialog({ go, onSave }) {
   d = openDialog({
     title: "Menu", iconName: "settings",
     content: h("div", { class: "menu-list" },
-      item("menu-board", "board", "Change my microcontroller", "Switch between Raspberry Pi, Arduino, ESP and micro:bit.", () => go("#/board")),
+      item("menu-board", "board", "Change my microcontroller", arduinoOnly ? "Switch between Arduino Uno, Nano and Mega." : "Switch between Raspberry Pi, Arduino, ESP and micro:bit.", () => go("#/board")),
       item("menu-save", "save", "Save my work to a file", "A copy you can put on a USB stick.", onSave),
-      item("menu-reset", "warn", "Reset", "Start again, or get this Pi ready for the next student.", () => go("#/reset")),
+      item("menu-reset", "warn", "Reset", `Start again, or get ${here} ready for the next student.`, () => go("#/reset")),
       item("menu-about", "about", "About Circuit Pathways", "Who made it, and what it keeps.", showAbout)),
     buttons: [h("button", { class: "btn default", type: "button", onclick: () => d.close(true) }, "Close")],
   });

@@ -33,12 +33,16 @@ const commandHelp = `circuitpathways commands:
   pi-app -server URL                   the Pi Link app, for that address
 
   desktop [-windowed] [-dev]           the Smart Bin showcase as an app on a laptop (what the Windows EXE does)
+  arduino-app [-dev] [-no-browser]     Circuit Pathways for Arduino only, in a window of its own (docs/arduino-app.md)
 
 Run with no command to start Circuit Pathways. -dev tries it on this computer.`
 
 func command(name string, args []string) error {
 	if name == "desktop" {
 		return desktopCommand(args)
+	}
+	if name == "arduino-app" {
+		return arduinoAppCommand(args)
 	}
 	fs := flag.NewFlagSet(name, flag.ContinueOnError)
 	data := fs.String("data", env("CIRCUITPATHWAYS_DATA", defaultData), "the data folder")

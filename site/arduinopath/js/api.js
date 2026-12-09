@@ -7,6 +7,7 @@ import { withGrove } from "/shared/grove/grove.js";
 import { createLocalApi, tabSession, LocalError } from "/shared/local/localapi.js";
 import { openStore } from "/shared/local/store.js";
 import { postJSON } from "/shared/http.js";
+import { here } from "../../shared/edition.js";
 
 export class ApiError extends Error {
   constructor(status, body) {
@@ -35,7 +36,7 @@ async function getJSON(path) {
   try {
     res = await fetch(path, { credentials: "omit" });
   } catch {
-    throw new ApiError(0, { error: "offline", message: "Circuit Pathways on this Pi isn't answering. Wait a moment and try again." });
+    throw new ApiError(0, { error: "offline", message: `Circuit Pathways on ${here} isn't answering. Wait a moment and try again.` });
   }
   if (!res.ok) throw new ApiError(res.status, { error: "not_found", message: "That isn't here." });
   return res.json();
@@ -74,7 +75,7 @@ async function compile(code, board, variant) {
   try {
     return await postJSON("/api/compile", { code, board, variant: variant || "" });
   } catch (err) {
-    if (err.status === undefined) throw new ApiError(0, { error: "offline", message: "Circuit Pathways on this Pi isn't answering. Wait a moment and try again." });
+    if (err.status === undefined) throw new ApiError(0, { error: "offline", message: `Circuit Pathways on ${here} isn't answering. Wait a moment and try again.` });
     throw new ApiError(err.status, { error: err.code, message: err.message });
   }
 }

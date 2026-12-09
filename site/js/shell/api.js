@@ -1,5 +1,6 @@
 // What the start screen asks of the Pi's own program (courses and Reset). Everything else a student does is
 // kept in this browser.
+import { here } from "/shared/edition.js";
 
 async function json(res) {
   try { return await res.json(); } catch { return null; }
@@ -17,7 +18,7 @@ async function getJSON(path) {
   try {
     res = await fetch(path, { credentials: "omit", cache: "no-store" });
   } catch {
-    throw new Error("Circuit Pathways on this Pi isn't answering. Wait a moment and try again.");
+    throw new Error(`Circuit Pathways on ${here} isn't answering. Wait a moment and try again.`);
   }
   const body = await json(res);
   if (!res.ok) throw problem(res, body, "That isn't here.");
@@ -33,7 +34,7 @@ async function send(method, path, body) {
       body: typeof body === "string" ? body : JSON.stringify(body ?? {}),
     });
   } catch {
-    throw new Error("Circuit Pathways on this Pi isn't answering. Wait a moment and try again.");
+    throw new Error(`Circuit Pathways on ${here} isn't answering. Wait a moment and try again.`);
   }
   const data = res.status === 204 ? null : await json(res);
   if (!res.ok) throw problem(res, data, "That didn't work. Try again.");

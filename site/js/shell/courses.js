@@ -7,6 +7,7 @@ import { boardById, courseSuits, addCourse, removeCourse, guideDone, setGuideSte
 import { frame, openApp } from "./chrome.js";
 import { listCourses, getCourse, addCourseFile } from "./api.js";
 import { workDone, courseProgress } from "./progress.js";
+import { here } from "/shared/edition.js";
 
 const LEVELS = { beginner: "Beginner", moderate: "Moderate", advanced: "Advanced" };
 
@@ -71,7 +72,7 @@ export function addCourseScreen(root, { dev, openMenu, go }) {
     try { all = await listCourses(); } catch (err) { fill(list, h("div", { class: "note error", role: "alert" }, icon("warn"), h("span", { text: err.message }))); return; }
     const mine = all.filter((c) => courseSuits(c, dev.board));
     if (!mine.length) {
-      fill(list, h("p", { class: "muted", text: `There aren't any courses for ${b.name} on this Pi yet. Ask your teacher for a course file.` }));
+      fill(list, h("p", { class: "muted", text: `There aren't any courses for ${b.name} on ${here} yet. Ask your teacher for a course file.` }));
       return;
     }
     fill(list, mine.map((sum) => courseCard(sum, {

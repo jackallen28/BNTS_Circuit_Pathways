@@ -3,9 +3,13 @@
 
 import { h, icon, clear, fill } from "/arduinopath/js/dom.js";
 import { BOARDS, startDevice, setBoard, validateWho, readWho, DeviceError } from "/shared/device.js";
+import { here, arduinoOnly } from "/shared/edition.js";
+
+/** The boards a student can pick (the Arduino app: just the Arduino boards). */
+export const pickable = () => BOARDS.filter((b) => !arduinoOnly || b.family === "arduino");
 
 export function boardPicker({ value, onChange }) {
-  const cards = BOARDS.map((b) => {
+  const cards = pickable().map((b) => {
     const input = h("input", { type: "radio", name: "board", value: b.id, checked: b.id === value, class: "visually-hidden", "data-board": b.id });
     const card = h("label", { class: ["board-card", "selectable", b.id === value && "selected"], "data-family": b.family },
       input,
@@ -43,7 +47,7 @@ export function welcomeScreen(root, { done }) {
   const names = [""];
   let klass = "";
   let board = "";
-  const known = readWho(); // the Pi's login already knows this student (a classroom system): skip "Who's using this Pi?"
+  const known = readWho(); // the Pi's login already knows this student (a classroom system): skip `Who's using ${here}?`
   if (known) {
     names.splice(0, names.length, ...known.names);
     klass = known.klass;
@@ -52,7 +56,7 @@ export function welcomeScreen(root, { done }) {
   function pageWho(error = "") {
     const list = h("div", { class: "name-list" });
     const addBtn = h("button", { class: "link-button", type: "button", onclick: () => { names.push(""); renderNames(); list.querySelector("div:last-child input")?.focus(); } },
-      "+ Add another name (sharing this Pi)");
+      `+ Add another name (sharing ${here})`);
     function renderNames() {
       fill(list, names.map((n, i) => h("div", { class: "name-row" },
         h("input", {
@@ -81,7 +85,7 @@ export function welcomeScreen(root, { done }) {
         pageBoard();
       },
     },
-    h("h2", { text: "Welcome! Who's using this Pi?" }),
+    h("h2", { text: `Welcome! Who's using ${here}?` }),
     h("div", { class: "field" },
       h("label", { for: "first-name", text: "Your first name" }),
       list,
@@ -90,7 +94,7 @@ export function welcomeScreen(root, { done }) {
     h("div", { class: "field" },
       h("label", { for: "class-name", text: "Your class" }),
       h("input", { class: "input big", id: "class-name", maxlength: 30, autocomplete: "off", placeholder: "for example 9B", value: klass, oninput: (e) => { klass = e.target.value; } })),
-    h("p", { class: "small muted", text: "Your name and class stay on this Pi. Nothing is sent anywhere." }),
+    h("p", { class: "small muted", text: `Your name and class stay on ${here}. Nothing is sent anywhere.` }),
     error ? h("div", { class: "note error", role: "alert" }, icon("warn"), h("span", { text: error })) : null);
     stage(root, "Welcome to Circuit Pathways", form, [next]);
   }
@@ -122,11 +126,12 @@ export function welcomeScreen(root, { done }) {
 
 /** "Change my microcontroller" from the menu. */
 export function boardScreen(root, { dev, done, cancel }) {
-  let board = dev.board;
+  let board = pickable().some((b) => b.id === dev.board) ? dev.board : "";
   const save = h("button", { class: "btn default", type: "button", id: "board-save", onclick: () => { setBoard(board); done(); } }, "Save");
   const body = h("div", {},
     h("h2", { text: "Which microcontroller are you using?" }),
     h("p", { class: "small muted", text: "Your work stays safe. Projects and courses for the other microcontrollers are hidden until you change back." }),
-    boardPicker({ value: board, onChange: (id) => { board = id; } }));
-  stage(root, "Change my microcontroller", body, [h("button", { class: "btn", type: "button", onclick: cancel }, "Cancel"), save]);
+    boardPicker({ value: board, onChange: (id) => { board = id; save.disabled = false; } }));
+  save.disabled = !board;
+  stage(root, "Change my microcontroller", body, [board ? h("button", { class: "btn", type: "button", onclick: cancel }, "Cancel") : null, save]);
 }

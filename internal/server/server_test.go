@@ -357,6 +357,53 @@ func TestInfoSaysWhichPiThisIs(t *testing.T) {
 	}
 }
 
+// Circuit Pathways for Arduino only: the ordinary start screen (it shows just the Arduino boards), the ordinary
+// courses, and no way into PiPath or the showcases.
+func TestArduinoEdition(t *testing.T) {
+	cat, problems := content.Load(circuitpathways.Content())
+	if len(problems) > 0 {
+		t.Fatal(problems[0])
+	}
+	site := fstest.MapFS{
+		"index.html":             {Data: []byte("<h1>home</h1>")},
+		"arduinopath/index.html": {Data: []byte("<h1>arduinopath</h1>")},
+		"pipath/index.html":      {Data: []byte("<h1>pipath</h1>")},
+		"smartbin/index.html":    {Data: []byte("<h1>smart bin</h1>")},
+	}
+	mgr := courses.New(circuitpathways.Courses(), t.TempDir(), nil)
+	mgr.Edition = courses.EditionArduino
+	s := New(Config{Site: site, Catalogue: cat, Courses: mgr, Edition: courses.EditionArduino})
+	get := func(path string) *httptest.ResponseRecorder {
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		return w
+	}
+	if w := get("/"); w.Code != 200 || !strings.Contains(w.Body.String(), "home") {
+		t.Errorf("the front door: %d %q", w.Code, w.Body.String())
+	}
+	if w := get("/arduinopath/"); w.Code != 200 || !strings.Contains(w.Body.String(), "arduinopath") {
+		t.Errorf("ArduinoPath: %d %q", w.Code, w.Body.String())
+	}
+	for _, path := range []string{"/pipath/", "/smartbin/", "/pilight/"} {
+		if w := get(path); w.Code != http.StatusFound || w.Header().Get("Location") != "/" {
+			t.Errorf("%s should go back to the start: %d %q", path, w.Code, w.Header().Get("Location"))
+		}
+	}
+	if got := decode(t, get("/api/info")); got["arduino_only"] != true || got["smartbin"] != nil {
+		t.Errorf("info should say this is for Arduino only: %v", got)
+	}
+	n := 0
+	for _, c := range decode(t, get("/api/courses"))["courses"].([]any) {
+		n++
+		if c.(map[string]any)["edition"] == "smartbin" {
+			t.Errorf("a Smart Bin beta course is listed: %v", c)
+		}
+	}
+	if n == 0 {
+		t.Error("the ordinary courses should be listed")
+	}
+}
+
 // The Smart Bin beta is the same program in its locked-down edition: its own front door, and only its own courses.
 func TestSmartBinEdition(t *testing.T) {
 	cat, problems := content.Load(circuitpathways.Content())

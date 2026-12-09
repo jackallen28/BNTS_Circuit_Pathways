@@ -10,3 +10,7 @@ test("the build line says which Pi a tester is on, and the build", () => {
 test("a server that doesn't say anything gives no line at all", () => {
   assert.equal(buildLabel({ edition: "", name: "", commit: "" }), "");
 });
+
+test("Circuit Pathways for Arduino doesn't say Raspberry Pi (it may be on any Linux computer)", () => {
+  assert.equal(buildLabel({ edition: "pi", name: "vm", commit: "5e86a54", arduino: true }), "Circuit Pathways for Arduino, build 5e86a54");
+});

@@ -6,6 +6,10 @@ import { h, icon, clear, fill, joinNames } from "../dom.js";
 import { appWindow, tool, separator, spacer } from "../widgets/window.js";
 import { saveMyWork } from "../dialogs/settings.js";
 import { state, board, tier, projectSuits, missingFromKit, partsSummary, partName } from "../state.js";
+import { arduinoOnly } from "../../../shared/edition.js";
+
+/** Circuit Pathways for Arduino only shows just the projects an Arduino can do (no ESP-only ones). */
+const forArduino = (p) => !arduinoOnly || p.boards.some((k) => k === "all" || k === "avr" || k === "uno" || k === "nano" || k === "mega");
 
 const FILTER_KEY = "arduinopath.picker.filter";
 
@@ -79,7 +83,7 @@ export function pickerScreen(root, { openSettings, goHome, openProject }) {
         b ? h("span", { class: "board-chip" }, icon("board"), ` Your board: ${b.name}`) : null));
 
     const anyDone = [...progress.values()].some((p) => p.data?.completed);
-    const projects = state.catalogue.projects.filter((p) =>
+    const projects = state.catalogue.projects.filter((p) => forArduino(p) &&
       (filter.tier === "all" || p.tier === filter.tier) && (!filter.mine || projectSuits(p, b)));
     const cards = [];
     for (const p of projects) cards.push(projectCard(p, b, anyDone));

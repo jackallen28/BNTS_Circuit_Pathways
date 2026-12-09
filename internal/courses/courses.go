@@ -48,6 +48,11 @@ var Editions = []string{EditionSmartBin}
 // Unlike the Smart Bin it has no courses of its own, so a course file can't ask for it (it isn't in Editions).
 const EditionPiLight = "pilight"
 
+// EditionArduino is Circuit Pathways for Arduino only (`circuitpathways arduino-app`, docs/arduino-app.md): the start
+// screen offers just the Arduino boards, and ArduinoPath (with its simulator) is the only app. It lists the ordinary
+// courses (the start screen shows the ones that suit an Arduino).
+const EditionArduino = "arduino"
+
 // Levels are how much help the course gives.
 var Levels = []string{"beginner", "moderate", "advanced"}
 

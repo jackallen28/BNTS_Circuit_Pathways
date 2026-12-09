@@ -47,5 +47,13 @@ export default defineConfig({
       reuseExistingServer: false,
       timeout: 180_000,
     },
+    {
+      // Circuit Pathways for Arduino only, as `circuitpathways arduino-app` runs it (no browser of its own here):
+      // tests/e2e/arduino-app.spec.js
+      command: `go run ./cmd/circuitpathways arduino-app -dev -no-browser -addr 127.0.0.1:${PORT + 4}`,
+      url: `http://127.0.0.1:${PORT + 4}/healthz`,
+      reuseExistingServer: false,
+      timeout: 180_000,
+    },
   ],
 });

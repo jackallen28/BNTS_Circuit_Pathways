@@ -19,15 +19,23 @@ export const piLink = info.relay === "sse" || info.relay === "ws";
 /** This is the Smart Bin beta app (locked down: the program adapts the help quietly and asks nothing). */
 export const smartbin = info.smartbin === true;
 
+/** Circuit Pathways for Arduino only (`circuitpathways arduino-app`): just the Arduino boards, on a Pi or any Linux computer. */
+export const arduinoOnly = info.arduino_only === true;
+
+/** Where everything is kept, in words: "this Pi", or "this computer" for the Arduino app (which may not be on a Pi). */
+export const here = arduinoOnly ? "this computer" : "this Pi";
+
 /** Which build this is, for About boxes and bug reports. */
 export const build = {
   edition: info.edition ?? "",
   name: info.name ?? "",
   commit: info.commit || (info.version && info.version !== "dev" ? info.version : ""),
+  arduino: info.arduino_only === true,
 };
 
 /** "Raspberry Pi pi-07, build 5e86a54" (or "" if the Pi didn't say). */
 export function buildLabel(b = build) {
   if (!b.edition && !b.commit) return "";
+  if (b.arduino) return ["Circuit Pathways for Arduino", b.commit && `build ${b.commit}`].filter(Boolean).join(", ");
   return [b.edition && ["Raspberry Pi", b.name].filter(Boolean).join(" "), b.commit && `build ${b.commit}`].filter(Boolean).join(", ");
 }

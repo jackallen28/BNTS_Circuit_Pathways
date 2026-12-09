@@ -2,7 +2,8 @@
 // It never asks for an account. Everything is kept in this browser, on this Pi.
 
 import { loadSprites, h, clear } from "/arduinopath/js/dom.js";
-import { readDevice, takeWhoFromUrl } from "/shared/device.js";
+import { readDevice, takeWhoFromUrl, boardById } from "/shared/device.js";
+import { arduinoOnly } from "/shared/edition.js";
 import { takePiFromUrl, adoptPiId } from "/shared/thispi.js";
 import { welcomeScreen, boardScreen } from "./welcome.js";
 import { homeScreen, menuDialog } from "./home.js";
@@ -28,6 +29,7 @@ async function route() {
   }
   const openMenu = () => menuDialog({ go, onSave: () => saveWork(dev) });
   const ctx = { dev, openMenu, go };
+  if (arduinoOnly && boardById(dev.board)?.family !== "arduino" && hash !== "#/board") return go("#/board"); // only Arduino boards here
   const parts = hash.replace(/^#\//, "").split("/").filter(Boolean).map(decodeURIComponent);
   switch (parts[0]) {
     case "add": return addCourseScreen(root, ctx);
